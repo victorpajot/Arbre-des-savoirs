@@ -888,6 +888,8 @@ body.plateau-plein { overflow: hidden; }
 .masterclass .date-ep[data-an] { cursor: pointer; text-decoration: underline dotted 2px; text-underline-offset: 3px; }
 .masterclass :is(.mc-frise, .mc-barre) .date-ep[data-an] { cursor: auto; text-decoration: none; }
 .mc-majeur { margin-top: 4px; }
+.mc-majeur[class*="ep-"] { border-color: color-mix(in srgb, var(--ep) 60%, transparent); background: color-mix(in srgb, var(--ep) 6%, var(--surface)); }
+.mc-majeur[class*="ep-"] .eyebrow { color: var(--ep); }
 .quiz-majeur h2 { font-size: 22px; }
 .quiz-majeur .qm-choix { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
 .quiz-majeur .qm-choix .btn { font-size: 18px; justify-content: flex-start; text-align: left; }
@@ -10397,7 +10399,9 @@ function demarrerJeu() {
     var imgs = M.imagesAnnee(C, a), ctx = contexte.toLowerCase();
     imgs.sort(function (u, v) { return (ctx.indexOf(String(v.titre || "").toLowerCase()) >= 0) - (ctx.indexOf(String(u.titre || "").toLowerCase()) >= 0); });
     var im = imgs[0];
-    return '<div class="mc-fiche-p mc-majeur sc-indice" data-an="' + a + '"><div class="eyebrow">' + esc(__("{a} en système majeur", { a: formatAnnee(a) })) + "</div>" +
+    // La fiche prend la couleur de l'époque de la date touchée : le code couleur des périodes reste le même partout.
+    var ep = epoqueDe(a);
+    return '<div class="mc-fiche-p mc-majeur sc-indice' + (ep ? " ep-" + ep.id : "") + '" data-an="' + a + '"><div class="eyebrow">' + esc(__("{a} en système majeur", { a: formatAnnee(a) })) + "</div>" +
       '<p>« <span class="mot">' + esc(mj.mot) + "</span> »</p><ul>" + dec + "</ul>" +
       (im ? '<p class="meta">' + esc(__("Image du Chrono, {t} : ", { t: "« " + im.titre + " »" })) + imageSurlignee(im.image, mj) + "</p>"
         : '<p class="meta">' + esc(__("Fais ton image : ce qui s'est passé avec {m}. Plus c'est idiot, mieux ça tient.", { m: mj.mot })) + "</p>") +
