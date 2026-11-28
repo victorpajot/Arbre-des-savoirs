@@ -9874,7 +9874,7 @@ function demarrerJeu() {
       if (mj && mj.mot) {
         z.appendChild(el('<p>« <span class="mot">' + esc(mj.mot) + "</span> »</p>"));
         if (img) z.appendChild(el("<p>" + esc(img) + "</p>"));
-        z.appendChild(el('<p class="meta">' + esc(mj.milliers ? __("Ses consonnes donnent le nombre de milliers d'années.") : mj.paire.length > 1 ? __("Ses consonnes donnent les deux derniers chiffres de l'année.") : __("Sa consonne donne le chiffre de l'année.")) + "</p>"));
+        z.appendChild(el('<p class="meta">' + esc(mj.ancien ? __("Ses consonnes donnent les deux premiers chiffres de l'année ; l'époque fait le reste.") : mj.mots.length > 1 ? __("Leurs consonnes donnent l'année, deux chiffres par mot.") : __("Ses consonnes donnent l'année.")) + "</p>"));
       }
       z.appendChild(el('<p class="meta">' + __("Cette question ne rapportera pas de crédit.") + "</p>"));
       return z;
@@ -9901,7 +9901,10 @@ function demarrerJeu() {
     }
     var ind = M.indiceChrono(C, P, q, null), mj = ind.majeur, y = q.debut, z = el('<div class="sc-indice"><div class="eyebrow">' + __("Pour la retenir") + "</div></div>");
     if (mj.siecle && mj.centaines != null) z.appendChild(el("<p>" + escD(mj.rond ? (mj.av ? __("{a} : année ronde, la première du {s}.", { a: formatAnnee(y), s: mj.siecle }) : __("{a} : année ronde, la dernière du {s}.", { a: formatAnnee(y), s: mj.siecle })) : __("{a} : {c} centaines, plus un, le {s}.", { a: formatAnnee(y), c: mj.centaines, s: mj.siecle })) + "</p>"));
-    if (mj.mot) z.appendChild(el("<p>" + esc(mj.milliers ? __("{n} mille ans", { n: Math.round(Math.abs(y) / 1000) }) : mj.paire.length > 1 ? __("Les deux derniers chiffres, {p}", { p: mj.paire }) : __("Le chiffre {p}", { p: mj.paire })) + " : " + esc(mj.paire.split("").map(function (c, x) { return c + " = " + mj.sons[x].replace(", ", __(" ou ")); }).join(", ")) + ' → <span class="mot">' + esc(mj.mot) + "</span></p>"));
+    if (mj.mot) {
+      var dec = mj.mots.map(function (x) { return esc(x.chiffres.split("").map(function (c, k) { return c + " = " + x.sons[k].replace(", ", __(" ou ")); }).join(", ")) + ' → <span class="mot">' + esc(x.mot) + "</span>"; }).join(" ; ");
+      z.appendChild(el("<p>" + esc(mj.ancien ? __("Les deux premiers chiffres, {p}", { p: mj.mots[0].chiffres }) : mj.mots.length > 1 ? __("L'année, {p}", { p: mj.mots.map(function (x) { return x.chiffres; }).join(" | ") }) : __("L'année, {p}", { p: mj.mots[0].chiffres })) + " : " + dec + "</p>"));
+    }
     // Un début d'époque à des siècles de là n'aide pas : on ne le cite que s'il est proche.
     if (ind.ancre && ind.ancre.ecart && (ind.ancre.sorte === "date" || ind.ancre.ecart <= 200)) z.appendChild(el("<p>" + escD(ind.ancre.sens === "apres" ? __("{n} ans après {a}", { n: ind.ancre.ecart.toLocaleString(locale()), a: texteAncre(ind.ancre) }) : __("{n} ans avant {a}", { n: ind.ancre.ecart.toLocaleString(locale()), a: texteAncre(ind.ancre) })) + "</p>"));
     var img = M.imageMemoire(C, q.cle);
