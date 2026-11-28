@@ -1773,6 +1773,16 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
     const ma = M.majeurAnnee(C, -8250); assert.ok(!ma.unite && ma.mot === "une vanne et un lasso");
     assert.ok(M.majeurAnnee(C, -400000).mot === "un roi, la Suisse et un mille-pattes" && M.majeurAnnee(C, -17000).mots[0].chiffres === "17" && M.majeurAnnee(C, 55).mot === "du lilas");
     assert.ok(M.majeurAnnee(C, -1000000).mot === "du thé et un millionnaire");
+    // Victor (2026-11-28) : chaque image de mémorisation contient les mots du système majeur de son année.
+    const imgs = M.memoireDates(C).images || {}, nomMot = m => m.replace(/^(un |une |du |de la |la |le |l')/, "").toLowerCase();
+    let vuesImg = 0;
+    Object.keys(imgs).forEach(cle => {
+      const y = cle.startsWith("question:") ? M.anneeQuestion(C.questionParId[cle.slice(9)]) : (M.anneeChrono(C, cle) || {}).annee;
+      if (y == null) return; vuesImg++;
+      const mj = M.majeurAnnee(C, y), txt = imgs[cle].fr.toLowerCase();
+      mj.mots.map(x => x.mot).concat(mj.marqueur ? [mj.marqueur] : []).forEach(m => assert.ok(txt.includes(nomMot(m)), cle + " : « " + m + " » absent de l'image"));
+    });
+    assert.ok(vuesImg > 900, "les images des dates sont vérifiées (" + vuesImg + ")");
     // Pendant la question : l'indice acheté encadre la date par des ancres, et la question ne rapporte rien.
     sH.offre = M.cleJour(T + 3); sH.joueJour = null;
     const jh = M.lancerChrono(C, H, "alyca", T + 3, () => 0.3), q0 = jh.questions[0];
