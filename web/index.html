@@ -6349,6 +6349,19 @@ function demarrerJeu() {
     J.quartiers = [c];
     return J;
   }
+  // Victor (2026-11-28) : au village, le campement ne disparaît pas. Sa scène et ses monuments restent le premier lieu
+  // du parcours (« une sorte de palais de la mémoire »). Les installations des savoirs des deux premiers âges, où
+  // qu'elles soient parties depuis ; `origine` garde le quartier de chacune pour ouvrir sa fiche.
+  function vieuxCampIle(I) {
+    if (!M.modeIle(P) || !I.ages || I.ages.courant < 2) return null;
+    var feu = I.quartiers.filter(function (q) { return q.installations.some(function (x) { return x.comp === "ile.feu"; }); })[0];
+    if (!feu) return null;
+    var su = {}; I.ages.ages.slice(0, 2).forEach(function (a) { a.besoins.forEach(function (b) { b.savoirs.forEach(function (id) { su[id] = 1; }); }); });
+    var c = {}, k; for (k in feu) c[k] = feu[k];
+    c.camp = true; c.vestige = true; c.origine = {}; c.installations = [];
+    I.quartiers.forEach(function (q) { q.installations.forEach(function (x) { if (su[x.comp] && x.etat !== "friche") { c.installations.push(x); c.origine[x.comp] = q; } }); });
+    return c.installations.length > 1 ? c : null;
+  }
   function svgCampFeu(q) {
     LIEU_HAB = q.id;
     // Victor (2026-11-12) : ce que chaque savoir a posé (cercle des saisons, hutte du soigneur…) se voit sous le feu.
@@ -6383,10 +6396,11 @@ function demarrerJeu() {
       d += logo.replace(/<ellipse[^>]*\/>/, "") + R(-44, -14, 8, 14, "#8E9299") + R(-44, -14, 3, 14, "#B9BDC4") + R(36, -14, 8, 14, "#8E9299") + R(36, -14, 3, 14, "#B9BDC4") + R(-30, -8, 6, 8, "#7C8088") + R(24, -8, 6, 8, "#7C8088");
       return '<g class="ile-inst" data-comp="' + esc(inst.comp) + '" role="button" tabindex="0" aria-label="' + esc(tx(inst.nom)) + '"><rect x="' + (x - 46) + '" y="' + (y - 56) + '" width="92" height="62" fill="transparent"/>' + d + "</g>";
     }
-    var nd = nbVisibles(q.habitants), plan = []; for (var i = 0; i < nd; i++) plan.push(danseur(i, nd));
+    // Le vieux campement : trois veilleurs seulement, et pas les bâtiments du village.
+    var nd = q.vestige ? 3 : nbVisibles(q.habitants), plan = []; for (var i = 0; i < nd; i++) plan.push(danseur(i, nd));
     // Ce que le campement a bâti se voit derrière le feu : abris, hutte, poste de guet.
     var faits = [], pq = {};
-    (q.fondus || [q.id]).forEach(function (id) { var o = (AMEN_ILE && AMEN_ILE.parQuartier[id]) || {}; Object.keys(o).forEach(function (a) { pq[a] = (pq[a] || 0) + o[a]; }); });
+    (q.vestige ? [] : q.fondus || [q.id]).forEach(function (id) { var o = (AMEN_ILE && AMEN_ILE.parQuartier[id]) || {}; Object.keys(o).forEach(function (a) { pq[a] = (pq[a] || 0) + o[a]; }); });
     C.ile.amenagements.forEach(function (a) { for (var n = 0; n < Math.min(3, pq[a.id] || 0); n++) faits.push(a); });
     faits.slice(0, 7).forEach(function (a, i, L) { var x = 180 + (i - (L.length - 1) / 2) * 46, y = 78 + Math.abs(i - (L.length - 1) / 2) * 7;
       plan.push([y - 40, '<g data-amen="' + esc(a.id) + '" shape-rendering="crispEdges">' + svgAmenagement(a, Math.round(x), Math.round(y), 40) + "</g>"]); });
@@ -6559,6 +6573,13 @@ function demarrerJeu() {
         var gl = ev.target.closest && ev.target.closest("[data-lieu]"); if (gl) { ouvrirLieu(gl.getAttribute("data-lieu")); return; }
         var g = ev.target.closest && ev.target.closest("[data-comp]"); if (!g) return; var id = g.getAttribute("data-comp"); ouvrirInstallation(q, q.installations.filter(function (x) { return x.comp === id; })[0]); };
       v.appendChild(sc);
+      var vc = !q.camp && q.installations.some(function (x) { return x.comp === "ile.feu"; }) ? vieuxCampIle(I) : null;
+      if (vc) {
+        var lh = LIEU_HAB, bvc = el('<div class="ile-vieux-camp"><h2 class="ile-h2">' + __("Le vieux campement") + '</h2><p class="note" style="font-size:17px">' + __("C'est ici que tout a commencé. Le feu et les premiers savoirs de l'île y restent, là où tu les as appris.") + '</p><div class="ile-cadre">' + svgCampFeu(vc) + "</div></div>");
+        LIEU_HAB = lh;
+        bvc.querySelector(".ile-cadre").onclick = function (ev) { var g = ev.target.closest && ev.target.closest("[data-comp]"); if (!g) return; var id = g.getAttribute("data-comp"), qo = vc.origine[id]; if (qo) ouvrirInstallation(qo, qo.installations.filter(function (x) { return x.comp === id; })[0]); };
+        v.appendChild(bvc);
+      }
       // Victor (2026-11-12) : on joue aussi depuis un quartier, sans repasser par la vue d'ensemble.
       if (M.modeIle(P)) { var bj = el('<button type="button" class="btn large" style="margin:10px 0 4px">' + __("Jouer") + "</button>"); bj.onclick = function () { ouvrirJouer(); }; v.appendChild(bj); }
       if (M.modeIle(P) && q.camp) { var bxp = el('<button type="button" class="btn sec large ile-explorer">🔍 ' + __("Envoyer un explorateur") + "</button>"); bxp.onclick = function () { envoyerExplorateur(); }; v.appendChild(bxp);
