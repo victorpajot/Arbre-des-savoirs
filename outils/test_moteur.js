@@ -1786,6 +1786,10 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
     // Une date touchée dans une masterclass retrouve l'image écrite pour son année.
     const i1687 = M.imagesAnnee(C, 1687); assert.ok(i1687.some(x => x.cle === "frise:ph-principia-1687" && /douche/i.test(x.image) && x.titre), "image de 1687 retrouvée par l'année");
     assert.deepStrictEqual(M.imagesAnnee(C, 1001), []);
+    // La grille des cent mots (leçon de Hoshi, tableau du système majeur) dit les mêmes mots que la table.
+    { const t = [...C.figures.hoshi_cent_mots.svg.matchAll(/>([^<>]+)<\/text>/g)].map(x => x[1]).slice(10), mots = M.memoireDates(C).mots;
+      for (let i = 0; i < t.length; i += 2) assert.strictEqual(t[i + 1], mots[t[i]].replace(/^(un |une |du |de la |la |le |l')/, ""), "grille des cent mots : " + t[i]);
+      assert.strictEqual(t.length, 200); }
     // Le quiz du système majeur : 10 questions à 4 choix, une seule bonne, payé une fois par jour, paires ratées retenues.
     {
       let g = 7; const al = () => (g = (g * 9301 + 49297) % 233280) / 233280;

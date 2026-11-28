@@ -9993,11 +9993,12 @@ function demarrerJeu() {
     var m = M.memoireDates(C), sons = m.sons.map(function (x, c) { return '<div class="tm-son"><b>' + c + "</b><span>" + esc(x) + "</span></div>"; }).join("");
     var cases = [];
     for (var d = 0; d < 100; d++) { var k = ("0" + d).slice(-2); cases.push('<div class="tm-mot"><b>' + k + "</b><span>" + esc(m.mots[k] || "") + "</span></div>"); }
-    var un = []; for (var c = 0; c < 10; c++) un.push('<div class="tm-mot"><b>' + c + "</b><span>" + esc(m.mots[String(c)] || "") + "</span></div>");
     var marq = m.marqueurs ? Object.keys(m.marqueurs).map(function (u) { return '<div class="tm-mot"><b>' + esc(u === "million" ? __("million") : __("mille")) + "</b><span>" + esc(m.marqueurs[u]) + "</span></div>"; }).join("") : "";
     feuilleSimple('<div class="tableau-majeur"><div class="eyebrow">' + esc(m.mentor) + "</div><h2>" + esc(__("Le système majeur")) + "</h2>" +
       '<p class="meta">' + esc(__("Ce sont les sons qui comptent, pas les lettres. Les voyelles sont libres. Une année se lit par paires de chiffres, en partant de la fin.")) + "</p>" +
-      '<div class="tm-sons">' + sons + "</div><h3>" + esc(__("Un chiffre")) + '</h3><div class="tm-mots">' + un.join("") + "</div><h3>" + esc(__("Deux chiffres")) + '</h3><div class="tm-mots">' + cases.join("") + "</div>" +
+      // Victor (2026-11-28) : la grille des cent mots de la leçon de Hoshi (colonnes 0· à 9·), en tête du tableau.
+      (C.figures && C.figures.hoshi_cent_mots ? htmlFigure("hoshi_cent_mots") : '<div class="tm-mots">' + cases.join("") + "</div>") +
+      "<h3>" + esc(__("Les sons")) + '</h3><div class="tm-sons">' + sons + "</div>" +
       (marq ? "<h3>" + esc(__("Au-delà de 10 000 ans")) + '</h3><div class="tm-mots">' + marq + "</div>" : "") +
       (retour && M.hoshiVu(P) ? '<button type="button" class="btn large" data-a="quizmajeur">' + esc(__("S'entraîner : quiz du système majeur")) + "</button>" : "") + "</div>",
       __("Le système majeur"), { quizmajeur: ouvrirQuizMajeur }, retour || __("← Retour à la question"));
