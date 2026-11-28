@@ -1786,6 +1786,20 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
     // Une date touchée dans une masterclass retrouve l'image écrite pour son année.
     const i1687 = M.imagesAnnee(C, 1687); assert.ok(i1687.some(x => x.cle === "frise:ph-principia-1687" && /douche/i.test(x.image) && x.titre), "image de 1687 retrouvée par l'année");
     assert.deepStrictEqual(M.imagesAnnee(C, 1001), []);
+    // Le quiz du système majeur : 10 questions à 4 choix, une seule bonne, payé une fois par jour, paires ratées retenues.
+    {
+      let g = 7; const al = () => (g = (g * 9301 + 49297) % 233280) / 233280;
+      const PQ = M.nouvellePartie(T);
+      const QM = M.quizMajeur(C, PQ, al);
+      assert.strictEqual(QM.length, 10);
+      QM.forEach(q => { assert.strictEqual(q.choix.length, 4, q.enonce); assert.strictEqual(new Set(q.choix).size, 4, q.enonce); assert.ok(q.reponse >= 0 && q.explication, q.enonce); });
+      assert.ok(QM.some(q => q.type === "annee") && QM.some(q => q.type === "son") && QM.some(q => q.type === "nombre"));
+      const s0 = PQ.credits.solde, f1 = M.terminerQuizMajeur(C, PQ, 7, ["87"], ["16"], T);
+      assert.strictEqual(f1.gain, 7); assert.strictEqual(PQ.credits.solde, s0 + 7);
+      assert.ok(!M.quizMajeurPaye(C, PQ, T) && M.terminerQuizMajeur(C, PQ, 10, [], ["87"], T).gain === 0, "un seul quiz payé par jour");
+      assert.ok(!PQ.siecles.majeurQuiz.fautes["87"], "une paire réussie efface sa faute");
+      assert.ok(M.quizMajeurPaye(C, PQ, T + 86400000) && M.terminerQuizMajeur(C, PQ, 3, [], [], T + 86400000).gain === 3, "le lendemain, il paie de nouveau");
+    }
     // Pendant la question : l'indice acheté encadre la date par des ancres, et la question ne rapporte rien.
     sH.offre = M.cleJour(T + 3); sH.joueJour = null;
     const jh = M.lancerChrono(C, H, "alyca", T + 3, () => 0.3), q0 = jh.questions[0];

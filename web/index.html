@@ -888,6 +888,14 @@ body.plateau-plein { overflow: hidden; }
 .masterclass .date-ep[data-an] { cursor: pointer; text-decoration: underline dotted 2px; text-underline-offset: 3px; }
 .masterclass :is(.mc-frise, .mc-barre) .date-ep[data-an] { cursor: auto; text-decoration: none; }
 .mc-majeur { margin-top: 4px; }
+.quiz-majeur h2 { font-size: 22px; }
+.quiz-majeur .qm-choix { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.quiz-majeur .qm-choix .btn { font-size: 18px; justify-content: flex-start; text-align: left; }
+.quiz-majeur .qm-choix .bon { border-color: var(--good); background: color-mix(in srgb, var(--good) 16%, var(--surface)); color: var(--ink); opacity: 1; }
+.quiz-majeur .qm-choix .faux { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--surface)); color: var(--ink); opacity: 1; }
+.quiz-majeur .qm-choix .loin { opacity: .5; }
+.quiz-majeur .sc-indice { margin: 8px 0 12px; }
+.quiz-majeur .qm-fin { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .mc-majeur ul { margin: 6px 0; padding-left: 20px; }
 .mc-majeur li { margin: 2px 0; }
 .mc-persos { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 14px 0 4px; }
@@ -9838,6 +9846,8 @@ function demarrerJeu() {
       z.appendChild(liste);
       var m = comite(r.replique); if (m) z.appendChild(m);
       if (r.hoshi && M.hoshiAttend(C, P)) z.appendChild(blocHoshi(function () { if (siecles) rendreChrono(); }));
+      // Victor (2026-11-28) : après un Chrono, de quoi réviser la table du système majeur (si les crédits du jour restent).
+      if (M.memoireDates(C) && M.hoshiVu(P) && M.quizMajeurPaye(C, P, maintenant())) { var bq = boutonQuizMajeur(); if (bq) z.appendChild(bq); }
       ligneAgacement(z, r.agacement);
       cartesMonuments(r.monuments).forEach(function (x) { z.appendChild(x); });
     } else if (nom === "libre") {
@@ -9927,7 +9937,57 @@ function demarrerJeu() {
     };
     return b;
   }
-  function ouvrirTableauMajeur() {
+  // Victor (2026-11-28) : un quiz facultatif pour apprendre la table (chiffre ↔ son, nombre ↔ mot, année ↔ mots), qui
+  // rapporte quelques crédits une fois par jour ; ensuite, il reste ouvert pour s'entraîner.
+  function ouvrirQuizMajeur() {
+    var m = M.memoireDates(C); if (!m) return;
+    var Q = M.quizMajeur(C, P), i = 0, justes = 0, rates = [], reussies = [], choisi = null, fin = null;
+    var R = M.reglesMemoire(C).quiz, paye = M.quizMajeurPaye(C, P, maintenant());
+    feuilleSimple('<div class="quiz-majeur"></div>', __("Quiz du système majeur"), null, __("Fermer"));
+    var z = feuille.querySelector(".quiz-majeur");
+    function montrer() {
+      var h = '<div class="eyebrow">' + esc(m.mentor) + " · " + esc(__("Quiz du système majeur")) + "</div>";
+      if (fin) {
+        h += "<h2>" + esc(__("{j} sur {n}", { j: justes, n: Q.length })) + "</h2>" +
+          "<p>" + esc(fin.gain ? __("+{g} crédits.", { g: fin.gain }) : paye ? __("Aucune bonne réponse, aucun crédit.") : __("Déjà payé aujourd'hui : celui-ci était pour l'entraînement.")) + "</p>" +
+          (rates.length ? '<p class="meta">' + esc(__("Les paires ratées reviendront plus souvent au prochain quiz.")) + "</p>" : "") +
+          '<div class="qm-fin"><button type="button" class="btn large" data-q="rejouer">' + esc(__("Rejouer")) + '</button><button type="button" class="btn sec large" data-q="tableau">' + esc(__("Voir le tableau")) + "</button></div>";
+      } else {
+        var q = Q[i];
+        if (i === 0 && choisi == null) h += '<p class="meta">' + esc(paye ? __("{c} crédit par bonne réponse, une fois par jour.", { c: R.credit }) : __("Déjà payé aujourd'hui : celui-ci est pour l'entraînement.")) + "</p>";
+        h += '<p class="meta qm-n">' + esc(__("Question {i} sur {n}", { i: i + 1, n: Q.length })) + "</p><h2>" + esc(q.enonce) + '</h2><div class="qm-choix">' +
+          q.choix.map(function (c, k) {
+            var cl = choisi == null ? "" : k === q.reponse ? " bon" : k === choisi ? " faux" : " loin";
+            return '<button type="button" class="btn sec large' + cl + '" data-r="' + k + '"' + (choisi == null ? "" : " disabled") + ">" + esc(c) + "</button>";
+          }).join("") + "</div>";
+        if (choisi != null) h += '<div class="sc-indice"><p><b>' + esc(choisi === q.reponse ? __("Juste.") : __("Raté.")) + "</b> " + esc(q.explication) + '</p></div><button type="button" class="btn large" data-q="suite">' + esc(i < Q.length - 1 ? __("Question suivante") : __("Voir le score")) + "</button>";
+      }
+      z.innerHTML = h;
+      var b = z.querySelector('[data-q="suite"], [data-q="rejouer"]'); if (b) b.focus({ preventScroll: true });
+    }
+    z.addEventListener("click", function (ev) {
+      var r = ev.target.closest("[data-r]"), a = ev.target.closest("[data-q]");
+      if (r && choisi == null) {
+        choisi = +r.getAttribute("data-r"); var q = Q[i];
+        if (choisi === q.reponse) { justes++; reussies.push(q.cle); } else rates.push(q.cle);
+        montrer();
+      } else if (a && a.getAttribute("data-q") === "suite") {
+        i++; choisi = null;
+        if (i >= Q.length) { fin = M.terminerQuizMajeur(C, P, justes, rates, reussies, maintenant()); sauver(); if (fin.gain) toast(__("+{g} crédits.", { g: fin.gain })); }
+        montrer();
+      } else if (a && a.getAttribute("data-q") === "rejouer") ouvrirQuizMajeur();
+      else if (a && a.getAttribute("data-q") === "tableau") ouvrirTableauMajeur(__("Fermer"));
+    });
+    montrer();
+  }
+  // Le bouton du quiz, là où on regarde le Chrono (statistiques, tableau hors question).
+  function boutonQuizMajeur() {
+    if (!M.memoireDates(C) || !M.hoshiVu(P)) return null;
+    var b = el('<button type="button" class="btn sec large">' + esc(M.quizMajeurPaye(C, P, maintenant()) ? __("Quiz du système majeur (crédits du jour)") : __("Quiz du système majeur (entraînement)")) + "</button>");
+    b.onclick = ouvrirQuizMajeur;
+    return b;
+  }
+  function ouvrirTableauMajeur(retour) {
     var m = M.memoireDates(C), sons = m.sons.map(function (x, c) { return '<div class="tm-son"><b>' + c + "</b><span>" + esc(x) + "</span></div>"; }).join("");
     var cases = [];
     for (var d = 0; d < 100; d++) { var k = ("0" + d).slice(-2); cases.push('<div class="tm-mot"><b>' + k + "</b><span>" + esc(m.mots[k] || "") + "</span></div>"); }
@@ -9936,7 +9996,9 @@ function demarrerJeu() {
     feuilleSimple('<div class="tableau-majeur"><div class="eyebrow">' + esc(m.mentor) + "</div><h2>" + esc(__("Le système majeur")) + "</h2>" +
       '<p class="meta">' + esc(__("Ce sont les sons qui comptent, pas les lettres. Les voyelles sont libres. Une année se lit par paires de chiffres, en partant de la fin.")) + "</p>" +
       '<div class="tm-sons">' + sons + "</div><h3>" + esc(__("Un chiffre")) + '</h3><div class="tm-mots">' + un.join("") + "</div><h3>" + esc(__("Deux chiffres")) + '</h3><div class="tm-mots">' + cases.join("") + "</div>" +
-      (marq ? "<h3>" + esc(__("Au-delà de 10 000 ans")) + '</h3><div class="tm-mots">' + marq + "</div>" : "") + "</div>", __("Le système majeur"), null, __("← Retour à la question"));
+      (marq ? "<h3>" + esc(__("Au-delà de 10 000 ans")) + '</h3><div class="tm-mots">' + marq + "</div>" : "") +
+      (retour && M.hoshiVu(P) ? '<button type="button" class="btn large" data-a="quizmajeur">' + esc(__("S'entraîner : quiz du système majeur")) + "</button>" : "") + "</div>",
+      __("Le système majeur"), { quizmajeur: ouvrirQuizMajeur }, retour || __("← Retour à la question"));
   }
   // Pendant la question : le bouton de l'indice, ou l'encadrement par les ancres s'il est déjà regardé.
   function blocIndiceQuestion(q, j, i) {
@@ -10002,6 +10064,9 @@ function demarrerJeu() {
       var bh = el('<button type="button" class="btn sec large">' + esc(__("Revoir la leçon de {nom} : {t}", { nom: M.memoireDates(C).mentor, t: tx(M.memoireDates(C).nom) })) + "</button>");
       bh.onclick = function () { ouvrirHoshi(); };
       bloc.appendChild(bh);
+      var bt = el('<button type="button" class="btn sec large">' + esc(__("Tableau du système majeur")) + "</button>");
+      bt.onclick = function () { ouvrirTableauMajeur(__("Fermer")); };
+      bloc.appendChild(bt); bloc.appendChild(boutonQuizMajeur());
     }
     return bloc;
   }
