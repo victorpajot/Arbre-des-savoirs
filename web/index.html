@@ -1578,6 +1578,8 @@ svg.grille .interro { transition: opacity .3s; }
 .sc-indice .eyebrow { color: #8A6A12; }
 .sc-indice p { margin: 0; font-size: 17px; }
 .sc-indice .mot { font-weight: 700; }
+.sc-indice .mot-cle { font-weight: 700; color: var(--ink); background: color-mix(in srgb, #2E8B57 16%, transparent); border-radius: 4px; padding: 0 3px; }
+.sc-indice .mot-cle sup { font-size: 12px; color: #2E8B57; margin-left: 2px; font-variant-numeric: tabular-nums; }
 .sc-indice .meta { font-size: 15px; }
 .choix button.pr-sel { border-color: #8E5BA8; background: color-mix(in srgb, #8E5BA8 14%, var(--surface)); }
 .pr-ordre button { display: flex; gap: 12px; align-items: center; }
@@ -9876,6 +9878,21 @@ function demarrerJeu() {
   }
   // Victor (2026-11-28) : le tableau du système majeur, à invoquer en quiz et au Chrono. La leçon de Hoshi en offre 10
   // consultations, la boutique en revend par lots ; une consultation payée reste ouverte sur la même question.
+  // Victor (2026-11-28) : dans l'image, les mots du système majeur sont mis en évidence, avec leurs chiffres.
+  // Pendant la question, sans les chiffres : c'est au joueur de les retrouver.
+  function imageSurlignee(img, mj, sansChiffres) {
+    var h = esc(img), mots = (mj ? mj.mots.map(function (x) { return { mot: x.mot, ch: x.chiffres }; }).concat(mj.marqueur ? [{ mot: mj.marqueur, ch: mj.unite === "million" ? __("million") : __("mille") }] : []) : []);
+    // Une année comme 1919 donne deux fois le même mot : un seul surlignage, ses deux paires de chiffres.
+    mots = mots.filter(function (x, i) { var j = mots.map(function (y) { return y.mot; }).indexOf(x.mot); if (j < i) { mots[j].ch += " " + x.ch; return false; } return true; });
+    mots.forEach(function (x) {
+      if (!x.mot) return;
+      var nom = esc(x.mot.replace(/^(un |une |du |de la |la |le |l')/i, "")).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      // Le mot exact (ou son pluriel) d'abord, sinon un mot qui en part (« vannes », « suisses »).
+      var exact = new RegExp("(^|[^\\p{L}>])(" + nom + "[sx]?)(?![\\p{L}])", "iu"), large = new RegExp("(^|[^\\p{L}>])(" + nom + "\\p{L}*)", "iu");
+      h = h.replace(exact.test(h) ? exact : large, '$1<span class="mot-cle">$2' + (sansChiffres ? "" : "<sup>" + x.ch + "</sup>") + "</span>");
+    });
+    return h;
+  }
   function boutonTableauMajeur(cur) {
     if (!M.memoireDates(C) || !M.hoshiVu(P)) return null;
     var n = M.enPoche(P, "majeur"); if (!n && !cur.pv_majeur) return null;
@@ -9906,7 +9923,7 @@ function demarrerJeu() {
       var mj = M.majeurAnnee(C, q.debut), img = M.imageMemoire(C, q.cle), z = el('<div class="sc-indice"><div class="eyebrow">' + __("Indice : le mot à retenir") + "</div></div>");
       if (mj && mj.mot) {
         z.appendChild(el('<p>« <span class="mot">' + esc(mj.mot) + "</span> »</p>"));
-        if (img) z.appendChild(el("<p>" + esc(img) + "</p>"));
+        if (img) z.appendChild(el("<p>" + imageSurlignee(img, mj, true) + "</p>"));
         z.appendChild(el('<p class="meta">' + esc(mj.unite ? __("Leurs consonnes donnent le nombre, deux chiffres par mot ; le dernier dit {u}.", { u: mj.unite === "million" ? __("millions d'années") : __("mille ans") }) : mj.mots.length > 1 ? __("Leurs consonnes donnent l'année, deux chiffres par mot.") : __("Ses consonnes donnent l'année.")) + "</p>"));
       }
       z.appendChild(el('<p class="meta">' + __("Cette question ne rapportera pas de crédit.") + "</p>"));
@@ -9933,7 +9950,7 @@ function demarrerJeu() {
       return b;
     }
     var ind = M.indiceChrono(C, P, q, null), mj = ind.majeur, y = q.debut, z = el('<div class="sc-indice"><div class="eyebrow">' + __("Pour la retenir") + "</div></div>");
-    if (mj.siecle && mj.centaines != null) z.appendChild(el("<p>" + escD(mj.rond ? (mj.av ? __("{a} : année ronde, la première du {s}.", { a: formatAnnee(y), s: mj.siecle }) : __("{a} : année ronde, la dernière du {s}.", { a: formatAnnee(y), s: mj.siecle })) : __("{a} : {c} centaines, plus un, le {s}.", { a: formatAnnee(y), c: mj.centaines, s: mj.siecle })) + "</p>"));
+    if (mj.siecle && mj.centaines != null) z.appendChild(el("<p>" + escD(mj.rond ? (mj.av ? __("{a} : année ronde, la première du {s}.", { a: formatAnnee(y), s: mj.siecle }).replace(/\.\.$/, ".") : __("{a} : année ronde, la dernière du {s}.", { a: formatAnnee(y), s: mj.siecle }).replace(/\.\.$/, ".")) : __("{a} : {c} centaines, plus un, le {s}.", { a: formatAnnee(y), c: mj.centaines, s: mj.siecle }).replace(/\.\.$/, ".")) + "</p>"));
     if (mj.mot) {
       var dec = mj.mots.map(function (x) { return esc(x.chiffres.split("").map(function (c, k) { return c + " = " + x.sons[k].replace(", ", __(" ou ")); }).join(", ")) + ' → <span class="mot">' + esc(x.mot) + "</span>"; }).join(" ; ");
       if (mj.marqueur) dec += ' ; ' + esc(mj.unite === "million" ? __("millions") : __("mille")) + ' → <span class="mot">' + esc(mj.marqueur) + "</span>";
@@ -9942,7 +9959,7 @@ function demarrerJeu() {
     // Un début d'époque à des siècles de là n'aide pas : on ne le cite que s'il est proche.
     if (ind.ancre && ind.ancre.ecart && (ind.ancre.sorte === "date" || ind.ancre.ecart <= 200)) z.appendChild(el("<p>" + escD(ind.ancre.sens === "apres" ? __("{n} ans après {a}", { n: ind.ancre.ecart.toLocaleString(locale()), a: texteAncre(ind.ancre) }) : __("{n} ans avant {a}", { n: ind.ancre.ecart.toLocaleString(locale()), a: texteAncre(ind.ancre) })) + "</p>"));
     var img = M.imageMemoire(C, q.cle);
-    if (img) z.appendChild(el('<p class="meta">' + esc(__("Ton image : {i}", { i: img })) + "</p>"));
+    if (img) z.appendChild(el('<p class="meta">' + esc(__("Ton image : ")) + imageSurlignee(img, mj) + "</p>"));
     else if (mj.mot) z.appendChild(el('<p class="meta">' + esc(q.titre ? __("Ton image : « {t} » avec {m}. Plus c'est idiot, mieux ça tient.", { t: q.titre, m: mj.mot }) : __("Ton image : l'événement avec {m}. Plus c'est idiot, mieux ça tient.", { m: mj.mot })) + "</p>"));
     return z;
   }
