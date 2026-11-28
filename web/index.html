@@ -5477,6 +5477,7 @@ function demarrerJeu() {
   // (« 1500 livres ») : seuls la ponctuation, la fin du texte ou un petit mot (« à », « et », « puis ») peuvent suivre.
   var datesLarges = false;
   var RE_ANNEE_NUE = /(^|[\s(\[« ])(1\d{3}|20[0-2]\d)(?![\d%:]|[.,]\d|\s\d)(?=$|[.,;:!?)\]»]|\s+(?:à|et|ou|au|puis|avec|contre|sur|dans|chez|par|pour|le|la|les|il|elle|on|en|qui|quand|[:;–—-])(?![\p{L}'’]))/gu;
+  var RE_AGE = /(?<![\d,.]|\d[ \u00a0\u202f])(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?=((?:[ \u00a0]+(?:à|et|-|–)[ \u00a0]+(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+))?[ \u00a0]+)(ans|millions? d(?:'|&#39;|’)années)(?![\p{L}-]))/gu;
   function daterNues(html) {
     var bouts = html.split(/(<[^>]+>)/), dans = 0;
     for (var i = 0; i < bouts.length; i++) {
@@ -5486,6 +5487,14 @@ function demarrerJeu() {
       bouts[i] = b.replace(RE_ANNEE_NUE, function (m, avant, an) {
         var a = +an, e = a <= new Date().getFullYear() ? epoqueDe(a) : null; if (!e) return m;
         return avant + '<span class="date-ep ep-' + e.id + '" data-an="' + a + '">' + an + "</span>";
+      }).replace(RE_AGE, function (m, nb, suite, unite, pos, tout) {
+        // Victor (2026-11-28, math.origines/lebombo) : un âge (« entre 42 000 et 43 000 ans », « il y a 6 600 ans »,
+        // « 66 millions d'années ») se lit aussi en système majeur : 42 mille, une reine et un mille-pattes.
+        var n = +nb.replace(/\D/g, ""), million = /^million/.test(unite), avantTxt = tout.slice(Math.max(0, pos - 30), pos), apres = tout.slice(pos + m.length + suite.length + unite.length);
+        if (/au-delà de\s*$/i.test(avantTxt) || /^[\s ]*(après|plus tard|avant|de plus|de moins)/.test(apres)) return m;
+        if (!million && n < 10000 && !(n >= 1000 && (/il y a[^.;:]{0,20}$/i.test(avantTxt) || /\d/.test(suite)))) return m;
+        var a = -(million ? n * 1e6 : n), e = epoqueDe(a); if (!e || !n) return m;
+        return '<span class="date-ep ep-' + e.id + '" data-an="' + a + '" data-age="' + esc(nb + (million ? __(" millions d'années") : __(" ans"))) + '">' + nb + "</span>";
       });
     }
     return bouts.join("");
@@ -10446,9 +10455,9 @@ function demarrerJeu() {
     var deja = suiv && suiv.classList.contains("mc-majeur") && suiv.getAttribute("data-an") === String(a);
     if (suiv && suiv.classList.contains("mc-majeur")) suiv.remove();
     if (deja || !p) return;
-    p.insertAdjacentHTML(dansLi ? "beforeend" : "afterend", htmlMajeurDate(a, mj, (p.textContent || "")));
+    p.insertAdjacentHTML(dansLi ? "beforeend" : "afterend", htmlMajeurDate(a, mj, (p.textContent || ""), f.getAttribute("data-age")));
   });
-  function htmlMajeurDate(a, mj, contexte) {
+  function htmlMajeurDate(a, mj, contexte, lib) {
     var dec = mj.mots.map(function (x) { return "<li><b>" + esc(x.chiffres) + "</b> : " + esc(x.chiffres.split("").map(function (c, k) { return c + " = " + x.sons[k].replace(", ", __(" ou ")); }).join(", ")) + ' → <span class="mot">' + esc(x.mot) + "</span></li>"; }).join("");
     if (mj.marqueur) dec += "<li><b>" + esc(mj.unite === "million" ? __("millions") : __("mille")) + '</b> → <span class="mot">' + esc(mj.marqueur) + "</span></li>";
     // L'image de cette année : celle de la chose que le paragraphe nomme, sinon la première écrite pour elle.
@@ -10457,7 +10466,7 @@ function demarrerJeu() {
     var im = imgs[0];
     // La fiche prend la couleur de l'époque de la date touchée : le code couleur des périodes reste le même partout.
     var ep = epoqueDe(a);
-    return '<div class="mc-fiche-p mc-majeur sc-indice' + (ep ? " ep-" + ep.id : "") + '" data-an="' + a + '"><div class="eyebrow">' + esc(__("{a} en système majeur", { a: formatAnnee(a) })) + "</div>" +
+    return '<div class="mc-fiche-p mc-majeur sc-indice' + (ep ? " ep-" + ep.id : "") + '" data-an="' + a + '"><div class="eyebrow">' + esc(__("{a} en système majeur", { a: lib || formatAnnee(a) })) + "</div>" +
       '<p>« <span class="mot">' + esc(mj.mot) + "</span> »</p><ul>" + dec + "</ul>" +
       (im ? '<p class="meta">' + esc(__("Image du Chrono, {t} : ", { t: "« " + im.titre + " »" })) + imageSurlignee(im.image, mj) + "</p>"
         : '<p class="meta">' + esc(__("Fais ton image : ce qui s'est passé avec {m}. Plus c'est idiot, mieux ça tient.", { m: mj.mot })) + "</p>") +
