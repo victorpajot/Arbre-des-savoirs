@@ -6352,6 +6352,13 @@ function demarrerJeu() {
   // Victor (2026-11-28) : au village, le campement ne disparaît pas. Sa scène et ses monuments restent le premier lieu
   // du parcours (« une sorte de palais de la mémoire »). Les installations des savoirs des deux premiers âges, où
   // qu'elles soient parties depuis ; `origine` garde le quartier de chacune pour ouvrir sa fiche.
+  // Les savoirs dont le monument reste au vieux campement (carte « Le vieux campement reste », 2026-11-28) : ils ne
+  // se redessinent pas dans leur quartier.
+  function savoirsVieuxCamp() {
+    var G = M.modeIle(P) ? M.agesIle(C, P) : null, su = {}; if (!G || G.courant < 2) return su;
+    G.ages.slice(0, 2).forEach(function (a) { a.besoins.forEach(function (b) { b.savoirs.forEach(function (id) { su[id] = 1; }); }); });
+    return su;
+  }
   function vieuxCampIle(I) {
     if (!M.modeIle(P) || !I.ages || I.ages.courant < 2) return null;
     var feu = I.quartiers.filter(function (q) { return q.installations.some(function (x) { return x.comp === "ile.feu"; }); })[0];
@@ -6419,7 +6426,8 @@ function demarrerJeu() {
     LIEU_HAB = q.id;
     var tm = maintenant(), libres = q.installations.filter(function (x) { return x.etat === "friche"; }).sort(function (a, b) {
       return (M.statut(C, P, a.comp, tm).etat === "disponible" ? 0 : 1) - (M.statut(C, P, b.comp, tm).etat === "disponible" ? 0 : 1) || a.rang - b.rang; }).slice(0, 2);
-    var W = 360, PAS = 78, PAR = 4, rangees = [], tri = q.installations.filter(function (x) { return x.etat !== "friche" || libres.indexOf(x) >= 0; }).sort(function (a, b) { return b.rang - a.rang; });
+    var auCamp = savoirsVieuxCamp();
+    var W = 360, PAS = 78, PAR = 4, rangees = [], tri = q.installations.filter(function (x) { return (x.etat !== "friche" || libres.indexOf(x) >= 0) && !(auCamp[x.comp] && x.etat !== "friche"); }).sort(function (a, b) { return b.rang - a.rang; });
     for (var c = 0; c < tri.length; c += PAR) rangees.push(tri.slice(c, c + PAR));
     var lq = q.fonde ? lieuxIle().filter(function (l) { return l.quartier === q.id; }) : [], etiq = "";
     var gl = q.fonde ? (q.gloires || []).slice(-5) : [];
