@@ -2665,7 +2665,9 @@
      "properties": {
       "mentor": {"type": "string"},
       "mots": {"type": "object", "additionalProperties": {"type": "string"}},
-      "sons": {"type": "array", "items": {"type": "string"}, "minItems": 10, "maxItems": 10}
+      "sons": {"type": "array", "items": {"type": "string"}, "minItems": 10, "maxItems": 10},
+      "marqueurs": {"type": "object", "description": "Le mot de plus des dates comptées en milliers ou en millions.", "properties": {"mille": {"type": "string"}, "million": {"type": "string"}}},
+      "images": {"type": "object", "description": "Victor (2026-11-28) : l'image idiote de chaque date, écrite à la main (clé du Chrono ou question:id).", "additionalProperties": {"type": "object", "required": ["fr"], "properties": {"fr": {"type": "string"}}}}
      }
     }
    }

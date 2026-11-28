@@ -4577,19 +4577,20 @@
     ((contenu.plateau && contenu.plateau.epoques) || []).forEach(function (e) { if (e.debut != null) out.push({ cle: "epoque:" + e.id, titre: TX(e.nom), annee: e.debut, sorte: "epoque", epoque: e.id }); });
     return out.sort(function (a, b) { return a.annee - b.annee; });
   }
-  // Victor (2026-11-28) : les mots du système majeur qui portent l'année. Date ancienne (1000 av. J.-C. et avant) : un
-  // seul mot, pour ses deux premiers chiffres (-8250 → 82, une vanne ; -400 000 → 40, une rose) ; le reste se déduit de
-  // l'époque. Date historique : un mot par paire de chiffres, en partant de la fin (1687 → 16 + 87 ; 628 → 6 + 28).
+  // Victor (2026-11-28) : les mots du système majeur qui portent l'année, chiffres entiers, un mot par paire en partant
+  // de la fin (1687 → 16 + 87, une douche et un phoque ; -8250 → 82 + 50 ; 628 → 6 + 28). Au-delà de 10 000 ans, on
+  // compte en milliers, et un mot de plus le dit (-400 000 → 400 mille : un roi, la Suisse et un mille-pattes).
   function majeurAnnee(contenu, annee) {
     var m = memoireDates(contenu); if (!m) return null;
-    var y = Math.abs(Math.round(annee)), av = annee < 0, ancien = av && y >= 1000, ch = String(y), paires = [];
-    if (ancien) paires.push(ch.slice(0, 2));
-    else { var r = ch; while (r.length > 2) { paires.unshift(r.slice(-2)); r = r.slice(0, -2); } paires.unshift(r); }
+    var y = Math.abs(Math.round(annee)), av = annee < 0, unite = y >= 1e6 ? "million" : y >= 10000 ? "mille" : null;
+    var n = unite === "million" ? Math.round(y / 1e6) : unite ? Math.round(y / 1000) : y, r = String(n), paires = [];
+    while (r.length > 2) { paires.unshift(r.slice(-2)); r = r.slice(0, -2); } paires.unshift(r);
     var mots = paires.map(function (p) { return { chiffres: p, mot: m.mots[p] || null, sons: p.split("").map(function (c) { return m.sons[+c]; }) }; });
-    var tous = mots.every(function (x) { return x.mot; });
-    return { annee: annee, av: av, ancien: ancien, milliers: y >= 10000, zeros: ancien ? ch.length - 2 : 0, mots: mots,
-      mot: tous ? mots.map(function (x) { return x.mot; }).join(" " + (TX({ fr: "et", en: "and" }) || "et") + " ") : null,
-      siecle: y >= 10000 ? null : texteSiecle(creneau(annee, 100, null)), centaines: y < 100 || y >= 10000 ? null : Math.floor(y / 100), rond: y >= 100 && y < 10000 && y % 100 === 0 };
+    var marqueur = unite ? (m.marqueurs && m.marqueurs[unite]) || null : null, liste = mots.map(function (x) { return x.mot; }).concat(marqueur ? [marqueur] : []);
+    var et = TX({ fr: "et", en: "and" }) || "et";
+    return { annee: annee, av: av, milliers: !!unite, unite: unite, nombre: n, marqueur: marqueur, mots: mots,
+      mot: liste.every(Boolean) ? (liste.length > 1 ? liste.slice(0, -1).join(", ") + " " + et + " " + liste[liste.length - 1] : liste[0]) : null,
+      siecle: unite ? null : texteSiecle(creneau(annee, 100, null)), centaines: y < 100 || unite ? null : Math.floor(y / 100), rond: y >= 100 && !unite && y % 100 === 0 };
   }
   // Victor (2026-11-28) : l'année que demande une question de quiz (« En quelle année… », « Quand… »), lue dans sa bonne
   // réponse ; null si la question ne demande pas une date ou si le nombre a une unité (km, Hz, ans, degrés…).

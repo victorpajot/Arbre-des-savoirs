@@ -1759,12 +1759,13 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
     assert.ok(M.hoshiLu(H, T) && !M.hoshiAttend(C, H) && M.hoshiVu(H));
     assert.ok(!rater(2).hoshi, "une fois la leçon lue, il ne revient plus");
     // Le système majeur : 1687 → XVIIe, 87 = f, k → un phoque ; 585 av. J.-C. → VIe av. J.-C. ; 1700, année ronde.
-    // Victor (2026-11-28) : toute l'année en mots (16 + 87) ; date ancienne : ses deux premiers chiffres seulement.
+    // Victor (2026-11-28) : toute l'année en mots, chiffres entiers (16 + 87) ; au-delà de 10 000 ans, en milliers.
     const mj = M.majeurAnnee(C, 1687); assert.ok(mj.mots.map(x => x.chiffres).join() === "16,87" && mj.mot === "une douche et un phoque" && mj.centaines === 16 && /XVII/.test(mj.siecle));
-    const mb = M.majeurAnnee(C, -585); assert.ok(mb.av && !mb.ancien && mb.mots.map(x => x.mot).join() === "un lit,un fil" && /VI/.test(mb.siecle) && !mb.rond);
+    const mb = M.majeurAnnee(C, -585); assert.ok(mb.av && !mb.unite && mb.mots.map(x => x.mot).join() === "un lit,un fil" && /VI/.test(mb.siecle) && !mb.rond);
     assert.ok(M.majeurAnnee(C, 1700).rond && /XVII/.test(M.majeurAnnee(C, 1700).siecle) && !/XVIII/.test(M.majeurAnnee(C, 1700).siecle));
-    const ma = M.majeurAnnee(C, -8250); assert.ok(ma.ancien && ma.mot === "une vanne" && ma.zeros === 2);
-    assert.ok(M.majeurAnnee(C, -400000).mot === "une rose" && M.majeurAnnee(C, -17000).mots[0].chiffres === "17" && M.majeurAnnee(C, 55).mot === "du lilas");
+    const ma = M.majeurAnnee(C, -8250); assert.ok(!ma.unite && ma.mot === "une vanne et un lasso");
+    assert.ok(M.majeurAnnee(C, -400000).mot === "un roi, la Suisse et un mille-pattes" && M.majeurAnnee(C, -17000).mots[0].chiffres === "17" && M.majeurAnnee(C, 55).mot === "du lilas");
+    assert.ok(M.majeurAnnee(C, -1000000).mot === "du thé et un millionnaire");
     // Pendant la question : l'indice acheté encadre la date par des ancres, et la question ne rapporte rien.
     sH.offre = M.cleJour(T + 3); sH.joueJour = null;
     const jh = M.lancerChrono(C, H, "alyca", T + 3, () => 0.3), q0 = jh.questions[0];
