@@ -6373,14 +6373,22 @@ function demarrerJeu() {
     LIEU_HAB = q.id;
     // Victor (2026-11-12) : ce que chaque savoir a posé (cercle des saisons, hutte du soigneur…) se voit sous le feu.
     var poses = q.installations.filter(function (x) { return x.comp !== "ile.feu" && x.etat !== "friche"; }), PARL = 2, etiq = "";
-    var W = 360, H = 240 + Math.ceil(poses.length / PARL) * 84, s = DEFS_ILE + '<rect width="' + W + '" height="' + H + '" fill="#A3D98A"/>';
+    // Victor (2026-11-28) : au vieux campement, les monuments ne s'alignent plus en grille sous le feu. Une clairière
+    // de terre battue, le feu au milieu, et les monuments en cercle autour, plus petits au fond qu'au premier plan.
+    var V = !!q.vestige, FY = V ? 182 : 150;
+    var W = 360, H = V ? 356 : 240 + Math.ceil(poses.length / PARL) * 84, s = DEFS_ILE + '<rect width="' + W + '" height="' + H + '" fill="#A3D98A"/>';
     for (var p = 0; p < 8 + poses.length; p++) { var gp = graine(q.id + "camp" + p); s += '<path d="' + tache(gp % W, (gp >>> 9) % H, 40 + (gp >>> 4) % 40, 22 + (gp >>> 6) % 22, q.id + "c" + p) + '" fill="' + (p % 2 ? "#B4E39A" : "#96CF80") + '" opacity=".6"/>'; }
-    s += '<ellipse cx="180" cy="150" rx="74" ry="30" fill="#D9C590" opacity=".75"/><ellipse cx="180" cy="150" rx="40" ry="15" fill="#B79E6E" opacity=".6"/>';
+    if (V) {
+      s += '<path d="' + tache(180, FY + 8, 168, 122, q.id + "clair") + '" fill="#D9C590" opacity=".5"/><path d="' + tache(180, FY + 8, 140, 96, q.id + "clair2") + '" fill="#E3D2A2" opacity=".55"/>';
+      // Des fourrés dans les coins, pour refermer la clairière.
+      [[14, 20], [346, 26], [8, 338], [352, 334], [180, 6]].forEach(function (c, i) { s += '<path d="' + tache(c[0], c[1], 52, 34, q.id + "four" + i) + '" fill="#5E9A52" opacity=".85"/><path d="' + tache(c[0] + (i % 2 ? -8 : 8), c[1] - 6, 30, 20, q.id + "four2" + i) + '" fill="#79B366" opacity=".9"/>'; });
+    }
+    s += '<ellipse cx="180" cy="' + FY + '" rx="74" ry="30" fill="#D9C590" opacity=".75"/><ellipse cx="180" cy="' + FY + '" rx="40" ry="15" fill="#B79E6E" opacity=".6"/>';
     var PEAU_BETE = ["#8A5A2B", "#A67444", "#6E4A26", "#9C7A52"];
     function danseur(i, n) {
-      var a = Math.PI * 2 * i / n + 0.3, x = 180 + Math.cos(a) * 92, y = 150 + Math.sin(a) * 40, g = graine(q.id + "danse" + i), peau = PEAUX[(g >>> 3) % PEAUX.length], bete = PEAU_BETE[g % PEAU_BETE.length];
+      var a = Math.PI * 2 * i / n + 0.3, x = 180 + Math.cos(a) * (V ? 62 : 92), y = FY + Math.sin(a) * (V ? 26 : 40), g = graine(q.id + "danse" + i), peau = PEAUX[(g >>> 3) % PEAUX.length], bete = PEAU_BETE[g % PEAU_BETE.length];
       // Victor (2026-11-13) : au campement aussi, les habitants vont et viennent (la danse sur place était figée sur Android).
-      if (n > 12) { var ext = i % 2; x = 180 + Math.cos(a) * (ext ? 128 : 84); y = 150 + Math.sin(a) * (ext ? 58 : 34); }
+      if (n > 12) { var ext = i % 2; x = 180 + Math.cos(a) * (ext ? 128 : 84); y = FY + Math.sin(a) * (ext ? 58 : 34); }
       return [y, marcheur(g, 34, 9) + pixels(femme(g) ? HABITANTE2 : HABITANT2, { h: CHEVEUX[g % 3], s: peau, v: bete, w: ombre(bete), k: "#2B2B33", j: peau }, null, Math.round(x - 10), Math.round(y - 32), 2) + "</g></g>"];
     }
     // Une installation sans dessin propre : le poteau de la réserve, le rocher du guetteur, sinon un cairn.
@@ -6412,10 +6420,21 @@ function demarrerJeu() {
     faits.slice(0, 7).forEach(function (a, i, L) { var x = 180 + (i - (L.length - 1) / 2) * 46, y = 78 + Math.abs(i - (L.length - 1) / 2) * 7;
       plan.push([y - 40, '<g data-amen="' + esc(a.id) + '" shape-rendering="crispEdges">' + svgAmenagement(a, Math.round(x), Math.round(y), 40) + "</g>"]); });
     poses.forEach(function (inst, i) {
-      var l = Math.floor(i / PARL), n = Math.min(PARL, poses.length - l * PARL), x = Math.round(W * ((i % PARL) + 0.5) / n), y = 286 + l * 84;
+      var l = Math.floor(i / PARL), n = Math.min(PARL, poses.length - l * PARL), x = Math.round(W * ((i % PARL) + 0.5) / n), y = 286 + l * 84, ech = 1;
+      if (V) {
+        // En cercle autour du feu, le premier au fond ; l'échelle suit la profondeur.
+        var an = -Math.PI / 2 + Math.PI * 2 * i / poses.length, pr = (Math.sin(an) + 1) / 2;
+        x = Math.round(180 + Math.cos(an) * 122); y = Math.round(FY + 14 + Math.sin(an) * 108); ech = 0.82 + 0.3 * pr;
+        s += '<ellipse cx="' + x + '" cy="' + (y - 2) + '" rx="' + Math.round(34 * ech) + '" ry="' + Math.round(10 * ech) + '" fill="#C2A970" opacity=".55"/>';
+        var dessinV = (inst.comp === "astro.nebra" ? dolmen(inst, 0, 0) : svgInstallation(inst, 0, 0, 50) || secours(inst, 0, 0));
+        plan.push([y, '<g shape-rendering="crispEdges" transform="translate(' + x + " " + y + ") scale(" + ech.toFixed(2) + ')">' + dessinV + "</g>"]);
+        var xe = Math.max(70, Math.min(W - 70, x));
+        etiq += '<text x="' + xe + '" y="' + (y + 15) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#3A2E22" style="paint-order:stroke" stroke="rgba(255,253,244,.94)" stroke-width="3" stroke-linejoin="round" pointer-events="none">' + esc(tx(inst.nom)) + "</text>";
+        return;
+      }
       plan.push([y, '<g shape-rendering="crispEdges">' + (inst.comp === "astro.nebra" ? dolmen(inst, x, y) : svgInstallation(inst, x, y, 50) || secours(inst, x, y)) + "</g>"]);
       etiq += '<text x="' + x + '" y="' + (y + 15) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#3A2E22" style="paint-order:stroke" stroke="rgba(255,253,244,.94)" stroke-width="3" stroke-linejoin="round" pointer-events="none">' + esc(tx(inst.nom)) + "</text>"; });
-    plan.push([150, '<g data-comp="ile.feu" class="ile-flamme' + ((M.agesIle(C, P) || { age: {} }).age.epreuve === "feu" ? " froid" : "") + '" shape-rendering="crispEdges">' + svgAmenagement({ id: "feu", dessin: "foyer" }, 180, 158, 70) + "</g>"]);
+    plan.push([FY, '<g data-comp="ile.feu" class="ile-flamme' + ((M.agesIle(C, P) || { age: {} }).age.epreuve === "feu" ? " froid" : "") + '" shape-rendering="crispEdges">' + svgAmenagement({ id: "feu", dessin: "foyer" }, 180, FY + 8, 70) + "</g>"]);
     plan.sort(function (u, v) { return u[0] - v[0]; });
     return '<svg class="ile-scene" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(__("Un feu, et quelques habitants vêtus de peaux qui dansent autour")) + '">' + s + plan.map(function (x) { return x[1]; }).join("") + etiq + "</svg>";
   }
