@@ -885,6 +885,11 @@ body.plateau-plein { overflow: hidden; }
 .mc-fiche-l .tete-l .vitrine { padding: 6px; border-radius: 10px; }
 .mc-fiche-p { margin: -4px 0 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .mc-fiche-p .bio-p { margin: 8px 0 0; font-size: 15px; }
+.masterclass .date-ep[data-an] { cursor: pointer; text-decoration: underline dotted 2px; text-underline-offset: 3px; }
+.masterclass :is(.mc-frise, .mc-barre) .date-ep[data-an] { cursor: auto; text-decoration: none; }
+.mc-majeur { margin-top: 4px; }
+.mc-majeur ul { margin: 6px 0; padding-left: 20px; }
+.mc-majeur li { margin: 2px 0; }
 .mc-persos { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 14px 0 4px; }
 .mc-perso { display: flex; align-items: center; gap: 10px; margin: 0; flex: 1 1 150px; min-width: 0; }
 .mc-perso .cadre-p { flex: none; padding: 6px 8px 0; border-radius: 12px; background: var(--parchemin); border: 2px solid color-mix(in srgb, var(--accent) 45%, #fff); }
@@ -5453,10 +5458,29 @@ function demarrerJeu() {
       var e = epoqueDe(a); if (!e) return m;
       var nombre = sR || sN || av || an || mR || mN, i = m.indexOf(nombre), avant = m.slice(0, i), reste = m.slice(i);
       // Le mot qui précède (« en », « vers ») reste hors de la pastille.
-      return avant + '<span class="date-ep ep-' + e.id + '">' + reste + "</span>";
+      // Victor (2026-11-28) : une année exacte se touche, dans une masterclass, pour voir ses mots du système majeur.
+      return avant + '<span class="date-ep ep-' + e.id + '"' + (av || an ? ' data-an="' + a + '"' : "") + ">" + reste + "</span>";
     });
   }
-  function escD(s) { return dater(esc(s)); }
+  // Victor (2026-11-28, « sur n'importe quelle date de masterclass ») : dans une leçon, une année nue (« Newton, 1687 : »,
+  // « (Arrhenius, 1896) ») devient aussi une pastille. Seulement de 1000 à aujourd'hui, et pas devant une unité ou un nom
+  // (« 1500 livres ») : seuls la ponctuation, la fin du texte ou un petit mot (« à », « et », « puis ») peuvent suivre.
+  var datesLarges = false;
+  var RE_ANNEE_NUE = /(^|[\s(\[« ])(1\d{3}|20[0-2]\d)(?![\d%:]|[.,]\d|\s\d)(?=$|[.,;:!?)\]»]|\s+(?:à|et|ou|au|puis|avec|contre|sur|dans|chez|par|pour|le|la|les|il|elle|on|en|qui|quand|[:;–—-])(?![\p{L}'’]))/gu;
+  function daterNues(html) {
+    var bouts = html.split(/(<[^>]+>)/), dans = 0;
+    for (var i = 0; i < bouts.length; i++) {
+      var b = bouts[i];
+      if (b.charAt(0) === "<") { if (/^<(span|button|sup)\b/.test(b) && (dans || /^<(span[^>]*date-ep|button|sup)/.test(b))) dans++; else if (dans && /^<\/(span|button|sup)>/.test(b)) dans--; continue; }
+      if (dans) continue;
+      bouts[i] = b.replace(RE_ANNEE_NUE, function (m, avant, an) {
+        var a = +an, e = a <= new Date().getFullYear() ? epoqueDe(a) : null; if (!e) return m;
+        return avant + '<span class="date-ep ep-' + e.id + '" data-an="' + a + '">' + an + "</span>";
+      });
+    }
+    return bouts.join("");
+  }
+  function escD(s) { var h = dater(esc(s)); return datesLarges ? daterNues(h) : h; }
   function formatAnnee(a) {
     if (a == null) return "";
     var n = { a: (-a).toLocaleString(locale()) };
@@ -10290,6 +10314,30 @@ function demarrerJeu() {
   document.addEventListener("click", function (ev) {
     var f = ev.target.closest && ev.target.closest("[data-pays]"); if (f) ouvrirPays(+f.getAttribute("data-pays"));
   });
+  // Victor (2026-11-28) : dans une masterclass, toucher une date déplie sa traduction en système majeur sous le paragraphe :
+  // les paires de chiffres, leurs sons, leurs mots, et l'image écrite pour cette année s'il y en a une.
+  document.addEventListener("click", function (ev) {
+    var f = ev.target.closest && ev.target.closest(".masterclass .date-ep[data-an]"); if (!f || f.closest(".mc-frise, .mc-barre")) return;
+    var a = +f.getAttribute("data-an"), mj = M.majeurAnnee(C, a); if (!mj || !mj.mot) return;
+    var p = f.closest("li, p"), dansLi = p && p.tagName === "LI", suiv = p && (dansLi ? p.querySelector(".mc-majeur") : p.nextElementSibling);
+    var deja = suiv && suiv.classList.contains("mc-majeur") && suiv.getAttribute("data-an") === String(a);
+    if (suiv && suiv.classList.contains("mc-majeur")) suiv.remove();
+    if (deja || !p) return;
+    p.insertAdjacentHTML(dansLi ? "beforeend" : "afterend", htmlMajeurDate(a, mj, (p.textContent || "")));
+  });
+  function htmlMajeurDate(a, mj, contexte) {
+    var dec = mj.mots.map(function (x) { return "<li><b>" + esc(x.chiffres) + "</b> : " + esc(x.chiffres.split("").map(function (c, k) { return c + " = " + x.sons[k].replace(", ", __(" ou ")); }).join(", ")) + ' → <span class="mot">' + esc(x.mot) + "</span></li>"; }).join("");
+    if (mj.marqueur) dec += "<li><b>" + esc(mj.unite === "million" ? __("millions") : __("mille")) + '</b> → <span class="mot">' + esc(mj.marqueur) + "</span></li>";
+    // L'image de cette année : celle de la chose que le paragraphe nomme, sinon la première écrite pour elle.
+    var imgs = M.imagesAnnee(C, a), ctx = contexte.toLowerCase();
+    imgs.sort(function (u, v) { return (ctx.indexOf(String(v.titre || "").toLowerCase()) >= 0) - (ctx.indexOf(String(u.titre || "").toLowerCase()) >= 0); });
+    var im = imgs[0];
+    return '<div class="mc-fiche-p mc-majeur sc-indice" data-an="' + a + '"><div class="eyebrow">' + esc(__("{a} en système majeur", { a: formatAnnee(a) })) + "</div>" +
+      '<p>« <span class="mot">' + esc(mj.mot) + "</span> »</p><ul>" + dec + "</ul>" +
+      (im ? '<p class="meta">' + esc(__("Image du Chrono, {t} : ", { t: "« " + im.titre + " »" })) + imageSurlignee(im.image, mj) + "</p>"
+        : '<p class="meta">' + esc(__("Fais ton image : ce qui s'est passé avec {m}. Plus c'est idiot, mieux ça tient.", { m: mj.mot })) + "</p>") +
+      (M.hoshiVu(P) ? "" : '<p class="meta">' + esc(__("La méthode est dans la masterclass de {h}, au Chrono.", { h: M.memoireDates(C).mentor })) + "</p>") + "</div>";
+  }
   // Toucher un portrait ouvre sa fiche.
   document.addEventListener("click", function (ev) {
     var f = ev.target.closest && ev.target.closest("[data-perso]"); if (!f) return;
@@ -10540,6 +10588,7 @@ function demarrerJeu() {
     if (frise) iSchema = -2;
     var intro = iSchema === -1 && k.fiche && k.fiche.schema ? '<div class="illus mc-intro">' + k.fiche.schema + "</div>" : "";
     var fp = foyersPersonnes(k.masterclass.chapitres, k.id), foyers = fp.foyer;
+    datesLarges = !!M.memoireDates(C);  // les années nues de la leçon deviennent des pastilles (système majeur)
     var etapes = k.masterclass.chapitres.map(function (ch, i) {
       var vusPerso = {}; Object.keys(foyers).forEach(function (id) { if (foyers[id] !== i) vusPerso[id] = 1; });
       var tout = ch.texte.map(tx).concat([tx(ch.titre), tx(ch.retenir)]).join(" ");
@@ -10582,6 +10631,7 @@ function demarrerJeu() {
     if (rates.length) etapes.push({ titre: rates.length > 1 ? __("Tes erreurs, corrigées") : __("Ton erreur, corrigée"), signe: "!", html: (frise ? frise(rates.map(function (x) {
       var q = C.questionParId[x.id]; return tx(q.enonce) + " " + (q.explication ? tx(q.explication) : ""); }).join(" ")) : "") + rates.map(function (x) { return blocQ(C.questionParId[x.id], x.rep); }).join("") +
       __('<p class="meta">Elles t\'attendent au mur de la honte : retente-les dès demain.</p>') });
+    datesLarges = false;
     var n = 0, titre = __("Masterclass : ") + tx(k.nom);
     feuilleSimple('<div class="guide-z masterclass" style="--c:' + (lecon ? lecon.couleur : couleur(k.stat)) + '"></div>', titre, {
       prec: function () { if (n > 0) { n--; montrer(); } }, suiv: function () { if (n < etapes.length - 1) { n++; montrer(); } },

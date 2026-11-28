@@ -1783,6 +1783,9 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
       mj.mots.map(x => x.mot).concat(mj.marqueur ? [mj.marqueur] : []).forEach(m => assert.ok(txt.includes(nomMot(m)), cle + " : « " + m + " » absent de l'image"));
     });
     assert.ok(vuesImg > 900, "les images des dates sont vérifiées (" + vuesImg + ")");
+    // Une date touchée dans une masterclass retrouve l'image écrite pour son année.
+    const i1687 = M.imagesAnnee(C, 1687); assert.ok(i1687.some(x => x.cle === "frise:ph-principia-1687" && /douche/i.test(x.image) && x.titre), "image de 1687 retrouvée par l'année");
+    assert.deepStrictEqual(M.imagesAnnee(C, 1001), []);
     // Pendant la question : l'indice acheté encadre la date par des ancres, et la question ne rapporte rien.
     sH.offre = M.cleJour(T + 3); sH.joueJour = null;
     const jh = M.lancerChrono(C, H, "alyca", T + 3, () => 0.3), q0 = jh.questions[0];

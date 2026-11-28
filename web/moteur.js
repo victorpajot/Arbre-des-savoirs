@@ -4618,6 +4618,23 @@
   // Victor (2026-11-28) : l'image de chaque date, écrite à la main (« un bateau qui fait des pets, retenu par un lasso ») :
   // memoire_dates.images {clé de la date : texte}. Les clés sont celles du Chrono (frise:id, livre:id…) ou question:id.
   function imageMemoire(contenu, cle) { var m = memoireDates(contenu), x = m && m.images && m.images[cle]; return x ? TX(x) : null; }
+  // Victor (2026-11-28) : les images écrites pour une année donnée (une date touchée dans une masterclass), avec la chose
+  // datée qu'elles racontent : [{cle, titre, image}], titre étant le nom de la chose ou l'énoncé de la question.
+  function imagesAnnee(contenu, annee) {
+    var m = memoireDates(contenu); if (!m || !m.images) return [];
+    if (!contenu._imagesAnnee) {
+      var I = contenu._imagesAnnee = {}, qs = {};
+      (contenu.questions || []).forEach(function (q) { qs[q.id] = q; });
+      Object.keys(m.images).forEach(function (cle) {
+        var a = null, t = null;
+        if (cle.indexOf("question:") === 0) { var q = qs[cle.slice(9)]; if (q) { a = anneeQuestion(q); t = q.enonce; } }
+        else { var x = anneeChrono(contenu, cle); if (x) { a = x.annee; t = x.titre; } }
+        if (a == null) return;
+        (I[a] = I[a] || []).push({ cle: cle, titre: t, image: m.images[cle] });
+      });
+    }
+    return (contenu._imagesAnnee[annee] || []).map(function (x) { return { cle: x.cle, titre: TX(x.titre), image: TX(x.image) }; });
+  }
   function indiceChrono(contenu, partie, q, j) {
     if (!q) return null;
     var sauf = {}; sauf[q.cle] = 1; (j && j.questions || []).forEach(function (x) { sauf[x.cle] = 1; });
@@ -5731,7 +5748,7 @@
     murDeLaHonte: murDeLaHonte,
     reglesChrono: reglesChrono, etatChrono: etatChrono, creneau: creneau, anneeDuCreneau: anneeDuCreneau, texteCreneau: texteCreneau, texteSiecle: texteSiecle,
     reservoirChrono: reservoirChrono, reservoirPassage: reservoirPassage, texteTranche: texteTranche, trancheChrono: trancheChrono, chronoEnAttente: chronoEnAttente, offreChrono: offreChrono, chronoPossible: chronoPossible, chronoActif: chronoActif, chronoSpontane: chronoSpontane,
-    lancerChrono: lancerChrono, jeuChrono: jeuChrono, memoireDates: memoireDates, reglesMemoire: reglesMemoire, hoshiVu: hoshiVu, hoshiAttend: hoshiAttend, hoshiLu: hoshiLu, indiceAchete: indiceAchete, acheterIndice: acheterIndice, aiderChrono: aiderChrono, ancresChrono: ancresChrono, majeurAnnee: majeurAnnee, indiceChrono: indiceChrono, anneeQuestion: anneeQuestion, imageMemoire: imageMemoire, anneeChrono: anneeChrono, repondreChrono: repondreChrono, terminerChrono: terminerChrono, statsChrono: statsChrono,
+    lancerChrono: lancerChrono, jeuChrono: jeuChrono, memoireDates: memoireDates, reglesMemoire: reglesMemoire, hoshiVu: hoshiVu, hoshiAttend: hoshiAttend, hoshiLu: hoshiLu, indiceAchete: indiceAchete, acheterIndice: acheterIndice, aiderChrono: aiderChrono, ancresChrono: ancresChrono, majeurAnnee: majeurAnnee, indiceChrono: indiceChrono, anneeQuestion: anneeQuestion, imageMemoire: imageMemoire, imagesAnnee: imagesAnnee, anneeChrono: anneeChrono, repondreChrono: repondreChrono, terminerChrono: terminerChrono, statsChrono: statsChrono,
     retenterOubli: retenterOubli,
   };
 
