@@ -9772,7 +9772,7 @@ function demarrerJeu() {
       (r.verdict === "juste" ? "" : __("<p>Ta réponse : ") + esc(r.choisi) + (q.pas >= 50 && r.annee >= (q.limite != null ? q.limite : R.prehistoire) ? " (" + esc(anneesCreneau(M.creneau(r.annee, q.pas), q.pas)) + ")" : "") + "</p>") + "<p>" + (q.sorte === "savant" && !q.naissance ? __("A vécu : ") : __("C'était : ")) + "<b>" + esc(r.vrai) + "</b> (" + esc(dateChrono(q)) + ")</p>" +
       (niv ? '<p class="meta" style="margin:0">' + esc(niv) + "</p>" : "") + (q.source ? __("<cite>Source : ") + esc(q.source) + "</cite>" : "") + "</div>");
     inn.appendChild(rt);
-    var ba0 = blocAstuce(q, r.verdict !== "juste"); if (ba0) inn.appendChild(ba0);
+    var ba0 = blocAstuce(q); if (ba0) inn.appendChild(ba0);
     var mr = comite(siecles.repliqueQ, true); if (mr) inn.appendChild(mr);
     inn.appendChild(friseChrono(j, i));
     var dernier = j.reponses.length >= j.questions.length;
@@ -9937,18 +9937,10 @@ function demarrerJeu() {
     };
     return b;
   }
-  // Au verdict : l'astuce pour retenir la date (achetée), ou de quoi la débloquer.
-  // Victor (2026-11-28) : la leçon de Hoshi lue, chaque date ratée vient avec son astuce, sans payer ; une date réussie
-  // ne la montre que si on l'a achetée.
-  function blocAstuce(q, rate) {
+  // Au verdict : l'astuce pour retenir la date, une fois la leçon de Hoshi lue.
+  function blocAstuce(q) {
     if (!M.memoireDates(C) || !M.hoshiVu(P)) return null;
-    var prix = M.reglesMemoire(C).prix_indice;
-    if (!rate && !M.indiceAchete(P, q.cle)) {
-      var manque = P.credits.solde < prix;
-      var b = el('<button type="button" class="btn sec large"' + (manque ? " disabled" : "") + ">" + (manque ? __("Astuce pour la retenir : {p} crédits, il t'en manque", { p: prix }) : __("Astuce pour la retenir : {p} crédits", { p: prix })) + "</button>");
-      b.onclick = function () { var r = M.acheterIndice(C, P, q.cle, maintenant()); if (!r.ok) { toast(__("Pas assez de crédits.")); return; } sauver(); rendreChrono(); };
-      return b;
-    }
+    // Victor (2026-11-28, soir) : même réussie, la date vient avec son moyen mnémotechnique, sans payer.
     var ind = M.indiceChrono(C, P, q, null), mj = ind.majeur, y = q.debut, z = el('<div class="sc-indice"><div class="eyebrow">' + __("Pour la retenir") + "</div></div>");
     if (mj.siecle && mj.centaines != null) z.appendChild(el("<p>" + escD(mj.rond ? (mj.av ? __("{a} : année ronde, la première du {s}.", { a: formatAnnee(y), s: mj.siecle }).replace(/\.\.$/, ".") : __("{a} : année ronde, la dernière du {s}.", { a: formatAnnee(y), s: mj.siecle }).replace(/\.\.$/, ".")) : __("{a} : {c} centaines, plus un, le {s}.", { a: formatAnnee(y), c: mj.centaines, s: mj.siecle }).replace(/\.\.$/, ".")) + "</p>"));
     if (mj.mot) {
@@ -9965,10 +9957,10 @@ function demarrerJeu() {
   }
   // Une question de quiz dont la réponse est une année, ratée : son astuce (quiz, mur de la honte, île, piège, rattrapage).
   function astuceQuestion(q, ok) {
-    if (ok || !q || !M.memoireDates(C) || !M.hoshiVu(P)) return null;
+    if (!q || !M.memoireDates(C) || !M.hoshiVu(P)) return null;
     q = (q.id && C.questionParId[q.id]) || q;  // la question d'origine, pas sa variante (choix mélangés, « aucune »)
     var y = M.anneeQuestion(q); if (y == null) return null;
-    return blocAstuce({ cle: "question:" + q.id, debut: y, titre: null }, true);
+    return blocAstuce({ cle: "question:" + q.id, debut: y, titre: null });
   }
   function blocChronoStats() {
     var s = M.statsChrono(C, P), R = M.reglesChrono(C);
