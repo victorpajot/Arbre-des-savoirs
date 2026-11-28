@@ -6384,20 +6384,22 @@ function demarrerJeu() {
     var poses = q.installations.filter(function (x) { return x.comp !== "ile.feu" && x.etat !== "friche"; }), PARL = 2, etiq = "";
     // Victor (2026-11-28) : au vieux campement, les monuments ne s'alignent plus en grille sous le feu. Une clairière
     // de terre battue, le feu au milieu, et les monuments en cercle autour, plus petits au fond qu'au premier plan.
-    var V = !!q.vestige, FY = V ? 182 : 150;
-    var W = 360, H = V ? 356 : 240 + Math.ceil(poses.length / PARL) * 84, s = DEFS_ILE + '<rect width="' + W + '" height="' + H + '" fill="#A3D98A"/>';
+    // Victor (2026-11-28) : « change la composition partout ». Le campement en cours de jeu aussi, plus bas pour
+    // laisser les abris derrière le feu ; au-delà de huit monuments (mode test), la grille revient.
+    var V = !!q.vestige, CER = V || (poses.length >= 1 && poses.length <= 8), FY = V ? 182 : CER ? 252 : 150;
+    var W = 360, H = V ? 356 : CER ? 428 : 240 + Math.ceil(poses.length / PARL) * 84, s = DEFS_ILE + '<rect width="' + W + '" height="' + H + '" fill="#A3D98A"/>';
     for (var p = 0; p < 8 + poses.length; p++) { var gp = graine(q.id + "camp" + p); s += '<path d="' + tache(gp % W, (gp >>> 9) % H, 40 + (gp >>> 4) % 40, 22 + (gp >>> 6) % 22, q.id + "c" + p) + '" fill="' + (p % 2 ? "#B4E39A" : "#96CF80") + '" opacity=".6"/>'; }
-    if (V) {
+    if (CER) {
       s += '<path d="' + tache(180, FY + 8, 168, 122, q.id + "clair") + '" fill="#D9C590" opacity=".5"/><path d="' + tache(180, FY + 8, 140, 96, q.id + "clair2") + '" fill="#E3D2A2" opacity=".55"/>';
       // Des fourrés dans les coins, pour refermer la clairière.
-      [[14, 20], [346, 26], [8, 338], [352, 334], [180, 6]].forEach(function (c, i) { s += '<path d="' + tache(c[0], c[1], 52, 34, q.id + "four" + i) + '" fill="#5E9A52" opacity=".85"/><path d="' + tache(c[0] + (i % 2 ? -8 : 8), c[1] - 6, 30, 20, q.id + "four2" + i) + '" fill="#79B366" opacity=".9"/>'; });
+      [[14, 20], [346, 26], [8, H - 18], [352, H - 22]].concat(V ? [[180, 6]] : []).forEach(function (c, i) { s += '<path d="' + tache(c[0], c[1], 52, 34, q.id + "four" + i) + '" fill="#5E9A52" opacity=".85"/><path d="' + tache(c[0] + (i % 2 ? -8 : 8), c[1] - 6, 30, 20, q.id + "four2" + i) + '" fill="#79B366" opacity=".9"/>'; });
     }
     s += '<ellipse cx="180" cy="' + FY + '" rx="74" ry="30" fill="#D9C590" opacity=".75"/><ellipse cx="180" cy="' + FY + '" rx="40" ry="15" fill="#B79E6E" opacity=".6"/>';
     var PEAU_BETE = ["#8A5A2B", "#A67444", "#6E4A26", "#9C7A52"];
     function danseur(i, n) {
-      var a = Math.PI * 2 * i / n + 0.3, x = 180 + Math.cos(a) * (V ? 62 : 92), y = FY + Math.sin(a) * (V ? 26 : 40), g = graine(q.id + "danse" + i), peau = PEAUX[(g >>> 3) % PEAUX.length], bete = PEAU_BETE[g % PEAU_BETE.length];
+      var a = Math.PI * 2 * i / n + 0.3, x = 180 + Math.cos(a) * (CER ? 62 : 92), y = FY + Math.sin(a) * (CER ? 26 : 40), g = graine(q.id + "danse" + i), peau = PEAUX[(g >>> 3) % PEAUX.length], bete = PEAU_BETE[g % PEAU_BETE.length];
       // Victor (2026-11-13) : au campement aussi, les habitants vont et viennent (la danse sur place était figée sur Android).
-      if (n > 12) { var ext = i % 2; x = 180 + Math.cos(a) * (ext ? 128 : 84); y = FY + Math.sin(a) * (ext ? 58 : 34); }
+      if (n > 12) { var ext = i % 2; x = 180 + Math.cos(a) * (CER ? (ext ? 98 : 60) : ext ? 128 : 84); y = FY + Math.sin(a) * (CER ? (ext ? 46 : 26) : ext ? 58 : 34); }
       return [y, marcheur(g, 34, 9) + pixels(femme(g) ? HABITANTE2 : HABITANT2, { h: CHEVEUX[g % 3], s: peau, v: bete, w: ombre(bete), k: "#2B2B33", j: peau }, null, Math.round(x - 10), Math.round(y - 32), 2) + "</g></g>"];
     }
     // Une installation sans dessin propre : le poteau de la réserve, le rocher du guetteur, sinon un cairn.
@@ -6430,10 +6432,10 @@ function demarrerJeu() {
       plan.push([y - 40, '<g data-amen="' + esc(a.id) + '" shape-rendering="crispEdges">' + svgAmenagement(a, Math.round(x), Math.round(y), 40) + "</g>"]); });
     poses.forEach(function (inst, i) {
       var l = Math.floor(i / PARL), n = Math.min(PARL, poses.length - l * PARL), x = Math.round(W * ((i % PARL) + 0.5) / n), y = 286 + l * 84, ech = 1;
-      if (V) {
+      if (CER) {
         // En cercle autour du feu, le premier au fond ; l'échelle suit la profondeur.
         var an = -Math.PI / 2 + Math.PI * 2 * i / poses.length, pr = (Math.sin(an) + 1) / 2;
-        x = Math.round(180 + Math.cos(an) * 122); y = Math.round(FY + 14 + Math.sin(an) * 108); ech = 0.82 + 0.3 * pr;
+        x = Math.round(180 + Math.cos(an) * (V ? 122 : 130)); y = Math.round(FY + 14 + Math.sin(an) * (V ? 108 : 118)); ech = 0.82 + 0.3 * pr;
         s += '<ellipse cx="' + x + '" cy="' + (y - 2) + '" rx="' + Math.round(34 * ech) + '" ry="' + Math.round(10 * ech) + '" fill="#C2A970" opacity=".55"/>';
         var dessinV = (inst.comp === "astro.nebra" ? dolmen(inst, 0, 0) : svgInstallation(inst, 0, 0, 50) || secours(inst, 0, 0));
         plan.push([y, '<g shape-rendering="crispEdges" transform="translate(' + x + " " + y + ") scale(" + ech.toFixed(2) + ')">' + dessinV + "</g>"]);
@@ -7933,7 +7935,7 @@ function demarrerJeu() {
     function montrer() {
       var k = rang(), q = fondes[k];
       // On cadre le bas du lieu : l'entrée du chemin, le rivage au port, et les dernières installations posées.
-      var sc = svgQuartier(q).replace(/viewBox="0 0 (\d+) (\d+)"/, function (m, w, h) { var hv = Math.min(+h, 170); return 'viewBox="0 ' + (q.camp ? 60 : Math.max(0, +h - hv - (q.decor === "quai" ? 0 : 28))) + " " + w + " " + hv + '"'; });
+      var sc = svgQuartier(q).replace(/viewBox="0 0 (\d+) (\d+)"/, function (m, w, h) { var hv = Math.min(+h, 170); return 'viewBox="0 ' + (q.camp ? (+h >= 400 ? 165 : 60) : Math.max(0, +h - hv - (q.decor === "quai" ? 0 : 28))) + " " + w + " " + hv + '"'; });
       zone.innerHTML = "";
       var corps = el('<button type="button" class="ile-vig-corps" aria-label="' + __("Ouvrir ") + esc(tx(q.nom)) + '"><span class="ile-cadre">' + sc + '</span><span class="ile-vig-pied"><span><b>' + esc(tx(q.nom)) + "</b><small>" + esc(ligne) + '</small></span><span class="ile-vig-hab"><b>' + nb(I.habitants) + "</b><small>" + (I.habitants > 1 ? __("habitants") : __("habitant")) + "</small></span></span></button>");
       corps.onclick = function () { if (Date.now() - garde < 500) return; vue = "ile"; quartierVu = q.id; rendre(); window.scrollTo(0, 0); };
