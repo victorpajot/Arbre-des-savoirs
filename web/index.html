@@ -414,6 +414,12 @@ body.plateau-plein { overflow: hidden; }
 .pouvoir-ico { font-size: 26px; width: 40px; text-align: center; flex: none; }
 .pouvoir-ico.grand { font-size: 44px; width: 64px; }
 .pouvoir-tete { display: flex; align-items: center; gap: 12px; }
+.tableau-majeur .tm-sons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0; }
+.tableau-majeur .tm-son { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 10px; background: color-mix(in srgb, #2E8B57 12%, var(--surface)); font-size: 17px; }
+.tableau-majeur .tm-son b { font-size: 22px; }
+.tableau-majeur .tm-mots { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 10px; font-size: 17px; }
+.tableau-majeur .tm-mot { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; border-bottom: 1px solid var(--line, rgba(0,0,0,.08)); }
+.tableau-majeur .tm-mot b { min-width: 2.4em; font-variant-numeric: tabular-nums; color: #2E8B57; }
 .poche-quiz .pouvoir-case { border-color: #7E3FB0; background: color-mix(in srgb, #7E3FB0 10%, var(--surface)); }
 .pascaline { margin: 10px auto 0; max-width: 320px; padding: 12px; border-radius: 16px; background: #2B2B33; color: #F4F1EA; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 .pascaline .ecran { background: #C9D6B8; color: #1E1A2B; border-radius: 8px; padding: 8px 10px; font-family: "JetBrains Mono", monospace; min-height: 52px; display: flex; flex-direction: column; align-items: flex-end; overflow-wrap: anywhere; }
@@ -9737,7 +9743,11 @@ function demarrerJeu() {
     carte.querySelector(".enonce").textContent = questionChrono(q);
     if (q.texte) carte.querySelector(".sc-texte").textContent = q.texte;
     inn.appendChild(carte);
-    if (siecles.phase === "q") { var bi = blocIndiceQuestion(q, j, i); if (bi) inn.appendChild(bi); }
+    if (siecles.phase === "q") {
+      var bi = blocIndiceQuestion(q, j, i); if (bi) inn.appendChild(bi);
+      j.tableau = j.tableau || {}; var tq = j.tableau[i] = j.tableau[i] || {}, btc = boutonTableauMajeur(tq);
+      if (btc) { var pc = el('<div class="poche-quiz"></div>'); pc.appendChild(btc); inn.appendChild(pc); }
+    }
     if (siecles.phase === "q") {
       // Sélection de départ : au milieu de la frise, pour ne rien souffler.
       if (!siecles.sel || siecles.sel.cle !== q.cle) { var b = bornesChrono(q.pas); siecles.sel = { cle: q.cle, ep: null, k: Math.round((b[0] + b[1]) / 2), h: 0, d: 0, y: 0 }; siecles.debutQ = Date.now(); }
@@ -9846,7 +9856,7 @@ function demarrerJeu() {
       id: "hoshi.dates", nom: m.nom, masterclass: m.masterclass, couleur: COULEUR_SPECIAL.chrono,
       debut: function (z) { z.insertBefore(paroleHoshi(tx(m.debut)), z.querySelector("h2")); },
       fin: function (z) {
-        if (M.hoshiLu(P, maintenant())) { sauver(); toast(__("Indices de mémorisation ouverts : {p} crédits la date.", { p: M.reglesMemoire(C).prix_indice })); }
+        if (M.hoshiLu(P, maintenant(), C)) { sauver(); toast(__("Indices ouverts : {p} crédits la date. Et {n} consultations du tableau des mots, offertes.", { p: M.reglesMemoire(C).prix_indice, n: M.reglesMemoire(C).tableau_offert })); }
         z.insertBefore(paroleHoshi(tx(m.fin)), z.querySelector(".nav-guide"));
       }
     });
@@ -9863,6 +9873,29 @@ function demarrerJeu() {
   function texteAncre(a) {
     if (!a) return "";
     return a.sorte === "epoque" ? __("le début de l'époque « {e} » ({a})", { e: a.titre, a: formatAnnee(a.annee) }) : a.titre + " (" + formatAnnee(a.annee) + ")";
+  }
+  // Victor (2026-11-28) : le tableau du système majeur, à invoquer en quiz et au Chrono. La leçon de Hoshi en offre 10
+  // consultations, la boutique en revend par lots ; une consultation payée reste ouverte sur la même question.
+  function boutonTableauMajeur(cur) {
+    if (!M.memoireDates(C) || !M.hoshiVu(P)) return null;
+    var n = M.enPoche(P, "majeur"); if (!n && !cur.pv_majeur) return null;
+    var b = el('<button type="button" class="joker-case pouvoir-case"><span aria-hidden="true">#</span> ' + esc(__("Tableau du système majeur")) + " <small>(" + (cur.pv_majeur ? __("ouvert") : __("{n} en poche", { n: n })) + ")</small></button>");
+    b.onclick = function () {
+      if (!cur.pv_majeur) { if (!M.utiliser(P, "majeur", maintenant())) return; cur.pv_majeur = true; sauver(); b.querySelector("small").textContent = "(" + __("ouvert") + ")"; }
+      ouvrirTableauMajeur();
+    };
+    return b;
+  }
+  function ouvrirTableauMajeur() {
+    var m = M.memoireDates(C), sons = m.sons.map(function (x, c) { return '<div class="tm-son"><b>' + c + "</b><span>" + esc(x) + "</span></div>"; }).join("");
+    var cases = [];
+    for (var d = 0; d < 100; d++) { var k = ("0" + d).slice(-2); cases.push('<div class="tm-mot"><b>' + k + "</b><span>" + esc(m.mots[k] || "") + "</span></div>"); }
+    var un = []; for (var c = 0; c < 10; c++) un.push('<div class="tm-mot"><b>' + c + "</b><span>" + esc(m.mots[String(c)] || "") + "</span></div>");
+    var marq = m.marqueurs ? Object.keys(m.marqueurs).map(function (u) { return '<div class="tm-mot"><b>' + esc(u === "million" ? __("million") : __("mille")) + "</b><span>" + esc(m.marqueurs[u]) + "</span></div>"; }).join("") : "";
+    feuilleSimple('<div class="tableau-majeur"><div class="eyebrow">' + esc(m.mentor) + "</div><h2>" + esc(__("Le système majeur")) + "</h2>" +
+      '<p class="meta">' + esc(__("Ce sont les sons qui comptent, pas les lettres. Les voyelles sont libres. Une année se lit par paires de chiffres, en partant de la fin.")) + "</p>" +
+      '<div class="tm-sons">' + sons + "</div><h3>" + esc(__("Un chiffre")) + '</h3><div class="tm-mots">' + un.join("") + "</div><h3>" + esc(__("Deux chiffres")) + '</h3><div class="tm-mots">' + cases.join("") + "</div>" +
+      (marq ? "<h3>" + esc(__("Au-delà de 10 000 ans")) + '</h3><div class="tm-mots">' + marq + "</div>" : "") + "</div>", __("Le système majeur"), null, __("← Retour à la question"));
   }
   // Pendant la question : le bouton de l'indice, ou l'encadrement par les ancres s'il est déjà regardé.
   function blocIndiceQuestion(q, j, i) {
@@ -11169,12 +11202,12 @@ function demarrerJeu() {
     function ligne(a, zone, rond) {
       var id = a.id, prix = a.prix, stock = M.enRayon(C, P, id, maintenant()).length, peut = cr.solde >= prix && stock > 0;
       var r = el('<div class="article"><span class="vis">' + paquet(a.couleur, rond, a.glyphe) + '</span><span class="txt"><b>' + esc(tx(a.nom)) + "</b><span>" + esc(tx(a.description)) + "</span>" +
-        '<span class="stock">' + (a.rayon === "poche" ? __("en poche : ") + M.enPoche(P, id) + " / " + (B.stock_max || 5) : stock ? (id === "chasser" ? stock + __(" sur ta route") : FAMILLES_STOCK[id] ? stock + __(" en rayon") : id === "avancer" ? __("une fois par jour") : a.rayon === "equipement" ? __("une fois pour toutes") : __("disponible")) : id === "avancer" ? (P.credits.avanceJour === M.cleJour(maintenant()) ? __("déjà acheté aujourd'hui, reviens demain") : __("ton pion est retenu")) : id === "chasser" ? __("aucun ennemi devant toi") : id === "kit" && P.kit ? __("déjà à toi") : __("rien en rayon")) + '</span></span><button type="button" class="btn"' + (peut ? "" : " disabled") + ">" + svgBourse(18) + " " + prix + "</button></div>");
+        '<span class="stock">' + (id === "majeur" ? __("{n} consultations en poche, {l} par lot", { n: M.enPoche(P, id), l: a.lot || 10 }) : a.rayon === "poche" ? __("en poche : ") + M.enPoche(P, id) + " / " + (B.stock_max || 5) : stock ? (id === "chasser" ? stock + __(" sur ta route") : FAMILLES_STOCK[id] ? stock + __(" en rayon") : id === "avancer" ? __("une fois par jour") : a.rayon === "equipement" ? __("une fois pour toutes") : __("disponible")) : id === "avancer" ? (P.credits.avanceJour === M.cleJour(maintenant()) ? __("déjà acheté aujourd'hui, reviens demain") : __("ton pion est retenu")) : id === "chasser" ? __("aucun ennemi devant toi") : id === "kit" && P.kit ? __("déjà à toi") : __("rien en rayon")) + '</span></span><button type="button" class="btn"' + (peut ? "" : " disabled") + ">" + svgBourse(18) + " " + prix + "</button></div>");
       r.querySelector("button").onclick = function () { if (id === "arbre") choisirArbreAchat(); else acheterUI(id); };
       b.querySelector(zone).appendChild(r);
     }
     articles("rayons").forEach(function (a) { ligne(a, ".rayons"); });
-    articles("poche").forEach(function (a) { if (a.id === "desarme" && !C.plateau) return; ligne(a, ".poche"); });
+    articles("poche").forEach(function (a) { if (a.id === "desarme" && !C.plateau) return; if (a.id === "majeur" && !(M.memoireDates(C) && M.hoshiVu(P))) return; ligne(a, ".poche"); });
     articles("equipement").forEach(function (a) { ligne(a, ".equipement"); });
     if (C.plateau) articles("parcours").forEach(function (a) { ligne(a, ".parcours", true); });
     return b;
@@ -11715,6 +11748,8 @@ function demarrerJeu() {
     // Victor (2026-11-03) : les pouvoirs du personnage, sous les réponses comme le joker.
     var bpq = barrePouvoirs(q, cur, zoneRep);
     if (bpq) barreP = bpq;
+    var btm = boutonTableauMajeur(cur);
+    if (btm) { barreP = barreP || el('<div class="poche-quiz"></div>'); barreP.appendChild(btm); }
     if ((nj && q.type === "qcm" && q.choix.length >= 3 && !cur.joker) || (ne && !cur.reessai && q.type !== "vrai_faux")) {
       barreP = barreP || el('<div class="poche-quiz"></div>');
       if (nj && q.type === "qcm" && q.choix.length >= 3 && !cur.joker) {

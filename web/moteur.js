@@ -3731,6 +3731,8 @@
     if (f) return listeFamille(contenu, f).filter(function (x) { return (estButin(x) || f === "masques") && !possede(partie, f, x.id); });
     // v34 (Victor) : le kit du chasseur, un équipement acheté une fois pour toutes.
     if (article === "kit") return contenu.atomes && !partie.kit ? [1] : [];
+    // Victor (2026-11-28) : le tableau du système majeur, par lots de 10 consultations, une fois la leçon de Hoshi lue.
+    if (article === "majeur") { var lot = (articleDe(contenu, "majeur") || {}).lot || 10; return memoireDates(contenu) && hoshiVu(partie) && enPoche(partie, "majeur") < lot ? [1] : []; }
     // Mode Île : rien à acheter qui concerne le pion.
     if (!contenu.plateau || !contenu.placement || modeIle(partie)) return [];
     var pl = partie.plateau, en = ennemisPlateau(contenu, partie), rt = route(contenu, partie);
@@ -3791,7 +3793,7 @@
       partie.kit = t;
     } else if (POCHE[article]) {
       var inv = partie.inventaire || (partie.inventaire = {});
-      inv[article] = (inv[article] || 0) + 1; out.stock = inv[article];
+      inv[article] = (inv[article] || 0) + (fiche.lot || 1); out.stock = inv[article];
     }
     cr.solde -= prix;
     cr.achats = (cr.achats || 0) + 1;
@@ -3803,7 +3805,7 @@
   }
   // v20 : les articles de poche. Joker 50/50 et droit à l'erreur servent en quiz, la relance sur un atome sauvage ;
   // le désarmement se déclenche tout seul sur le prochain piège où le pion s'arrête.
-  var POCHE = { joker: 1, erreur: 1, relance: 1, desarme: 1 };
+  var POCHE = { joker: 1, erreur: 1, relance: 1, desarme: 1, majeur: 1 };
   function enPoche(partie, article) { return (partie.inventaire && partie.inventaire[article]) || 0; }
   function utiliser(partie, article, t) {
     if (!enPoche(partie, article)) return false;
@@ -4547,10 +4549,17 @@
   // quelques crédits. Pendant la question, l'indice donne les deux ancres qui l'encadrent (la question ne rapporte alors
   // rien) ; au verdict, le mot du système majeur, l'écart avec l'ancre la plus proche et l'image à se faire.
   function memoireDates(contenu) { var m = contenu.plateau && contenu.plateau.memoire_dates; return m && m.masterclass && reglesChrono(contenu) ? m : null; }
-  function reglesMemoire(contenu) { var R = reglesChrono(contenu); return Object.assign({ apres_rates: 2, prix_indice: 10 }, R && R.memoire || {}); }
+  function reglesMemoire(contenu) { var R = reglesChrono(contenu); return Object.assign({ apres_rates: 2, prix_indice: 10, tableau_offert: 10 }, R && R.memoire || {}); }
   function hoshiVu(partie) { return !!(partie.siecles && partie.siecles.hoshi); }
   function hoshiAttend(contenu, partie) { var s = partie.siecles; return !!(memoireDates(contenu) && s && !s.hoshi && (s.ratesSuite || 0) >= reglesMemoire(contenu).apres_rates); }
-  function hoshiLu(partie, t) { var s = etatChrono(partie); if (!s.hoshi) { s.hoshi = t; partie.maj = t; return true; } return false; }
+  // Victor (2026-11-28) : la leçon lue offre aussi 10 consultations du tableau du système majeur (regles.chrono.memoire).
+  function hoshiLu(partie, t, contenu) {
+    var s = etatChrono(partie); if (s.hoshi) return false;
+    s.hoshi = t; partie.maj = t;
+    var n = contenu ? reglesMemoire(contenu).tableau_offert : 0;
+    if (n) { var inv = partie.inventaire || (partie.inventaire = {}); inv.majeur = (inv.majeur || 0) + n; }
+    return true;
+  }
   function indiceAchete(partie, cle) { var s = partie.siecles; return !!(s && s.indices && s.indices[cle]); }
   function acheterIndice(contenu, partie, cle, t) {
     var s = etatChrono(partie), prix = reglesMemoire(contenu).prix_indice;

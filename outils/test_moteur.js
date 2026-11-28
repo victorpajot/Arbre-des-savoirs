@@ -1756,7 +1756,14 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
     assert.ok(!rater(0).hoshi, "un seul raté : pas encore Hoshi");
     const f2h = rater(1); assert.ok(f2h.hoshi && M.hoshiAttend(C, H), "deux ratés de suite : Hoshi arrive");
     assert.equal(M.acheterIndice(C, H, "frise:feu", T).ok, false, "pas d'indice avant sa leçon");
-    assert.ok(M.hoshiLu(H, T) && !M.hoshiAttend(C, H) && M.hoshiVu(H));
+    assert.equal(M.enRayon(C, H, "majeur", T).length, 0, "pas de tableau à la boutique avant la leçon");
+    assert.ok(M.hoshiLu(H, T, C) && !M.hoshiAttend(C, H) && M.hoshiVu(H));
+    // Victor (2026-11-28) : la leçon offre 10 consultations du tableau, la boutique en revend par lots de 10.
+    assert.equal(M.enPoche(H, "majeur"), 10, "10 consultations offertes");
+    assert.equal(M.enRayon(C, H, "majeur", T).length, 0, "stock plein : rien à racheter");
+    for (let k = 0; k < 10; k++) M.utiliser(H, "majeur", T);
+    H.credits.solde = 100; const achT = M.acheter(C, H, "majeur", T);
+    assert.ok(achT.ok && M.enPoche(H, "majeur") === 10 && H.credits.solde === 100 - M.articleDe(C, "majeur").prix, "un lot de 10 racheté");
     assert.ok(!rater(2).hoshi, "une fois la leçon lue, il ne revient plus");
     // Le système majeur : 1687 → XVIIe, 87 = f, k → un phoque ; 585 av. J.-C. → VIe av. J.-C. ; 1700, année ronde.
     // Victor (2026-11-28) : toute l'année en mots, chiffres entiers (16 + 87) ; au-delà de 10 000 ans, en milliers.
