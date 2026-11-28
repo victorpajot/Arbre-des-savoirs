@@ -9998,6 +9998,13 @@ function demarrerJeu() {
       '<p class="meta">' + esc(__("Ce sont les sons qui comptent, pas les lettres. Les voyelles sont libres. Une année se lit par paires de chiffres, en partant de la fin.")) + "</p>" +
       // Victor (2026-11-28) : la grille des cent mots de la leçon de Hoshi (colonnes 0· à 9·), en tête du tableau.
       (C.figures && C.figures.hoshi_cent_mots ? htmlFigure("hoshi_cent_mots") : '<div class="tm-mots">' + cases.join("") + "</div>") +
+      // Victor (2026-11-28) : et un mini tableau pour les nombres à un seul chiffre, dans les mêmes cases.
+      "<h3>" + esc(__("Un seul chiffre")) + '</h3><figure class="illus figure tm-un"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 49" role="img" aria-label="' + esc(__("Les mots des chiffres de 0 à 9")) + '">' +
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (c) {
+        var x = 2 + 40 * c, mot = String(m.mots[String(c)] || "").replace(/^(un |une |du |de la |la |le |l')/i, "");
+        return '<rect class="f2" x="' + x + '" y="2" width="37" height="45" rx="4"/><text class="t" x="' + (x + 18) + '" y="19" font-size="13" text-anchor="middle" font-weight="700">' + c +
+          '</text><text class="t" x="' + (x + 18) + '" y="38" font-size="9" text-anchor="middle">' + esc(mot) + "</text>";
+      }).join("") + "</svg></figure>" +
       "<h3>" + esc(__("Les sons")) + '</h3><div class="tm-sons">' + sons + "</div>" +
       (marq ? "<h3>" + esc(__("Au-delà de 10 000 ans")) + '</h3><div class="tm-mots">' + marq + "</div>" : "") +
       (retour && M.hoshiVu(P) ? '<button type="button" class="btn large" data-a="quizmajeur">' + esc(__("S'entraîner : quiz du système majeur")) + "</button>" : "") + "</div>",
