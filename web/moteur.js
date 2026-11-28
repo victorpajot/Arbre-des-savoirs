@@ -4601,6 +4601,9 @@
     if (!av && y > 2100) return null;
     return av ? -y : y;
   }
+  // Victor (2026-11-28) : l'image de chaque date, écrite à la main (« un bateau qui fait des pets, retenu par un lasso ») :
+  // memoire_dates.images {clé de la date : texte}. Les clés sont celles du Chrono (frise:id, livre:id…) ou question:id.
+  function imageMemoire(contenu, cle) { var m = memoireDates(contenu), x = m && m.images && m.images[cle]; return x ? TX(x) : null; }
   function indiceChrono(contenu, partie, q, j) {
     if (!q) return null;
     var sauf = {}; sauf[q.cle] = 1; (j && j.questions || []).forEach(function (x) { sauf[x.cle] = 1; });
@@ -5714,7 +5717,7 @@
     murDeLaHonte: murDeLaHonte,
     reglesChrono: reglesChrono, etatChrono: etatChrono, creneau: creneau, anneeDuCreneau: anneeDuCreneau, texteCreneau: texteCreneau, texteSiecle: texteSiecle,
     reservoirChrono: reservoirChrono, reservoirPassage: reservoirPassage, texteTranche: texteTranche, trancheChrono: trancheChrono, chronoEnAttente: chronoEnAttente, offreChrono: offreChrono, chronoPossible: chronoPossible, chronoActif: chronoActif, chronoSpontane: chronoSpontane,
-    lancerChrono: lancerChrono, jeuChrono: jeuChrono, memoireDates: memoireDates, reglesMemoire: reglesMemoire, hoshiVu: hoshiVu, hoshiAttend: hoshiAttend, hoshiLu: hoshiLu, indiceAchete: indiceAchete, acheterIndice: acheterIndice, aiderChrono: aiderChrono, ancresChrono: ancresChrono, majeurAnnee: majeurAnnee, indiceChrono: indiceChrono, anneeQuestion: anneeQuestion, repondreChrono: repondreChrono, terminerChrono: terminerChrono, statsChrono: statsChrono,
+    lancerChrono: lancerChrono, jeuChrono: jeuChrono, memoireDates: memoireDates, reglesMemoire: reglesMemoire, hoshiVu: hoshiVu, hoshiAttend: hoshiAttend, hoshiLu: hoshiLu, indiceAchete: indiceAchete, acheterIndice: acheterIndice, aiderChrono: aiderChrono, ancresChrono: ancresChrono, majeurAnnee: majeurAnnee, indiceChrono: indiceChrono, anneeQuestion: anneeQuestion, imageMemoire: imageMemoire, repondreChrono: repondreChrono, terminerChrono: terminerChrono, statsChrono: statsChrono,
     retenterOubli: retenterOubli,
   };
 
