@@ -4549,7 +4549,7 @@
   // quelques crédits. Pendant la question, l'indice donne les deux ancres qui l'encadrent (la question ne rapporte alors
   // rien) ; au verdict, le mot du système majeur, l'écart avec l'ancre la plus proche et l'image à se faire.
   function memoireDates(contenu) { var m = contenu.plateau && contenu.plateau.memoire_dates; return m && m.masterclass && reglesChrono(contenu) ? m : null; }
-  function reglesMemoire(contenu) { var R = reglesChrono(contenu); return Object.assign({ apres_rates: 2, prix_indice: 10, tableau_offert: 10 }, R && R.memoire || {}); }
+  function reglesMemoire(contenu) { var R = reglesChrono(contenu); return Object.assign({ apres_rates: 2, prix_indice: 10, tableau_offert: 10, quiz: { questions: 10, credit: 1, par_jour: 1 } }, R && R.memoire || {}); }
   function hoshiVu(partie) { return !!(partie.siecles && partie.siecles.hoshi); }
   function hoshiAttend(contenu, partie) { var s = partie.siecles; return !!(memoireDates(contenu) && s && !s.hoshi && (s.ratesSuite || 0) >= reglesMemoire(contenu).apres_rates); }
   // Victor (2026-11-28) : la leçon lue offre aussi 10 consultations du tableau du système majeur (regles.chrono.memoire).
@@ -4618,6 +4618,92 @@
   // Victor (2026-11-28) : l'image de chaque date, écrite à la main (« un bateau qui fait des pets, retenu par un lasso ») :
   // memoire_dates.images {clé de la date : texte}. Les clés sont celles du Chrono (frise:id, livre:id…) ou question:id.
   function imageMemoire(contenu, cle) { var m = memoireDates(contenu), x = m && m.images && m.images[cle]; return x ? TX(x) : null; }
+  // Victor (2026-11-28) : les images écrites pour une année donnée (une date touchée dans une masterclass), avec la chose
+  // datée qu'elles racontent : [{cle, titre, image}], titre étant le nom de la chose ou l'énoncé de la question.
+  function imagesAnnee(contenu, annee) {
+    var m = memoireDates(contenu); if (!m || !m.images) return [];
+    if (!contenu._imagesAnnee) {
+      var I = contenu._imagesAnnee = {}, qs = {};
+      (contenu.questions || []).forEach(function (q) { qs[q.id] = q; });
+      Object.keys(m.images).forEach(function (cle) {
+        var a = null, t = null;
+        if (cle.indexOf("question:") === 0) { var q = qs[cle.slice(9)]; if (q) { a = anneeQuestion(q); t = q.enonce; } }
+        else { var x = anneeChrono(contenu, cle); if (x) { a = x.annee; t = x.titre; } }
+        if (a == null) return;
+        (I[a] = I[a] || []).push({ cle: cle, titre: t, image: m.images[cle] });
+      });
+    }
+    return (contenu._imagesAnnee[annee] || []).map(function (x) { return { cle: x.cle, titre: TX(x.titre), image: TX(x.image) }; });
+  }
+  // Victor (2026-11-28) : un quiz facultatif pour apprendre la table du système majeur (chiffre ↔ son, nombre ↔ mot,
+  // année ↔ mots). Les paires ratées reviennent en priorité ; il rapporte des crédits une fois par jour (regles.memoire.quiz).
+  function explicationMajeur(m, k) {
+    return k + " : " + k.split("").map(function (c) { return c + " = " + m.sons[+c].replace(", ", " " + (TX({ fr: "ou", en: "or" }) || "ou") + " "); }).join(", ") + " → " + m.mots[k];
+  }
+  function quizMajeur(contenu, partie, alea) {
+    var m = memoireDates(contenu); if (!m) return [];
+    alea = alea || Math.random;
+    var R = reglesMemoire(contenu).quiz, s = etatChrono(partie), fautes = (s.majeurQuiz && s.majeurQuiz.fautes) || {};
+    var cles = Object.keys(m.mots).filter(function (k) { return k.length === 2 && m.mots[k]; });
+    function hasard(l) { return l[Math.floor(alea() * l.length)]; }
+    // Une paire à demander : une paire ratée une fois sur deux s'il y en a, sinon au hasard ; jamais deux fois la même.
+    var prises = {};
+    function paire() {
+      var ratees = cles.filter(function (k) { return fautes[k] && !prises[k]; }), k = ratees.length && alea() < 0.5 ? hasard(ratees) : null;
+      for (var n = 0; !k && n < 50; n++) { var c = hasard(cles); if (!prises[c]) k = c; }
+      prises[k] = 1; return k;
+    }
+    // Trois leurres proches : même premier chiffre ou même second, pour obliger à lire les deux sons.
+    function leurres(k, de) {
+      var proches = cles.filter(function (c) { return c !== k && (c[0] === k[0] || c[1] === k[1]); });
+      return melanger(proches, alea).slice(0, 3).map(de);
+    }
+    function qcm(type, enonce, bonne, faux, cle, expl) {
+      var choix = melanger([bonne].concat(faux), alea);
+      return { type: type, enonce: enonce, choix: choix, reponse: choix.indexOf(bonne), cle: cle, explication: expl };
+    }
+    var Q = [], ordre = ["son", "chiffre", "mot", "nombre", "mot", "nombre", "annee", "mot", "nombre", "annee"], n = R.questions || 10;
+    var dates = (contenu.evenements || []).filter(function (e) { return e.annee >= 1000 && e.annee <= 2099 && majeurAnnee(contenu, e.annee) && majeurAnnee(contenu, e.annee).mot; });
+    for (var i = 0; i < n; i++) {
+      var t = ordre[i % ordre.length];
+      if (t === "son" || t === "chiffre") {
+        var c = Math.floor(alea() * 10), autres = melanger([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(function (x) { return x !== c; }), alea).slice(0, 3);
+        Q.push(t === "son"
+          ? qcm(t, TX({ fr: "Quel son vaut " + c + " ?", en: "Which sound is " + c + "?" }), m.sons[c], autres.map(function (x) { return m.sons[x]; }), String(c), c + " = " + m.sons[c])
+          : qcm(t, TX({ fr: "Quel chiffre donne le son « " + m.sons[c] + " » ?", en: "Which digit is the sound “" + m.sons[c] + "”?" }), String(c), autres.map(String), String(c), c + " = " + m.sons[c]));
+      } else if (t === "mot" || t === "nombre") {
+        var k = paire();
+        Q.push(t === "mot"
+          ? qcm(t, TX({ fr: "Quel mot code " + k + " ?", en: "Which word codes " + k + "?" }), m.mots[k], leurres(k, function (x) { return m.mots[x]; }), k, explicationMajeur(m, k))
+          : qcm(t, TX({ fr: "Quel nombre cache « " + m.mots[k] + " » ?", en: "Which number hides “" + m.mots[k] + "”?" }), k, leurres(k, function (x) { return x; }), k, explicationMajeur(m, k)));
+      } else if (dates.length) {
+        var e = hasard(dates), mj = majeurAnnee(contenu, e.annee), y = String(e.annee), haut = y.slice(0, 2), bas = y.slice(2);
+        // Les leurres changent une des deux paires pour une voisine : il faut les deux mots justes.
+        var et = " " + (TX({ fr: "et", en: "and" }) || "et") + " ", faux = leurres(bas, function (x) { return m.mots[haut] + et + m.mots[x]; }).slice(0, 2).concat(leurres(haut, function (x) { return m.mots[x] + et + m.mots[bas]; }).slice(0, 1));
+        Q.push(qcm(t, TX({ fr: "« " + TX(e.titre) + " », " + y + " : quels mots ?", en: "“" + TX(e.titre) + "”, " + y + ": which words?" }), mj.mot, faux, bas,
+          explicationMajeur(m, haut) + " ; " + explicationMajeur(m, bas)));
+      }
+    }
+    return Q;
+  }
+  // Fin du quiz : `rates` = clés des questions ratées (paires ou chiffres). Les ratées sont retenues pour revenir ;
+  // une paire réussie efface sa faute. Les crédits ne tombent que pour les `par_jour` premiers quiz de la journée.
+  function terminerQuizMajeur(contenu, partie, justes, rates, reussies, t) {
+    var R = reglesMemoire(contenu).quiz, s = etatChrono(partie), j = cleJour(t);
+    var e = s.majeurQuiz = s.majeurQuiz || { jour: null, payes: 0, fautes: {}, parties: 0, meilleur: 0 };
+    if (e.jour !== j) { e.jour = j; e.payes = 0; }
+    (reussies || []).forEach(function (k) { delete e.fautes[k]; });
+    (rates || []).forEach(function (k) { e.fautes[k] = (e.fautes[k] || 0) + 1; });
+    e.parties++; if (justes > e.meilleur) e.meilleur = justes;
+    var gain = 0;
+    if (e.payes < (R.par_jour || 1)) { gain = justes * (R.credit || 1); e.payes++; partie.credits.solde += gain; partie.credits.gagnes += gain; }
+    partie.maj = t;
+    return { gain: gain, restants: Math.max(0, (R.par_jour || 1) - e.payes) };
+  }
+  function quizMajeurPaye(contenu, partie, t) {
+    var R = reglesMemoire(contenu).quiz, e = partie.siecles && partie.siecles.majeurQuiz;
+    return !e || e.jour !== cleJour(t) || e.payes < (R.par_jour || 1);
+  }
   function indiceChrono(contenu, partie, q, j) {
     if (!q) return null;
     var sauf = {}; sauf[q.cle] = 1; (j && j.questions || []).forEach(function (x) { sauf[x.cle] = 1; });
@@ -5731,7 +5817,7 @@
     murDeLaHonte: murDeLaHonte,
     reglesChrono: reglesChrono, etatChrono: etatChrono, creneau: creneau, anneeDuCreneau: anneeDuCreneau, texteCreneau: texteCreneau, texteSiecle: texteSiecle,
     reservoirChrono: reservoirChrono, reservoirPassage: reservoirPassage, texteTranche: texteTranche, trancheChrono: trancheChrono, chronoEnAttente: chronoEnAttente, offreChrono: offreChrono, chronoPossible: chronoPossible, chronoActif: chronoActif, chronoSpontane: chronoSpontane,
-    lancerChrono: lancerChrono, jeuChrono: jeuChrono, memoireDates: memoireDates, reglesMemoire: reglesMemoire, hoshiVu: hoshiVu, hoshiAttend: hoshiAttend, hoshiLu: hoshiLu, indiceAchete: indiceAchete, acheterIndice: acheterIndice, aiderChrono: aiderChrono, ancresChrono: ancresChrono, majeurAnnee: majeurAnnee, indiceChrono: indiceChrono, anneeQuestion: anneeQuestion, imageMemoire: imageMemoire, anneeChrono: anneeChrono, repondreChrono: repondreChrono, terminerChrono: terminerChrono, statsChrono: statsChrono,
+    lancerChrono: lancerChrono, jeuChrono: jeuChrono, memoireDates: memoireDates, reglesMemoire: reglesMemoire, hoshiVu: hoshiVu, hoshiAttend: hoshiAttend, hoshiLu: hoshiLu, indiceAchete: indiceAchete, acheterIndice: acheterIndice, aiderChrono: aiderChrono, ancresChrono: ancresChrono, majeurAnnee: majeurAnnee, indiceChrono: indiceChrono, anneeQuestion: anneeQuestion, imageMemoire: imageMemoire, imagesAnnee: imagesAnnee, quizMajeur: quizMajeur, terminerQuizMajeur: terminerQuizMajeur, quizMajeurPaye: quizMajeurPaye, anneeChrono: anneeChrono, repondreChrono: repondreChrono, terminerChrono: terminerChrono, statsChrono: statsChrono,
     retenterOubli: retenterOubli,
   };
 
