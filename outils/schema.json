@@ -4994,6 +4994,7 @@
        "usage"
       ],
       "properties": {
+       "hoshi": { "type": "object", "additionalProperties": false, "required": ["intro"], "description": "Hoshi tient ce lieu : ce qu'il dit le jour où il s'ouvre (`intro`), puis sa phrase de gardien en tête de la page (`garde`). Fiction.", "properties": { "intro": { "type": "array", "items": { "$ref": "#/$defs/texte" } }, "garde": { "$ref": "#/$defs/texte" } } },
        "debut": { "type": "object", "additionalProperties": false, "required": ["avant", "nom", "usage"], "description": "Le nom et l'usage du lieu tant que l'île n'a pas atteint l'âge de rang `avant`.", "properties": { "avant": { "type": "integer" }, "nom": { "$ref": "#/$defs/texte" }, "usage": { "$ref": "#/$defs/texte" } } },
        "id": {
         "type": "string"

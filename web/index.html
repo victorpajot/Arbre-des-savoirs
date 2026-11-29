@@ -3718,6 +3718,7 @@ function demarrerJeu() {
     if (titre || feuille || !C.avatar || document.querySelector(".quiz, .liberation, .alyca-scene, .fete")) return;
     if (P.ileIntro && feteAgeIle()) return;
     if (P.ileIntro && M.modeIle(P) && C.ile && !siecles) { var GA = M.agesIle(C, P); if (GA && GA.age.chrono && !DEJA_OFFERT["chronoAge" + GA.age.id]) { DEJA_OFFERT["chronoAge" + GA.age.id] = 1; ouvrirChrono("age"); return; } }
+    if (presenterLieuHoshi()) return;
     if (!P.apparence && C.avatar.creation && !(P.options && P.options.creationProposee)) { ouvrirCreation(!P.journal.length); return; }
     var tns = M.annoncerTenues(C, P, maintenant()).filter(function (tn) { return !DEJA_OFFERT["t" + tn.id] && (DEJA_OFFERT["t" + tn.id] = 1); });
     if (tns.length) {
@@ -6789,8 +6790,20 @@ function demarrerJeu() {
       // « Compter avant d'écrire ») plutôt que par le nombre de succès.
       var sv = M.modeIle(P) && C.ile.ages && l.savoir && C.parId[l.savoir] ? l.savoir : null;
       var db = l.debut && M.modeIle(P) && C.ile.ages && (M.agesIle(C, P) || { courant: 99 }).courant < l.debut.avant ? l.debut : null;
-      return { id: l.id, quartier: l.quartier, nom: db ? db.nom : l.nom, usage: db ? db.usage : l.usage, image: l.image, ouvre: l.ouvre, savoir: sv, ouvert: sv ? M.estMaitrisee(P, sv) : ns >= l.succes, manque: l.succes - ns, compte: cp[l.ouvre], etages: etages };
+      return { id: l.id, quartier: l.quartier, nom: db ? db.nom : l.nom, usage: db ? db.usage : l.usage, image: l.image, ouvre: l.ouvre, hoshi: l.hoshi || null, savoir: sv, ouvert: sv ? M.estMaitrisee(P, sv) : ns >= l.succes, manque: l.succes - ns, compte: cp[l.ouvre], etages: etages };
     });
+  }
+  // Victor (2026-11-29) : Hoshi tient l'étal du marchand et la salle aux trésors, et les présente le jour où ils
+  // s'ouvrent. Une fois par lieu et par partie (partie.lieuxHoshi).
+  function presenterLieuHoshi() {
+    if (!C.ile || !C.ile.lieux || !P.ileIntro) return false;
+    var vus = P.lieuxHoshi || {}, l = lieuxIle().filter(function (x) { return x.ouvert && x.hoshi && x.hoshi.intro && x.hoshi.intro.length && !vus[x.id]; })[0];
+    if (!l) return false;
+    P.lieuxHoshi = vus; vus[l.id] = maintenant(); sauver();
+    feuilleSimple('<div class="vitrine" style="padding:14px">' + svgSprite(l.image, 96) + '</div><div class="eyebrow">' + __("Un lieu s'ouvre sur l'île") + "</div><h2>" + esc(tx(l.nom)) + '</h2><div class="hoshi-bloc"></div>' +
+      '<button type="button" class="btn large" data-a="entrer" style="margin-top:12px">' + __("Entrer") + "</button>", tx(l.nom), { entrer: function () { fermerFeuille(); ouvrirLieu(l.id); } }, __("Plus tard"));
+    var z = feuille.querySelector(".hoshi-bloc"); l.hoshi.intro.forEach(function (x) { z.appendChild(paroleHoshi(tx(x))); });
+    return true;
   }
   // Un lieu ouvert mène droit à sa collection ; fermé, il dit ce qu'il sera et ce qui l'ouvre.
   function ouvrirLieu(id) {
@@ -6812,6 +6825,8 @@ function demarrerJeu() {
     v.appendChild(el('<div class="entete"><div><div class="eyebrow"' + (q ? ' style="color:' + q.couleur + '"' : "") + ">" + __("Lieu de l'île") + (q ? " · " + esc(tx(q.nom)) : "") + "</div><h1>" + esc(tx(l.nom)) + "</h1></div>" +
       '<div class="num" style="font-size:20px;font-weight:700">' + (cpt ? cpt[0] + " / " + cpt[1] : P.credits.solde + __(" crédits")) + "</div></div>"));
     v.appendChild(el('<div class="ile-lieu-tete"><span class="vitrine">' + img + '</span><p class="note" style="margin:0">' + esc(tx(l.usage)) + "</p></div>"));
+    // Victor (2026-11-29) : l'étal et la salle aux trésors sont tenus par Hoshi.
+    if (l.hoshi && l.hoshi.garde) v.appendChild(paroleHoshi(tx(l.hoshi.garde)));
     collection = l.ouvre;
     v.appendChild(l.ouvre === "frise" ? blocFrise() : l.ouvre === "livres" ? blocBibliotheque() : l.ouvre === "personnages" ? blocPersonnages() : l.ouvre === "atomes" ? blocTableau() : l.ouvre === "boutique" ? blocBoutique() : blocCabinet());
     var bas = el('<button type="button" class="btn sec large" style="margin-top:18px">' + (q ? __("Revenir à ") + esc(tx(q.nom)) : __("Revenir sur l'île")) + "</button>");
@@ -11395,8 +11410,9 @@ function demarrerJeu() {
   }
   function blocBoutique() {
     var B = M.boutique(C), cr = P.credits, ach = M.arbreAchete(P);
-    var b = el(__('<div class="bloc boutique"><h2>La boutique de l\'IA</h2><p class="solde">') + svgBourse(36) + '<b class="num">' + cr.solde + (cr.solde > 1 ? __("</b> crédits") : __("</b> crédit")) + "</p>" +
-      __('<p class="note">Tout s\'achète à l\'aveugle : tu paies, l\'IA tire au hasard parmi ce que tu n\'as pas encore.</p><div class="rayons"></div><h3>Dans ta poche</h3><p class="note">Jusqu\'à ') + (B.stock_max || 5) + __(' de chaque. Ils servent quand tu le décides, sauf le désarmement, qui joue tout seul au prochain piège.</p><div class="rayons poche"></div>') + (articles("equipement").length ? __('<h3>Équipement</h3><div class="rayons equipement"></div>') : "") + __('<h3>Ton parcours</h3>') +
+    var hoshiTient = P.mode === "ile" && C.ile && (C.ile.lieux || []).some(function (x) { return x.id === "marche" && x.hoshi; });
+    var b = el((hoshiTient ? __('<div class="bloc boutique"><h2>L\'étal de Hoshi</h2><p class="solde">') : __('<div class="bloc boutique"><h2>La boutique de l\'IA</h2><p class="solde">')) + svgBourse(36) + '<b class="num">' + cr.solde + (cr.solde > 1 ? __("</b> crédits") : __("</b> crédit")) + "</p>" +
+      (hoshiTient ? __('<p class="note">Tout s\'achète à l\'aveugle : tu paies, Hoshi tire au hasard parmi ce que tu n\'as pas encore.</p>') : __('<p class="note">Tout s\'achète à l\'aveugle : tu paies, l\'IA tire au hasard parmi ce que tu n\'as pas encore.</p>')) + __('<div class="rayons"></div><h3>Dans ta poche</h3><p class="note">Jusqu\'à ') + (B.stock_max || 5) + __(' de chaque. Ils servent quand tu le décides, sauf le désarmement, qui joue tout seul au prochain piège.</p><div class="rayons poche"></div>') + (articles("equipement").length ? __('<h3>Équipement</h3><div class="rayons equipement"></div>') : "") + __('<h3>Ton parcours</h3>') +
       (ach ? __('<p class="note">Faveur en cours : arbre ') + esc(tx(stat(ach.stat).nom)) + __(", encore ") + ach.restant + (ach.restant > 1 ? __(" épreuves") : __(" épreuve")) + ".</p>" : "") + '<div class="rayons parcours"></div></div>');
     function ligne(a, zone, rond) {
       var id = a.id, prix = a.prix, stock = M.enRayon(C, P, id, maintenant()).length, peut = cr.solde >= prix && stock > 0;
