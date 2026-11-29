@@ -6489,11 +6489,13 @@ function demarrerJeu() {
   function svgTerrain(inst, cx, sol) {
     return '<g class="ile-inst" data-comp="' + esc(inst.comp) + '" role="button" tabindex="0" aria-label="' + esc(tx(inst.nom)) + " : " + esc(TEXTE_ETAT.friche()) + '">' +
       '<rect x="' + (cx - 26) + '" y="' + (sol - 44) + '" width="52" height="50" fill="transparent"/>' +
-      '<ellipse cx="' + cx + '" cy="' + (sol - 5) + '" rx="19" ry="8" fill="#D9C590" opacity=".75"/><ellipse cx="' + cx + '" cy="' + (sol - 5) + '" rx="19" ry="8" fill="none" stroke="#B59A63" stroke-width="1.2" stroke-dasharray="3 3"/>' +
+      '<ellipse cx="' + cx + '" cy="' + (sol - 5) + '" rx="19" ry="8" fill="#DDB04A" opacity=".75"/><ellipse cx="' + cx + '" cy="' + (sol - 5) + '" rx="19" ry="8" fill="none" stroke="#B59A63" stroke-width="1.2" stroke-dasharray="3 3"/>' +
       [-17, 17].map(function (d) { return '<rect x="' + (cx + d - 1) + '" y="' + (sol - 12) + '" width="2" height="8" fill="#9A7650"/>'; }).join("") +
       '<rect x="' + (cx - 1) + '" y="' + (sol - 19) + '" width="2" height="13" fill="#8A6240"/><rect x="' + (cx - 7) + '" y="' + (sol - 24) + '" width="14" height="8" rx="1.5" fill="#F3E3C0" stroke="#8A6240" stroke-width="1"/>' +
       '<text x="' + cx + '" y="' + (sol - 17.6) + '" text-anchor="middle" font-size="7" font-weight="800" fill="#8A6240">?</text></g>';
   }
+  // Victor (2026-11-29) : les scènes de quartier et le campement prennent la palette de la carte (lande dorée, mer
+  // turquoise), pour ne plus retomber sur l'ancien vert quand on entre dans un quartier.
   // Victor (2026-11-12) : juste après le feu, pas de marché, de maison ni de terrains « ? » : un feu, et quelques
   // habitants vêtus de peaux qui sautillent autour. Le quartier reprend son dessin habituel à la deuxième installation.
   function campFeu(q) { return !!q.camp; }
@@ -6541,14 +6543,14 @@ function demarrerJeu() {
     // Victor (2026-11-28) : « change la composition partout ». Le campement en cours de jeu aussi, plus bas pour
     // laisser les abris derrière le feu ; au-delà de huit monuments (mode test), la grille revient.
     var V = !!q.vestige, CER = V || (poses.length >= 1 && poses.length <= 8), FY = V ? 182 : CER ? 252 : 150;
-    var W = 360, H = V ? 356 : CER ? 428 : 240 + Math.ceil(poses.length / PARL) * 84, s = DEFS_ILE + '<rect width="' + W + '" height="' + H + '" fill="#A3D98A"/>';
-    for (var p = 0; p < 8 + poses.length; p++) { var gp = graine(q.id + "camp" + p); s += '<path d="' + tache(gp % W, (gp >>> 9) % H, 40 + (gp >>> 4) % 40, 22 + (gp >>> 6) % 22, q.id + "c" + p) + '" fill="' + (p % 2 ? "#B4E39A" : "#96CF80") + '" opacity=".6"/>'; }
+    var W = 360, H = V ? 356 : CER ? 428 : 240 + Math.ceil(poses.length / PARL) * 84, s = DEFS_ILE + '<rect width="' + W + '" height="' + H + '" fill="#EED74F"/>';
+    for (var p = 0; p < 8 + poses.length; p++) { var gp = graine(q.id + "camp" + p); s += '<path d="' + tache(gp % W, (gp >>> 9) % H, 40 + (gp >>> 4) % 40, 22 + (gp >>> 6) % 22, q.id + "c" + p) + '" fill="' + (p % 2 ? "#FFDD5D" : "#D7D048") + '" opacity=".6"/>'; }
     if (CER) {
-      s += '<path d="' + tache(180, FY + 8, 168, 122, q.id + "clair") + '" fill="#D9C590" opacity=".5"/><path d="' + tache(180, FY + 8, 140, 96, q.id + "clair2") + '" fill="#E3D2A2" opacity=".55"/>';
+      s += '<path d="' + tache(180, FY + 8, 168, 122, q.id + "clair") + '" fill="#DDB04A" opacity=".5"/><path d="' + tache(180, FY + 8, 140, 96, q.id + "clair2") + '" fill="#F0CC78" opacity=".55"/>';
       // Des fourrés dans les coins, pour refermer la clairière.
-      [[14, 20], [346, 26], [8, H - 18], [352, H - 22]].concat(V ? [[180, 6]] : []).forEach(function (c, i) { s += '<path d="' + tache(c[0], c[1], 52, 34, q.id + "four" + i) + '" fill="#5E9A52" opacity=".85"/><path d="' + tache(c[0] + (i % 2 ? -8 : 8), c[1] - 6, 30, 20, q.id + "four2" + i) + '" fill="#79B366" opacity=".9"/>'; });
+      [[14, 20], [346, 26], [8, H - 18], [352, H - 22]].concat(V ? [[180, 6]] : []).forEach(function (c, i) { s += '<path d="' + tache(c[0], c[1], 52, 34, q.id + "four" + i) + '" fill="#3F7A32" opacity=".85"/><path d="' + tache(c[0] + (i % 2 ? -8 : 8), c[1] - 6, 30, 20, q.id + "four2" + i) + '" fill="#86A83C" opacity=".9"/>'; });
     }
-    s += '<ellipse cx="180" cy="' + FY + '" rx="74" ry="30" fill="#D9C590" opacity=".75"/><ellipse cx="180" cy="' + FY + '" rx="40" ry="15" fill="#B79E6E" opacity=".6"/>';
+    s += '<ellipse cx="180" cy="' + FY + '" rx="74" ry="30" fill="#DDB04A" opacity=".75"/><ellipse cx="180" cy="' + FY + '" rx="40" ry="15" fill="#B79E6E" opacity=".6"/>';
     var PEAU_BETE = ["#8A5A2B", "#A67444", "#6E4A26", "#9C7A52"];
     function danseur(i, n) {
       var a = Math.PI * 2 * i / n + 0.3, x = 180 + Math.cos(a) * (CER ? 62 : 92), y = FY + Math.sin(a) * (CER ? 26 : 40), g = graine(q.id + "danse" + i), peau = PEAUX[(g >>> 3) % PEAUX.length], bete = PEAU_BETE[g % PEAU_BETE.length];
@@ -6618,12 +6620,12 @@ function demarrerJeu() {
     var aq = q.fonde && AMEN_ILE ? C.ile.amenagements.filter(function (a) { return (AMEN_ILE.parQuartier[q.id] || {})[a.id]; }) : [];
     var haut = 44 + (lq.length ? 74 : 0) + (gl.length ? 58 : 0) + (aq.length ? 66 : 0), bas = q.decor === "quai" ? 86 : 50, H = haut + rangees.length * PAS + bas, gq = graine(q.id), sol = "", plan = [];
     var roche = q.decor === "roche";
-    sol += '<rect width="' + W + '" height="' + H + '" fill="' + (roche ? "#B9C99A" : "#A3D98A") + '"/>';
-    for (var p = 0; p < 6 + rangees.length * 2; p++) { var gp = graine(q.id + "pre" + p); sol += '<path d="' + tache(gp % W, (gp >>> 9) % H, 40 + (gp >>> 4) % 40, 22 + (gp >>> 6) % 22, q.id + "t" + p) + '" fill="' + (p % 2 ? (roche ? "#C8D4AC" : "#B4E39A") : (roche ? "#A9B98C" : "#96CF80")) + '" opacity=".6"/>'; }
+    sol += '<rect width="' + W + '" height="' + H + '" fill="' + (roche ? "#E4C46A" : "#EED74F") + '"/>';
+    for (var p = 0; p < 6 + rangees.length * 2; p++) { var gp = graine(q.id + "pre" + p); sol += '<path d="' + tache(gp % W, (gp >>> 9) % H, 40 + (gp >>> 4) % 40, 22 + (gp >>> 6) % 22, q.id + "t" + p) + '" fill="' + (p % 2 ? (roche ? "#F2D88C" : "#FFDD5D") : (roche ? "#CFAE58" : "#D7D048")) + '" opacity=".6"/>'; }
     if (q.decor === "quai") {
       // Le rivage : la plage, la mer, le ponton et ses barques.
       var ym = H - 62;
-      sol += '<path d="M0 ' + (ym - 8) + "Q90 " + (ym - 20) + " 180 " + (ym - 8) + "T360 " + (ym - 10) + "V" + H + 'H0Z" fill="#FBF0CC"/><path d="M0 ' + (ym + 6) + "Q90 " + (ym - 6) + " 180 " + (ym + 6) + "T360 " + (ym + 4) + "V" + H + 'H0Z" fill="#A5DDEB"/><path d="M0 ' + (ym + 16) + "Q90 " + (ym + 4) + " 180 " + (ym + 16) + "T360 " + (ym + 14) + "V" + H + 'H0Z" fill="#63B8D6"/>';
+      sol += '<path d="M0 ' + (ym - 8) + "Q90 " + (ym - 20) + " 180 " + (ym - 8) + "T360 " + (ym - 10) + "V" + H + 'H0Z" fill="#FFDC8A"/><path d="M0 ' + (ym + 6) + "Q90 " + (ym - 6) + " 180 " + (ym + 6) + "T360 " + (ym + 4) + "V" + H + 'H0Z" fill="#7FE8C4"/><path d="M0 ' + (ym + 16) + "Q90 " + (ym + 4) + " 180 " + (ym + 16) + "T360 " + (ym + 14) + "V" + H + 'H0Z" fill="#1FA3A8"/>';
       sol += '<rect x="170" y="' + (ym - 12) + '" width="20" height="58" rx="2" fill="#8A6240"/>' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (k) { return '<rect x="171.5" y="' + (ym - 10 + k * 7) + '" width="17" height="5" rx="1" fill="#C99A6B"/>'; }).join("");
       // Posée sur la carte (Explorer), la scène n'a pas de barques (Victor, 2026-11-18).
       var nbq = surCarte ? 0 : (q.posees || q.fonde ? 1 : 0) + q.options.filter(function (x) { return x.ouverte; }).length;
@@ -6634,9 +6636,9 @@ function demarrerJeu() {
     rangees.forEach(function (_, i) { var j = rangees.length - 1 - i; pts.push([180 + (i % 2 ? 46 : -46) + ((gq >>> i) % 13) - 6, haut + j * PAS + PAS - 2]); });
     pts.push([180, haut - 6]);
     var ch = courbe(pts);
-    sol += '<path d="' + ch + '" stroke="#D9C590" stroke-width="15" fill="none" stroke-linecap="round" opacity=".7"/><path d="' + ch + '" stroke="#F1E3B8" stroke-width="10.5" fill="none" stroke-linecap="round"/>';
+    sol += '<path d="' + ch + '" stroke="#DDB04A" stroke-width="15" fill="none" stroke-linecap="round" opacity=".7"/><path d="' + ch + '" stroke="#FFF2C8" stroke-width="10.5" fill="none" stroke-linecap="round"/>';
     if (q.decor === "champs") for (var f = 0; f < rangees.length; f++) { var fx0 = f % 2 ? 6 : 318, fy = haut + f * PAS + 24;
-      sol += '<rect x="' + fx0 + '" y="' + fy + '" width="36" height="30" rx="3" fill="#E8CF7A"/>' + [0, 1, 2, 3, 4].map(function (l) { return '<rect x="' + (fx0 + 2) + '" y="' + (fy + 3 + l * 5.4) + '" width="32" height="2.4" rx="1" fill="#7DB85A"/>'; }).join(""); }
+      sol += '<rect x="' + fx0 + '" y="' + fy + '" width="36" height="30" rx="3" fill="#E8CF7A"/>' + [0, 1, 2, 3, 4].map(function (l) { return '<rect x="' + (fx0 + 2) + '" y="' + (fy + 3 + l * 5.4) + '" width="32" height="2.4" rx="1" fill="#8FAE3A"/>'; }).join(""); }
     var postes = [], gens = [];
     // Autant de personnages que d'habitants (nbVisibles) : les ouvriers des aménagements d'abord, le reste réparti
     // entre les installations selon ce que chacune loge.
@@ -6663,7 +6665,7 @@ function demarrerJeu() {
     // Victor (2026-11-11) : la majorité des habitants se déplacent pour faire quelque chose d'utile. Au port, on pêche ;
     // aux champs, on cultive ; partout on porte des marchandises d'une installation à l'autre et on s'arrête pour
     // discuter à deux. Les enfants jouent, les anciens discutent ou flânent, un adulte sur quatre flâne.
-    var ymer = H - 62, charge = q.decor === "quai" ? "#8FC3E0" : q.decor === "champs" ? "#E8C24A" : "#B5814A";
+    var ymer = H - 62, charge = q.decor === "quai" ? "#5FD0C4" : q.decor === "champs" ? "#E8C24A" : "#B5814A";
     gens.forEach(function (p) {
       var age = ageHabitant(p.g), r = (p.g >>> 11) % 8, a = (p.g >>> 13);
       if (age === "enfant") return;
