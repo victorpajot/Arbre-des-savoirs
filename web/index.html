@@ -420,6 +420,10 @@ body.plateau-plein { overflow: hidden; }
 .tableau-majeur .tm-mots { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 10px; font-size: 17px; }
 .tableau-majeur .tm-mot { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; border-bottom: 1px solid var(--line, rgba(0,0,0,.08)); }
 .tableau-majeur .tm-mot b { min-width: 2.4em; font-variant-numeric: tabular-nums; color: #2E8B57; }
+/* Victor (2026-11-29) : « un millionnaire » passait à la ligne sur téléphone : un marqueur par ligne, sans coupure. */
+.tableau-majeur .tm-marq { grid-template-columns: 1fr; }
+.tableau-majeur .tm-marq span { white-space: nowrap; }
+.tableau-majeur > .btn { margin-top: 14px; }
 .poche-quiz .pouvoir-case { border-color: #7E3FB0; background: color-mix(in srgb, #7E3FB0 10%, var(--surface)); }
 .pascaline { margin: 10px auto 0; max-width: 320px; padding: 12px; border-radius: 16px; background: #2B2B33; color: #F4F1EA; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 .pascaline .ecran { background: #C9D6B8; color: #1E1A2B; border-radius: 8px; padding: 8px 10px; font-family: "JetBrains Mono", monospace; min-height: 52px; display: flex; flex-direction: column; align-items: flex-end; overflow-wrap: anywhere; }
@@ -461,12 +465,12 @@ body.plateau-plein { overflow: hidden; }
 .carte-lieu figcaption { margin-top: 8px; font-size: 17px; font-weight: 700; color: #3B3B3B; } /* le pixel art est cerné de noir : toujours sur fond crème, même en sombre */
 .illus .t { fill: var(--ink); font-family: var(--f-body); }
 .illus .tm { fill: var(--muted); font-family: var(--f-body); }
-.illus .l { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+:is(.illus, .zoom-fig) .l { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .illus .lm { stroke: var(--muted); stroke-width: 1.5; fill: none; }
 /* Boîtes teintées (Victor, 2026-10-30) : sur le fond sombre, des boîtes couleur de fond ne se voyaient pas. */
-.illus .f { fill: color-mix(in srgb, var(--accent) 20%, var(--surface)); stroke: var(--ink); stroke-width: 1.5; }
-.illus .f2 { fill: color-mix(in srgb, var(--warn) 24%, var(--surface)); stroke: color-mix(in srgb, var(--warn) 70%, var(--surface)); stroke-width: 1.2; }
-.illus .a { fill: var(--accent); }
+:is(.illus, .zoom-fig) .f { fill: color-mix(in srgb, var(--accent) 20%, var(--surface)); stroke: var(--ink); stroke-width: 1.5; }
+:is(.illus, .zoom-fig) .f2 { fill: color-mix(in srgb, var(--warn) 24%, var(--surface)); stroke: color-mix(in srgb, var(--warn) 70%, var(--surface)); stroke-width: 1.2; }
+:is(.illus, .zoom-fig) .a { fill: var(--accent); }
 .mc-frise.guidee .loin { opacity: 0.35; }
 .rencontres { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 10px; width: 100%; margin-top: 8px; }
 .rencontres .mc-perso { flex: 0 1 96px; }
@@ -477,11 +481,11 @@ body.plateau-plein { overflow: hidden; }
 .date-ep.sc-ep-pris { align-self: flex-start; border: 0; cursor: pointer; font: 600 15px var(--f-body); padding: 4px 10px; border-radius: 999px; }
 .mc-frise circle.ici { stroke: var(--surface); stroke-width: 3; paint-order: stroke; filter: drop-shadow(0 0 4px var(--accent)); }
 .mc-frise text.ici { font-weight: 700; }
-.illus .al { stroke: var(--accent); fill: none; }
-.illus .fond { fill: var(--surface); }
-.illus .jaune { fill: #F2B632; }
-.illus .ok { fill: color-mix(in srgb, var(--good) 28%, var(--surface)); stroke: var(--good); stroke-width: 1.5; }
-.illus .ko { fill: color-mix(in srgb, var(--bad) 22%, var(--surface)); stroke: var(--bad); stroke-width: 1.5; }
+:is(.illus, .zoom-fig) .al { stroke: var(--accent); fill: none; }
+:is(.illus, .zoom-fig) .fond { fill: var(--surface); }
+:is(.illus, .zoom-fig) .jaune { fill: #F2B632; }
+:is(.illus, .zoom-fig) .ok { fill: color-mix(in srgb, var(--good) 28%, var(--surface)); stroke: var(--good); stroke-width: 1.5; }
+:is(.illus, .zoom-fig) .ko { fill: color-mix(in srgb, var(--bad) 22%, var(--surface)); stroke: var(--bad); stroke-width: 1.5; }
 .retour .illus { margin-top: 8px; }
 .illus.figure { margin: 8px 0 0; }
 .illus.figure svg { max-height: 380px; }
@@ -10065,7 +10069,7 @@ function demarrerJeu() {
           '</text><text class="t" x="' + (x + 18) + '" y="38" font-size="9" text-anchor="middle">' + esc(mot) + "</text>";
       }).join("") + "</svg></figure>" +
       "<h3>" + esc(__("Les sons")) + '</h3><div class="tm-sons">' + sons + "</div>" +
-      (marq ? "<h3>" + esc(__("Au-delà de 10 000 ans")) + '</h3><div class="tm-mots">' + marq + "</div>" : "") +
+      (marq ? "<h3>" + esc(__("Au-delà de 10 000 ans")) + '</h3><div class="tm-mots tm-marq">' + marq + "</div>" : "") +
       (retour && M.hoshiVu(P) ? '<button type="button" class="btn large" data-a="quizmajeur">' + esc(__("S'entraîner : quiz du système majeur")) + "</button>" : "") + "</div>",
       __("Le système majeur"), { quizmajeur: ouvrirQuizMajeur }, retour || __("← Retour à la question"));
   }
