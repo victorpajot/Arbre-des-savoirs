@@ -2271,7 +2271,9 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
   assert.ok(ri.ile.fondation && quartier().fonde);
   // Le lieu porte le nom de son stade : rudimentaire à la fondation, son nom complet quand toutes ses options sont ouvertes.
   const stades = CI.ile.quartiers.find(q => q.id === "port").stades;
-  assert.equal(stades.length, quartier().options.length + 1); assert.equal(quartier().nom, stades[0]); assert.notDeepEqual(quartier().nom, quartier().nomFinal); assert.equal(M.ile(CI, PI, ti).quartiers.filter(q => q.fonde).length, 1);
+  assert.equal(stades.length, quartier().options.length + 1); assert.equal(quartier().nom, stades[0]); assert.notDeepEqual(quartier().nom, quartier().nomFinal); assert.equal(M.ile(CI, PI, ti).quartiers.filter(q => q.fonde && !q.comptoir).length, 1);
+  // Victor (2026-11-29) : le comptoir (étal de Hoshi, salle aux trésors, laboratoire) n'a ni savoirs ni habitants, et apparaît avec son premier lieu ouvert.
+  { const co = M.ile(CI, PI, ti).quartiers.find(q => q.comptoir); assert.ok(co && co.installations.length === 0 && co.habitants === 0 && !co.aOuvrir, "comptoir : sans savoir ni habitant"); assert.equal(co.fonde, Object.keys(PI.succes).length >= 1, "comptoir : là dès le premier lieu ouvert"); assert.ok(CI.ile.lieux.filter(x => x.quartier === "comptoir").length === 3 && CI.ile.quartiers.find(q => q.comptoir).gloires[0] === "mon-atomium"); }
   assert.equal(inst("phys.machines").etat, "marche"); assert.equal(quartier().posees, 1);
   // Un quartier fondé est un chantier : personne n'y vit avant que son premier palier soit ouvert.
   assert.equal(ri.ile.habitants, 0); assert.ok(!quartier().habitable); assert.equal(quartier().manque, quartier().options[0].installations - 1);
@@ -2681,7 +2683,7 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
     M.ile(CA, P, t0).quartiers.filter(q => q.aOuvrir).forEach(q => {
       assert.equal(M.ouvrirQuartier(CA, P, q.id, "question", true, t0).credits, 30);
       // Victor (2026-11-16) : un quartier de plus demande du monde, tant d'habitants par quartier déjà ouvert.
-      const eq = M.questionQuartier(CA, P, q.id, t0), nF = M.ile(CA, P, t0).quartiers.filter(x => x.fonde).length;
+      const eq = M.questionQuartier(CA, P, q.id, t0), nF = M.ile(CA, P, t0).quartiers.filter(x => x.fonde && !x.comptoir).length;
       assert.equal(eq.habitants.besoin, CA.ile.regles.quartier.habitants_premier + CA.ile.regles.quartier.habitants * (nF - 1));
       if (eq.habitants.manque > 0) { assert.equal(M.ouvrirQuartier(CA, P, q.id, "credits", null, t0).refus, "habitants"); P.population.a += eq.habitants.manque; }
       solde = P.credits.solde; assert.ok(M.ouvrirQuartier(CA, P, q.id, "credits", null, t0).ouvert); assert.equal(P.credits.solde, solde - 30); });

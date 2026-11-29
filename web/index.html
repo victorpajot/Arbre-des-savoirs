@@ -6201,7 +6201,8 @@ function demarrerJeu() {
     sol += '<path d="' + tache(LAC[0], LAC[1], LAC[2] + 5, LAC[3] + 5, "lac") + '" fill="#F0DFAE"/><path d="' + tache(LAC[0], LAC[1], LAC[2], LAC[3], "lac") + '" fill="#5DB3D6"/><path d="' + tache(LAC[0] - 10, LAC[1] - 6, LAC[2] * 0.55, LAC[3] * 0.45, "lac3") + '" fill="#8FD3E8" opacity=".7"/>';
     // Les chemins de terre : une boucle qui passe par tous les hameaux, et la route qui descend au quartier du centre.
     var tour = [], centre = -1;
-    I.quartiers.forEach(function (q, i) { if (q.centre) centre = i; else tour.push(i); });
+    var ecarts = [];
+    I.quartiers.forEach(function (q, i) { if (q.centre) centre = i; else if (q.comptoir) { if (q.fonde) ecarts.push(i); } else tour.push(i); });
     tour.sort(function (a, b) { return Math.atan2(lieux[a][1] - ILE_CY, lieux[a][0] - ILE_CX) - Math.atan2(lieux[b][1] - ILE_CY, lieux[b][0] - ILE_CX); });
     var boucle = [];
     // L'île est vierge au départ (Victor, 2026-11-10) : un quartier n'apparaît, avec ses chemins, qu'une fois fondé.
@@ -6216,6 +6217,9 @@ function demarrerJeu() {
     var routes = tour.length > 2 ? [courbe(boucle, true)] : tour.length === 2 ? [courbe(boucle.slice(0, 3))] : [];
     if (centre >= 0 && tour.length) { var c = lieux[centre], pres = tour.slice().sort(function (a, b) { return Math.hypot(lieux[a][0] - c[0], lieux[a][1] - c[1]) - Math.hypot(lieux[b][0] - c[0], lieux[b][1] - c[1]); })[0];
       routes.push(courbe([[c[0], c[1] + 6], [(c[0] + lieux[pres][0]) / 2 + 8, (c[1] + lieux[pres][1]) / 2 - 10], [lieux[pres][0], lieux[pres][1] + 6]])); }
+    // Le comptoir (Victor, 2026-11-29) est à l'écart, sur le flanc du volcan : un sentier le relie au hameau le plus proche.
+    ecarts.forEach(function (ie) { if (!tour.length) return; var c = lieux[ie], pres = tour.slice().sort(function (a, b) { return Math.hypot(lieux[a][0] - c[0], lieux[a][1] - c[1]) - Math.hypot(lieux[b][0] - c[0], lieux[b][1] - c[1]); })[0];
+      routes.push(courbe([[c[0], c[1] + 6], [(c[0] + lieux[pres][0]) / 2 - 8, (c[1] + lieux[pres][1]) / 2 + 10], [lieux[pres][0], lieux[pres][1] + 6]])); });
     routes.forEach(function (d) { sol += '<path d="' + d + '" stroke="#D9C590" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><path d="' + d + '" stroke="#F1E3B8" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'; });
     // Les hameaux : une clairière, des maisons qui se multiplient avec les installations en marche, et les plus belles
     // installations du quartier. Le plan garde tout ce qui est debout, pour le dessiner du fond vers l'avant.
@@ -6241,7 +6245,7 @@ function demarrerJeu() {
       // Victor (2026-11-29) : chaque savoir réussi pose un objet qu'on voit, même dans un quartier encore fermé.
       else if ((q.posees || q.fonde) && !q.camp) {
         // Un chantier n'a pas de maisons : elles viennent avec les habitants, une fois le quartier habitable.
-        var maisons = q.habitable ? Math.min(6, 1 + Math.floor(q.marche / 2)) : 0;
+        var maisons = q.habitable && !q.comptoir ? Math.min(6, 1 + Math.floor(q.marche / 2)) : 0;
         var coins = [[-22, -6], [21, -8], [-12, 12], [15, 13], [-27, 8], [28, 5]];
         for (var m = 0; m < maisons; m++) plan.push([y + coins[m][1], svgMaison(x + coins[m][0], y + coins[m][1], 9 + (gr >>> m) % 3, q.couleur, gr + m)]);
         var gardes = savoirsVieuxCamp();
@@ -6287,7 +6291,7 @@ function demarrerJeu() {
     var parQ = {};
     lieuxIle().forEach(function (l) {
       var qi = I.quartiers.map(function (q) { return q.id; }).indexOf(l.quartier); if (qi < 0 || !I.quartiers[qi].fonde || I.quartiers[qi].camp) return;
-      var k = parQ[l.quartier] = (parQ[l.quartier] || 0) + 1, x = lieux[qi][0] + (k % 2 ? -34 : 34), y = lieux[qi][1] + (k > 2 ? 20 : -4), t = l.image === "tour" ? 14 + l.etages * 2.5 : 17;
+      var k = parQ[l.quartier] = (parQ[l.quartier] || 0) + 1, cq = I.quartiers[qi].comptoir, x = lieux[qi][0] + (cq ? [0, -22, 22, 0][k % 4] : k % 2 ? -34 : 34), y = lieux[qi][1] + (cq ? (k === 1 ? 0 : 12) : k > 2 ? 20 : -4), t = l.image === "tour" ? 14 + l.etages * 2.5 : cq ? 20 : 17;
       var larg = l.image === "tour" ? t * 28 / (14 + (l.ouvert ? l.etages : 1) * 9) : t;
       plan.push([y + 1, '<g class="ile-hm"><ellipse cx="' + fx(x) + '" cy="' + fx(y) + '" rx="9" ry="2.4" fill="rgba(30,45,30,.2)"/></g><g class="ile-hm" transform="translate(' + fx(x - larg / 2) + " " + fx(y - t + 1) + ')"' + (l.ouvert ? "" : ' opacity=".7"') + ">" + (l.image === "tour" ? svgTourIle(l.ouvert ? l.etages : 1, t) : svgSprite(l.image, t, null, !l.ouvert)) + "</g>"]);
     });
@@ -6561,7 +6565,7 @@ function demarrerJeu() {
       var x = Math.round(W * (i + 1) / (lq.length + 1) + (lq.length === 1 ? 70 : 0)), y = 66, t = l.image === "tour" ? Math.min(60, 30 + l.etages * 4) : 44;
       var larg = l.image === "tour" ? t * 28 / (14 + (l.ouvert ? l.etages : 1) * 9) : t, nom = l.ouvert ? tx(l.nom) : "?";
       plan.push([y, '<g class="ile-inst" data-lieu="' + esc(l.id) + '" role="button" tabindex="0" aria-label="' + esc(tx(l.nom)) + '"><ellipse cx="' + x + '" cy="' + y + '" rx="26" ry="6" fill="rgba(30,45,30,.18)"/><rect x="' + (x - 34) + '" y="' + (y - 62) + '" width="68" height="84" fill="transparent"/><g transform="translate(' + (x - larg / 2).toFixed(1) + " " + (y - t + 2) + ')"' + (l.ouvert ? "" : ' opacity=".7"') + ">" + (l.image === "tour" ? svgTourIle(l.ouvert ? l.etages : 1, t) : svgSprite(l.image, t, null, !l.ouvert)) + "</g></g>"]);
-      etiq += '<text x="' + x + '" y="' + (y + 16) + '" text-anchor="middle" font-size="11" font-weight="800" fill="' + (l.ouvert ? "#3A2E22" : "#6A7075") + '" style="paint-order:stroke" stroke="rgba(255,253,244,.94)" stroke-width="3" stroke-linejoin="round" pointer-events="none">' + esc(nom) + "</text>";
+      etiq += '<text x="' + x + '" y="' + (y + 16 + (lq.length > 2 && i % 2 ? 13 : 0)) + '" text-anchor="middle" font-size="11" font-weight="800" fill="' + (l.ouvert ? "#3A2E22" : "#6A7075") + '" style="paint-order:stroke" stroke="rgba(255,253,244,.94)" stroke-width="3" stroke-linejoin="round" pointer-events="none">' + esc(nom) + "</text>";
     });
     // Les monuments à la gloire des sciences : une rangée sous les lieux, les cinq derniers.
     gl.forEach(function (m, i) {
@@ -6609,7 +6613,7 @@ function demarrerJeu() {
       var retour = el('<button type="button" class="ile-retour">' + __("← Retour à l'île, vue d'ensemble") + "</button>");
       retour.onclick = function () { quartierVu = null; rendre(); window.scrollTo(0, 0); };
       v.appendChild(retour);
-      v.appendChild(el('<div class="entete"><div><div class="eyebrow" style="color:' + q.couleur + '">' + (campFeu(q) ? __("Autour du feu") : q.stade < q.options.length ? __("Un jour : ") + esc(tx(q.nomFinal)) : __("Quartier de l'île")) + "</div><h1>" + (campFeu(q) ? __("Le campement") : esc(tx(q.nom))) + "</h1></div>" + compteur + "</div>"));
+      v.appendChild(el('<div class="entete"><div><div class="eyebrow" style="color:' + q.couleur + '">' + (campFeu(q) ? __("Autour du feu") : q.comptoir ? __("À l'écart, sur le flanc du volcan") : q.stade < q.options.length ? __("Un jour : ") + esc(tx(q.nomFinal)) : __("Quartier de l'île")) + "</div><h1>" + (campFeu(q) ? __("Le campement") : esc(tx(q.nom))) + "</h1></div>" + (q.comptoir ? "" : compteur) + "</div>"));
       if (q.description && !campFeu(q)) v.appendChild(el('<p class="note">' + esc(tx(q.description)) + "</p>"));
       if (q.role && I.population && ROLES_ILE[q.role] && !campFeu(q)) v.appendChild(el('<p class="ile-vie-note" style="margin:0 0 10px">' + __("Ce quartier règle : ") + "<b>" + ROLES_ILE[q.role]().toLowerCase() + "</b> (" + Math.round(100 * I.population.niveaux[q.role]) + " %). " + __("Chaque installation en marche l'améliore.") + "</p>"));
       var sc = el('<div class="ile-cadre">' + svgQuartier(q) + "</div>");
@@ -6640,7 +6644,7 @@ function demarrerJeu() {
         }
       }
       // Victor (2026-11-12) : on joue aussi depuis un quartier, sans repasser par la vue d'ensemble.
-      if (M.modeIle(P)) { var bj = el('<button type="button" class="btn large" style="margin:10px 0 4px">' + __("Jouer") + "</button>"); bj.onclick = function () { ouvrirJouer(); }; v.appendChild(bj); }
+      if (M.modeIle(P) && !q.comptoir) { var bj = el('<button type="button" class="btn large" style="margin:10px 0 4px">' + __("Jouer") + "</button>"); bj.onclick = function () { ouvrirJouer(); }; v.appendChild(bj); }
       if (M.modeIle(P) && q.camp) { var bxp = el('<button type="button" class="btn sec large ile-explorer">🔍 ' + __("Envoyer un explorateur") + "</button>"); bxp.onclick = function () { envoyerExplorateur(); }; v.appendChild(bxp);
         var bt2 = boutonTorche() && el(boutonTorche()); if (bt2) { bt2.onclick = function () { envoyerExplorateur("torche"); }; v.appendChild(bt2); } }
       if (campFeu(q)) {
@@ -6653,6 +6657,18 @@ function demarrerJeu() {
             pb.onclick = function () { ouvrirInstallation(q, x); }; bs.lastChild.appendChild(pb); });
           v.appendChild(bs); }
         if (I.ressources) { var bc = el('<button type="button" class="btn sec large" style="margin-top:6px">🏗️ ' + __("Construire") + "</button>"); bc.onclick = ouvrirChantierIle; v.appendChild(bc); }
+        return v;
+      }
+      // Victor (2026-11-29) : le comptoir n'a ni savoirs ni habitants. Sa page, ce sont ses lieux : on y entre d'ici.
+      if (q.comptoir) {
+        var bl = el('<div><h2 class="ile-h2">' + __("Les lieux du comptoir") + '</h2><div class="ile-camp-savoirs"></div></div>');
+        lieuxIle().filter(function (l) { return l.quartier === q.id; }).forEach(function (l) {
+          var cp = l.compte, pb = el('<button type="button" class="ile-camp-savoir"><span class="vitrine">' + svgSprite(l.image, 44, null, !l.ouvert) + "</span><span><b>" + esc(l.ouvert ? tx(l.nom) : "?") + "</b><small>" + (l.ouvert ? (cp ? cp[0] + " / " + cp[1] + " " + cp[2] : P.credits.solde + __(" crédits")) : __("Encore fermé")) + "</small></span></button>");
+          pb.onclick = function () { ouvrirLieu(l.id); }; bl.lastChild.appendChild(pb); });
+        v.appendChild(bl);
+        if (q.gloires.length) { var bg = el('<div><h2 class="ile-h2">' + __("Le monument du comptoir") + '</h2><div class="ile-camp-savoirs"></div></div>');
+          q.gloires.forEach(function (m) { var pg = el('<button type="button" class="ile-camp-savoir"><span class="vitrine">' + svgGloire(m, 44) + "</span><span><b>" + esc(nomGloire(m)) + "</b><small>" + esc(tx(m.nomComp)) + "</small></span></button>"); pg.onclick = function () { ouvrirGloire(m.id); }; bg.lastChild.appendChild(pg); });
+          v.appendChild(bg); }
         return v;
       }
       var soucis = q.installations.filter(function (x) { return x.etat === "alerte" || x.etat === "panne" || x.etat === "abandon"; });
@@ -7709,7 +7725,7 @@ function demarrerJeu() {
     var R = C.ile.regles.visiteurs; if (!R || !I) return [];
     // Victor (2026-11-12) : pas de savants en visite tant que l'île n'est qu'un campement ; ils viennent avec le village.
     if (I.ages && I.ages.courant < 2) return [];
-    var fondes = I.quartiers.filter(function (q) { return q.fonde; }); if (!fondes.length) return [];
+    var fondes = I.quartiers.filter(function (q) { return q.fonde && !q.comptoir; }); if (!fondes.length) return [];
     var jour = M.cleJour(maintenant()), V = M.visitesIle(P, maintenant()), parComp = {};
     I.quartiers.forEach(function (q) { q.installations.forEach(function (x) { parComp[x.comp] = q; }); });
     var limV = M.anneeIle(C, P);
@@ -7880,13 +7896,13 @@ function demarrerJeu() {
   function blocAmenagementsIle(I) {
     var n = { marche: 0, alerte: 0, panne: 0, veille: 0, abandon: 0 }, total = 0, chantiers = 0, ouverts = 0;
     I.quartiers.forEach(function (q) { q.installations.forEach(function (x) { total++; if (x.etat in n) n[x.etat]++; }); q.options.forEach(function (o) { chantiers++; if (o.ouverte) ouverts++; }); });
-    var poses = n.marche + n.alerte + n.panne + n.veille + n.abandon, fondes = I.quartiers.filter(function (q) { return q.fonde; }).length, batis = I.monuments.filter(function (m) { return m.bati; }).length;
+    var poses = n.marche + n.alerte + n.panne + n.veille + n.abandon, fondes = I.quartiers.filter(function (q) { return q.fonde && !q.comptoir; }).length, batis = I.monuments.filter(function (m) { return m.bati; }).length;
     function stat(v, lib, classe) { return '<div class="ile-stat' + (classe ? " " + classe : "") + '"><b>' + v + "</b><span>" + lib + "</span></div>"; }
     var h = '<h2 class="ile-h2">' + __("Les aménagements") + '</h2><div class="carte ile-vie"><div class="ile-stats">' +
       stat(nb(poses) + '<small> / ' + nb(total) + "</small>", __("installations construites")) + stat(nb(n.marche), __("en marche"), "ok") +
       stat(nb(n.alerte), __("en alerte"), n.alerte ? "alerte" : "") + stat(nb(n.panne + n.veille), __("en panne ou en veille"), n.panne + n.veille ? "souci" : "") + stat(nb(n.abandon), __("à l'abandon"), n.abandon ? "souci" : "") +
-      stat(fondes + '<small> / ' + I.quartiers.length + "</small>", __("quartiers fondés")) + stat(ouverts + '<small> / ' + chantiers + "</small>", __("chantiers ouverts")) + stat(nb(I.places), __("places offertes")) + "</div>";
-    I.quartiers.filter(function (q) { return q.fonde; }).sort(function (a, b) { return b.habitants - a.habitants; }).forEach(function (q) {
+      stat(fondes + '<small> / ' + I.quartiers.filter(function (q) { return !q.comptoir; }).length + "</small>", __("quartiers fondés")) + stat(ouverts + '<small> / ' + chantiers + "</small>", __("chantiers ouverts")) + stat(nb(I.places), __("places offertes")) + "</div>";
+    I.quartiers.filter(function (q) { return q.fonde && !q.comptoir; }).sort(function (a, b) { return b.habitants - a.habitants; }).forEach(function (q) {
       h += '<div class="ile-role" data-q="' + esc(q.id) + '"><div><b>' + esc(tx(q.nom)) + "</b><small>" + q.marche + (q.marche > 1 ? __(" installations en marche") : __(" installation en marche")) + '</small></div><i><b style="width:' + Math.round(100 * q.habitants / Math.max(1, I.habitants)) + "%;background:" + q.couleur + '"></b></i><em>' + nb(q.habitants) + "</em></div>";
     });
     if (I.monuments.length) h += '<button type="button" class="ile-ligne" data-a="monuments">' + __("Monuments") + " : <b>" + batis + " / " + I.monuments.length + "</b><span>›</span></button>";

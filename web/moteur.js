@@ -1574,10 +1574,11 @@
     (contenu.ile.installations || []).forEach(function (x) { if (connus[x.quartier]) ecrites[x.comp] = x; });
     // Sans installation écrite, une compétence se pose dans le quartier de son arbre (quartiers[].arbres) : l'électricité
     // à la centrale, la chimie aux fours… Un arbre qu'aucun quartier ne réclame est réparti par hachage.
-    var parArbre = {};
+    // Un comptoir n'accueille que des lieux : aucun savoir ne s'y pose, même par hachage.
+    var parArbre = {}, Qh = Q.filter(function (q) { return !q.comptoir; });
     Q.forEach(function (q) { (q.arbres || []).forEach(function (st) { if (!parArbre[st]) parArbre[st] = q.id; }); });
-    if (Q.length) contenu.competences.forEach(function (k) {
-      var x = ecrites[k.id], q = x ? x.quartier : parArbre[k.stat] || Q[hacher(k.id) % Q.length].id;
+    if (Qh.length) contenu.competences.forEach(function (k) {
+      var x = ecrites[k.id], q = x ? x.quartier : parArbre[k.stat] || Qh[hacher(k.id) % Qh.length].id;
       plan.quartierDe[k.id] = q;
       plan.parQuartier[q].push({ comp: k.id, stat: k.stat, rang: k.rang, nom: x ? x.nom : k.nom, usage: x ? x.usage : null, dessin: (x && x.dessin) || k.embleme || null, propre: !!x });
     });
@@ -1642,6 +1643,17 @@
     G.serieBati = G.serie; G.fait = null;
     return gloiresIle(contenu, partie).filter(function (x) { return x.id === m.id; })[0] || null;
   }
+  // Victor (2026-11-29) : un quartier « comptoir » n'a ni savoirs ni habitants, seulement des lieux (l'étal de Hoshi,
+  // la salle aux trésors, le laboratoire des atomes). Il apparaît dès qu'un de ses lieux est ouvert.
+  function lieuOuvertIle(contenu, partie, l) {
+    if (l.ouvre === "boutique" && !boutique(contenu)) return false;
+    if (l.ouvre === "atomes" && !contenu.atomes) return false;
+    if (modeIle(partie) && contenu.ile.ages && l.savoir && contenu.parId[l.savoir]) return estMaitrisee(partie, l.savoir);
+    return Object.keys(partie.succes || {}).length >= l.succes;
+  }
+  function comptoirOuvert(contenu, partie, id) {
+    return (contenu.ile.lieux || []).some(function (l) { return l.quartier === id && lieuOuvertIle(contenu, partie, l); });
+  }
   function gloiresIle(contenu, partie) {
     var R = reglesGloire(contenu); if (!R || !partie.gloire) return [];
     var plan = planIle(contenu), P2 = R.paliers || [];
@@ -1651,6 +1663,9 @@
       var releve = m.type === "lecon" && su && e && e.maitriseDepuis > m.fait;
       var forme = "stele"; P2.forEach(function (p) { if (m.serie >= p.jours) forme = p.forme; });
       var reel = m.reel ? (contenu.ile.gloires || []).filter(function (g) { return g.id === m.reel; })[0] || null : null;
+      // Un vrai monument peut avoir son quartier à lui (l'Atomium au comptoir), une fois ce quartier ouvert.
+      var qr = reel && (contenu.ile.quartiers || []).filter(function (x) { return (x.gloires || []).indexOf(reel.id) >= 0; })[0];
+      if (qr && comptoirOuvert(contenu, partie, qr.id)) q = qr.id;
       return { reel: reel, id: m.id, type: m.type, comp: m.comp, nomComp: c.nom, stat: c.stat, quartier: q, t: m.t, serie: m.serie, genre: m.genre, fait: m.fait, bonnes: m.bonnes, total: m.total,
         forme: forme, releve: releve, actif: m.type === "gloire" ? su : releve, habitants: R.habitants || 10 };
     }).filter(Boolean);
@@ -1694,7 +1709,7 @@
         if (am.quartier !== q.id || (am.age || 0) > rangAge) return false;
         var rq = (am.savoirs || []).filter(function (x) { return contenu.parId[x]; });
         return !rq.length || rq.some(function (x) { return estMaitrisee(partie, x); }); });
-      var choisi = verrouQ && !!(partie.quartiers || {})[q.id];
+      var choisi = verrouQ && !!(partie.quartiers || {})[q.id], co = !!q.comptoir && comptoirOuvert(contenu, partie, q.id);
       var inst = plan.parQuartier[q.id].map(function (x) {
         var etat = etatInstallation(contenu, partie, x.comp, t);
         // En veille : l'objectif de la veille n'a pas été tenu, l'IA économe a baissé son courant pour la journée.
@@ -1743,7 +1758,7 @@
       // Le lieu grandit par stades (Victor, 2026-11-10 : « d'abord la place du marché du village », pas la ville d'emblée) :
       // son nom est celui du stade atteint, un par option ouverte.
       var stade = options.filter(function (o) { return o.ouverte; }).length, noms = q.stades || [];
-      return { gloires: gq, monuments: monuments, habitable: habitable, manque: habitable ? 0 : options[0].installations - marche, id: q.id, stade: stade, nomFinal: q.nom, nom: noms[stade] || q.nom, couleur: q.couleur, description: q.description, centre: !!q.centre, position: ((partie.sites || {})[q.id] || {}).position || q.position || null, decor: q.decor || null, fonde: (posees > 0 || choisi) && !aOuvrir, aOuvrir: aOuvrir, aExplorer: aOuvrir && !(partie.sites || {})[q.id], ouvert: ouvert || posees > 0, installations: inst,
+      return { gloires: gq, monuments: monuments, habitable: habitable, manque: habitable ? 0 : options[0].installations - marche, id: q.id, stade: stade, nomFinal: q.nom, nom: noms[stade] || q.nom, couleur: q.couleur, description: q.description, centre: !!q.centre, position: ((partie.sites || {})[q.id] || {}).position || q.position || null, decor: q.decor || null, comptoir: !!q.comptoir, fonde: q.comptoir ? co : (posees > 0 || choisi) && !aOuvrir, aOuvrir: aOuvrir, aExplorer: aOuvrir && !(partie.sites || {})[q.id], ouvert: ouvert || posees > 0 || co, installations: inst,
         options: options, posees: posees, marche: marche, role: (q.demographie || {}).role || null, places: hab, habitants: hab, capacite: cap };
     });
     // Victor (2026-11-12) : « le jeu n'est pas assez dur, rendre nécessaires les évolutions et les aménagements ».
@@ -2642,7 +2657,7 @@
     // Quartier encore vide, ouvert pour y bâtir : la question vient des savoirs qui permettent ses aménagements.
     if (!qs.length) (contenu.ile.amenagements || []).forEach(function (am) { if (am.quartier === id) (am.savoirs || []).forEach(function (x) { if (estMaitrisee(partie, x)) qs = qs.concat(contenu.questionsPar[x] || []); }); });
     // Victor (2026-11-16) : un quartier de plus demande du monde. Tant d'habitants par quartier déjà ouvert.
-    var pq = partie.population, nq = pq ? pq.e + pq.a + pq.v : 0, nF = ile(contenu, partie, t).quartiers.filter(function (x) { return x.fonde; }).length, besoinQ = pq && nF > 0 ? (R.habitants_premier == null ? R.habitants || 0 : R.habitants_premier) + (R.habitants || 0) * (nF - 1) : 0;
+    var pq = partie.population, nq = pq ? pq.e + pq.a + pq.v : 0, nF = ile(contenu, partie, t).quartiers.filter(function (x) { return x.fonde && !x.comptoir; }).length, besoinQ = pq && nF > 0 ? (R.habitants_premier == null ? R.habitants || 0 : R.habitants_premier) + (R.habitants || 0) * (nF - 1) : 0;
     return { habitants: { besoin: besoinQ, a: nq, manque: Math.max(0, besoinQ - nq) }, quartier: id, nom: q.nomFinal, couleur: q.couleur, aExplorer: !!q.aExplorer, question: !essai && qs.length ? qs[hacher("quartier|" + id) % qs.length] : null, essai: essai, plein: plein, credits: prix, payable: partie.credits.solde >= prix };
   }
   // Victor (2026-11-13, carte « Explorer, puis verrou actuel ») : avant d'ouvrir un quartier, un explorateur doit en
