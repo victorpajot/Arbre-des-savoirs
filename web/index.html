@@ -6085,8 +6085,8 @@ function demarrerJeu() {
     for (k = 0; k <= N; k++) { a = A0 + k / N * AL; p = pointIle(a, 1.014);
       var gh = graine("fal" + (k >> 2)), h = 78 * (0.5 + 0.62 * p[1] / ILE_H) * Math.pow(Math.sin(Math.PI * k / N), 0.55) * (0.72 + (gh % 100) / 360), gr0 = graine("str" + k);
       T.push(p); Bq.push([p[0] - 0.42 * h, p[1] + h]); Mi.push(0.34 + (gr0 % 100) / 420); }
-    var HAUT = ["#E6A870", "#D68E5C", "#EEBB82", "#C87E54"], HAUT_O = ["#A66E5E", "#96605A", "#B37A64", "#8A5858"];
-    var BAS = ["#8A5A62", "#7A4E60", "#96646A", "#6E4862"], BAS_O = ["#5E4064", "#523A5E", "#684868", "#4A3458"];
+    var HAUT = ["#FBA75B", "#EC8A46", "#FFBC71", "#DE783E"], HAUT_O = ["#B6654E", "#A4554C", "#C37354", "#964C4C"];
+    var BAS = ["#964E5A", "#85435E", "#A35860", "#773F65"], BAS_O = ["#64376D", "#553266", "#704070", "#4C2C60"];
     var ordre = []; for (k = 0; k < N; k++) ordre.push(k);
     ordre.sort(function (u, v) { return Math.max(T[u][1], T[u + 1][1]) - Math.max(T[v][1], T[v + 1][1]); });
     var faces = "", pied = "";
@@ -6099,34 +6099,34 @@ function demarrerJeu() {
       var c1 = pal(ombre ? HAUT_O : HAUT, gf), c2 = pal(ombre ? BAS_O : BAS, gf >>> 3);
       faces += '<path d="M' + pt(T[k]) + "L" + pt(T[k + 1]) + "L" + pt(m2) + "L" + pt(m1) + 'Z" fill="' + c1 + '" stroke="' + c1 + '" stroke-width=".7"/>' +
         '<path d="M' + pt(m1) + "L" + pt(m2) + "L" + pt(Bq[k + 1]) + "L" + pt(Bq[k]) + 'Z" fill="' + c2 + '" stroke="' + c2 + '" stroke-width=".7"/>';
-      if (k % 3 === 0) faces += '<path d="M' + pt(T[k]) + "L" + pt(Bq[k]) + '" stroke="#4A3458" stroke-width="1.1" opacity=".45"/>';
+      if (k % 3 === 0) faces += '<path d="M' + pt(T[k]) + "L" + pt(Bq[k]) + '" stroke="#4C2C60" stroke-width="1.1" opacity=".45"/>';
     });
     for (k = 0; k <= N; k++) pied += (k ? "L" : "M") + fx(Bq[k][0] - 1) + " " + fx(Bq[k][1] + 2);
     // Les parois ne se peignent qu'au large de la côte : jamais par-dessus la terre.
     o += '<clipPath id="ile-large"><path clip-rule="evenodd" d="M-40 -40H' + (ILE_W + 40) + "V" + (ILE_H + 40) + "H-40Z" + contourIle(1.0) + '"/></clipPath><g clip-path="url(#ile-large)">' +
-      '<path d="' + pied + '" fill="none" stroke="#E9FAF0" stroke-width="9" stroke-linejoin="round" opacity=".5"/>' + faces +
+      '<path d="' + pied + '" fill="none" stroke="#E6FDEF" stroke-width="9" stroke-linejoin="round" opacity=".5"/>' + faces +
       '<path d="' + pied + '" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="9 5" opacity=".8"/>';
     // Les éboulis au pied des parois.
     for (k = 0; k < 110; k++) { var ge = graine("ebo" + k); i = 4 + ge % (N - 8); var e0 = Bq[i], er = 3 + (ge >>> 9) % 5;
       o += bloc(e0[0] + ((ge >>> 12) % 9) - 6, e0[1] + ((ge >>> 16) % 5) - 1, er, er * 0.7, ge); }
     o += "</g>";
     // Le replat de granit au sommet, en dalles de teintes voisines.
-    var DALLE = ["#E6B684", "#DAA676", "#EEC692", "#D09A6E"];
+    var DALLE = ["#F8B672", "#ECA564", "#FEC882", "#E3985B"];
     for (k = 0; k < N; k += 2) { var k2 = Math.min(N, k + 2), a1 = A0 + k / N * AL, a2 = A0 + k2 / N * AL, q1 = pointIle(a1, 1.014), q2 = pointIle(a2, 1.014), q3 = pointIle(a2, 0.955), q4 = pointIle(a1, 0.955), cd = pal(DALLE, graine("dal" + k));
       o += '<path d="M' + pt(q1) + "L" + pt(q2) + "L" + pt(q3) + "L" + pt(q4) + 'Z" fill="' + cd + '" stroke="' + cd + '" stroke-width=".8"/>'; }
     var d2 = "", d3 = "";
     for (k = 0; k <= N; k++) { a = A0 + k / N * AL; p = pointIle(a, 0.957); d2 += (k ? "L" : "M") + pt(p); p = pointIle(a, 1.01); d3 += (k ? "L" : "M") + pt(p); }
-    o += '<path d="' + d2 + '" fill="none" stroke="#8A6A4E" stroke-width="2" stroke-linejoin="round" opacity=".4"/><path d="' + d3 + '" fill="none" stroke="#F4D9B4" stroke-width="2" stroke-linejoin="round" opacity=".95"/>';
+    o += '<path d="' + d2 + '" fill="none" stroke="#976941" stroke-width="2" stroke-linejoin="round" opacity=".4"/><path d="' + d3 + '" fill="none" stroke="#FFDBA9" stroke-width="2" stroke-linejoin="round" opacity=".95"/>';
     for (k = 0; k < 110; k++) { var gf2 = graine("fis" + k); a = A0 + 0.03 + (gf2 % 1000) / 1000 * (AL - 0.06); p = pointIle(a, 0.966 + ((gf2 >>> 10) % 40) / 1000);
-      o += '<path d="M' + pt(p) + "l" + (2 + (gf2 >>> 16) % 4) + " " + (((gf2 >>> 19) % 5) - 2) + '" stroke="#8A5E5A" stroke-width="1" stroke-linecap="round" opacity=".7"/>'; }
+      o += '<path d="M' + pt(p) + "l" + (2 + (gf2 >>> 16) % 4) + " " + (((gf2 >>> 19) % 5) - 2) + '" stroke="#96544E" stroke-width="1" stroke-linecap="round" opacity=".7"/>'; }
     // Des blocs sur le replat, et des écueils au large, les pieds dans l'écume.
     function bloc(x, y, rx, ry, g) {
-      return '<path d="M' + fx(x - rx) + " " + fx(y) + "L" + fx(x - rx * 0.5) + " " + fx(y - ry * 1.3) + "L" + fx(x + rx * 0.3) + " " + fx(y - ry * 1.5) + "L" + fx(x + rx) + " " + fx(y - ry * 0.4) + "L" + fx(x + rx * 0.8) + " " + fx(y + ry * 0.5) + "L" + fx(x - rx * 0.7) + " " + fx(y + ry * 0.5) + 'Z" fill="' + pal(["#5E4660", "#7A5158", "#6A4A52"], g) + '"/><path d="M' + fx(x - rx * 0.5) + " " + fx(y - ry * 1.3) + "L" + fx(x + rx * 0.3) + " " + fx(y - ry * 1.5) + "L" + fx(x + rx) + " " + fx(y - ry * 0.4) + "L" + fx(x + rx * 0.1) + " " + fx(y - ry * 0.2) + 'Z" fill="' + pal(["#D9A27A", "#C98C68", "#E2B48A"], g >>> 3) + '"/>';
+      return '<path d="M' + fx(x - rx) + " " + fx(y) + "L" + fx(x - rx * 0.5) + " " + fx(y - ry * 1.3) + "L" + fx(x + rx * 0.3) + " " + fx(y - ry * 1.5) + "L" + fx(x + rx) + " " + fx(y - ry * 0.4) + "L" + fx(x + rx * 0.8) + " " + fx(y + ry * 0.5) + "L" + fx(x - rx * 0.7) + " " + fx(y + ry * 0.5) + 'Z" fill="' + pal(["#643F67", "#844751", "#72424E"], g) + '"/><path d="M' + fx(x - rx * 0.5) + " " + fx(y - ry * 1.3) + "L" + fx(x + rx * 0.3) + " " + fx(y - ry * 1.5) + "L" + fx(x + rx) + " " + fx(y - ry * 0.4) + "L" + fx(x + rx * 0.1) + " " + fx(y - ry * 0.2) + 'Z" fill="' + pal(["#EB9F68", "#DC8755", "#F2B37A"], g >>> 3) + '"/>';
     }
     for (k = 0; k < 90; k++) { var g = graine("roc" + k); a = A0 + 0.03 + (g % 1000) / 1000 * (AL - 0.06); p = pointIle(a, 0.96 + ((g >>> 10) % 100) / 100 * 0.05);
       o += bloc(p[0], p[1], 3.5 + (g >>> 17) % 6, 2.4 + (g >>> 20) % 4, g); }
     for (k = 0; k < 16; k++) { var g2 = graine("ecu" + k); i = 10 + g2 % (N - 20); var ex = Bq[i][0] - 16 - (g2 >>> 9) % 34, ey = Bq[i][1] + 6 + (g2 >>> 14) % 26, erx = 7 + (g2 >>> 18) % 8, ery = 6 + (g2 >>> 21) % 7;
-      o += '<ellipse cx="' + fx(ex) + '" cy="' + fx(ey + ery * 0.5) + '" rx="' + fx(erx + 5) + '" ry="' + fx(ery * 0.45 + 2) + '" fill="#E9FAF0" opacity=".65"/>' + bloc(ex, ey, erx, ery, g2) + (k % 2 ? bloc(ex + erx * 0.9, ey + 2, erx * 0.5, ery * 0.5, g2 >>> 2) : ""); }
+      o += '<ellipse cx="' + fx(ex) + '" cy="' + fx(ey + ery * 0.5) + '" rx="' + fx(erx + 5) + '" ry="' + fx(ery * 0.45 + 2) + '" fill="#E6FDEF" opacity=".65"/>' + bloc(ex, ey, erx, ery, g2) + (k % 2 ? bloc(ex + erx * 0.9, ey + 2, erx * 0.5, ery * 0.5, g2 >>> 2) : ""); }
     return o;
   }
   // --- Le paysage (Victor, 2026-11-10 : « pousser le réalisme : une forêt, un marais, un lac ; un petit monde
@@ -6151,20 +6151,20 @@ function demarrerJeu() {
   function rond(cx, cy, r) { return "M" + fx(cx - r) + " " + fx(cy) + "a" + fx(r) + " " + fx(r) + " 0 1 0 " + fx(2 * r) + " 0a" + fx(r) + " " + fx(r) + " 0 1 0 " + fx(-2 * r) + " 0z"; }
   function ovale(cx, cy, rx, ry) { return "M" + fx(cx - rx) + " " + fx(cy) + "a" + fx(rx) + " " + fx(ry) + " 0 1 0 " + fx(2 * rx) + " 0a" + fx(rx) + " " + fx(ry) + " 0 1 0 " + fx(-2 * rx) + " 0z"; }
   function svgFeuillu(x, y, r, g) {
-    var v = ["#35693A", "#42763C", "#2D5E3A", "#4E7C3A"][g % 4], c = ["#7A9E46", "#86A84A", "#6A9244", "#96B04E"][g % 4], k = g % 2 ? -1 : 1;
+    var v = ["#2A7431", "#388230", "#236835", "#498A2C"][g % 4], c = ["#7DB034", "#8BBB37", "#6AA234", "#9FC43A"][g % 4], k = g % 2 ? -1 : 1;
     return '<ellipse cx="' + fx(x + r * 0.5) + '" cy="' + fx(y + r * 1.0) + '" rx="' + fx(r * 1.35) + '" ry="' + fx(r * 0.42) + '" fill="rgba(45,50,25,.3)"/>' +
-      '<path d="M' + fx(x - 0.9) + " " + fx(y + r) + "V" + fx(y) + "h1.8V" + fx(y + r) + 'z" fill="#6E4A34"/>' +
+      '<path d="M' + fx(x - 0.9) + " " + fx(y + r) + "V" + fx(y) + "h1.8V" + fx(y + r) + 'z" fill="#7A4728"/>' +
       '<path d="' + rond(x - r * 0.62 * k, y + r * 0.05, r * 0.66) + rond(x + r * 0.6 * k, y - r * 0.02, r * 0.58) + rond(x + r * 0.05 * k, y - r * 0.55, r * 0.78) + ovale(x, y + r * 0.22, r * 0.9, r * 0.42) + '" fill="' + v + '"/>' +
       '<path d="' + rond(x - r * 0.18, y - r * 0.78, r * 0.42) + rond(x - r * 0.72 * k, y - r * 0.12, r * 0.3) + rond(x + r * 0.55 * k, y - r * 0.26, r * 0.24) + '" fill="' + c + '"/>';
   }
   function svgSapin(x, y, h, g) {
-    var v = ["#27563C", "#2F5E3C", "#224E3A"][g % 3], c = ["#6A8E44", "#749648", "#5E8442"][g % 3], w = h * 0.5, o = '<ellipse cx="' + fx(x + w * 0.5) + '" cy="' + fx(y + 1) + '" rx="' + fx(w * 0.9) + '" ry="' + fx(w * 0.3) + '" fill="rgba(45,50,25,.3)"/>';
+    var v = ["#1D603B", "#256838", "#19573B"][g % 3], c = ["#6A9D35", "#76A638", "#5C9234"][g % 3], w = h * 0.5, o = '<ellipse cx="' + fx(x + w * 0.5) + '" cy="' + fx(y + 1) + '" rx="' + fx(w * 0.9) + '" ry="' + fx(w * 0.3) + '" fill="rgba(45,50,25,.3)"/>';
     if (g % 3 === 0) { var e = h * 0.2;
       // Le cyprès : une flamme sombre et étroite.
       return o + '<path d="M' + fx(x) + " " + fx(y - h * 1.1) + "Q" + fx(x + e * 1.5) + " " + fx(y - h * 0.4) + " " + fx(x + e * 0.7) + " " + fx(y - 1) + "H" + fx(x - e * 0.7) + "Q" + fx(x - e * 1.5) + " " + fx(y - h * 0.4) + " " + fx(x) + " " + fx(y - h * 1.1) + 'Z" fill="' + v + '"/><path d="M' + fx(x) + " " + fx(y - h * 1.1) + "Q" + fx(x - e * 1.5) + " " + fx(y - h * 0.4) + " " + fx(x - e * 0.7) + " " + fx(y - 1) + "Q" + fx(x - e * 0.2) + " " + fx(y - h * 0.5) + " " + fx(x) + " " + fx(y - h * 1.1) + 'Z" fill="' + c + '" opacity=".7"/>'; }
     // Le pin parasol : un tronc penché par le vent d'ouest, une ombrelle plate.
     var p = (g % 2 ? 0.16 : 0.26) * h, cx = x + p, cy = y - h * 0.74;
-    return o + '<path d="M' + fx(x) + " " + fx(y) + "Q" + fx(x - p * 0.2) + " " + fx(y - h * 0.4) + " " + fx(cx) + " " + fx(cy + 1) + '" stroke="#6E4A34" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+    return o + '<path d="M' + fx(x) + " " + fx(y) + "Q" + fx(x - p * 0.2) + " " + fx(y - h * 0.4) + " " + fx(cx) + " " + fx(cy + 1) + '" stroke="#7A4728" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
       '<path d="' + ovale(cx, cy, w, h * 0.24) + ovale(cx - w * 0.45, cy + h * 0.06, w * 0.5, h * 0.17) + ovale(cx + w * 0.5, cy + h * 0.05, w * 0.46, h * 0.16) + '" fill="' + v + '"/>' +
       '<path d="' + ovale(cx - w * 0.2, cy - h * 0.1, w * 0.55, h * 0.11) + ovale(cx + w * 0.45, cy - h * 0.03, w * 0.26, h * 0.07) + '" fill="' + c + '"/>';
   }
@@ -6172,10 +6172,10 @@ function demarrerJeu() {
   function svgMaison(x, sol, s, toit, g) {
     var h = s * 0.55, y = sol - h, o = "";
     o += '<ellipse cx="' + fx(x + 1) + '" cy="' + fx(sol) + '" rx="' + fx(s * 0.62) + '" ry="' + fx(s * 0.16) + '" fill="rgba(30,45,30,.22)"/>';
-    if (g % 3 === 0) o += '<rect x="' + fx(x + s * 0.18) + '" y="' + fx(y - s * 0.5) + '" width="' + fx(s * 0.14) + '" height="' + fx(s * 0.3) + '" fill="#9A6F52"/>';
-    o += '<rect x="' + fx(x - s / 2) + '" y="' + fx(y) + '" width="' + fx(s) + '" height="' + fx(h) + '" rx="1" fill="' + (g % 2 ? "#FBF1DC" : "#F5E6CB") + '"/>';
+    if (g % 3 === 0) o += '<rect x="' + fx(x + s * 0.18) + '" y="' + fx(y - s * 0.5) + '" width="' + fx(s * 0.14) + '" height="' + fx(s * 0.3) + '" fill="#AA6C42"/>';
+    o += '<rect x="' + fx(x - s / 2) + '" y="' + fx(y) + '" width="' + fx(s) + '" height="' + fx(h) + '" rx="1" fill="' + (g % 2 ? "#FFF2D8" : "#FDE8C3") + '"/>';
     o += '<path d="M' + fx(x - s * 0.62) + " " + fx(y + 0.6) + "L" + fx(x) + " " + fx(y - s * 0.46) + "L" + fx(x + s * 0.62) + " " + fx(y + 0.6) + 'Z" fill="' + toit + '"/><path d="M' + fx(x - s * 0.62) + " " + fx(y + 0.6) + "L" + fx(x) + " " + fx(y - s * 0.46) + "L" + fx(x) + " " + fx(y + 0.6) + 'Z" fill="#fff" opacity=".18"/>';
-    o += '<rect x="' + fx(x - s * 0.1) + '" y="' + fx(sol - h * 0.6) + '" width="' + fx(s * 0.2) + '" height="' + fx(h * 0.6) + '" rx=".6" fill="#8A5A3A"/>';
+    o += '<rect x="' + fx(x - s * 0.1) + '" y="' + fx(sol - h * 0.6) + '" width="' + fx(s * 0.2) + '" height="' + fx(h * 0.6) + '" rx=".6" fill="#9A572A"/>';
     o += '<rect x="' + fx(x + s * 0.2) + '" y="' + fx(y + h * 0.22) + '" width="' + fx(s * 0.18) + '" height="' + fx(s * 0.18) + '" fill="#FFD98A"/>';
     return o;
   }
@@ -6186,11 +6186,11 @@ function demarrerJeu() {
   }
   function svgRoseaux(x, y, g) {
     var o = "";
-    for (var i = 0; i < 3; i++) { var dx = i * 2.4 - 2.4, h = 6 + ((g >>> (i * 3)) % 4); o += '<path d="M' + fx(x + dx) + " " + fx(y) + "v-" + h + '" stroke="#5E8F4A" stroke-width="1"/><rect x="' + fx(x + dx - 0.9) + '" y="' + fx(y - h - 3) + '" width="1.8" height="3.4" rx=".9" fill="#8A5A3A"/>'; }
+    for (var i = 0; i < 3; i++) { var dx = i * 2.4 - 2.4, h = 6 + ((g >>> (i * 3)) % 4); o += '<path d="M' + fx(x + dx) + " " + fx(y) + "v-" + h + '" stroke="#589E3B" stroke-width="1"/><rect x="' + fx(x + dx - 0.9) + '" y="' + fx(y - h - 3) + '" width="1.8" height="3.4" rx=".9" fill="#9A572A"/>'; }
     return o;
   }
   function svgBarque(x, y, coque) {
-    return '<path d="M' + fx(x - 7) + " " + fx(y) + "q7 5 14 0l-2 3.4h-10z" + '" fill="' + (coque || "#B5744A") + '"/><path d="M' + fx(x) + " " + fx(y - 10) + "v10M" + fx(x) + " " + fx(y - 10) + "l6 8h-6z" + '" stroke="#6B4A32" stroke-width=".8" fill="#FFF7E6"/>';
+    return '<path d="M' + fx(x - 7) + " " + fx(y) + "q7 5 14 0l-2 3.4h-10z" + '" fill="' + (coque || "#CA6F35") + '"/><path d="M' + fx(x) + " " + fx(y - 10) + "v10M" + fx(x) + " " + fx(y - 10) + "l6 8h-6z" + '" stroke="#774826" stroke-width=".8" fill="#FFF7E6"/>';
   }
   function surTerre(x, y, marge) {
     var dx = (x - ILE_CX) / ILE_RX, dy = (y - ILE_CY) / ILE_RY, a = Math.atan2(dy, dx);
@@ -6239,52 +6239,52 @@ function demarrerJeu() {
     // Un buisson rond peint au sol (haies, ajoncs, fourrés) : une ombre, une masse sombre, un reflet, parfois des fleurs.
     function buisson(x, y, r, g, fleur) {
       r *= loin(y);
-      return '<ellipse cx="' + fx(x + r * 0.5) + '" cy="' + fx(y + r * 0.55) + '" rx="' + fx(r * 1.1) + '" ry="' + fx(r * 0.45) + '" fill="rgba(45,50,25,.28)"/><ellipse cx="' + fx(x) + '" cy="' + fx(y) + '" rx="' + fx(r) + '" ry="' + fx(r * 0.8) + '" fill="' + ["#3F6E3A", "#4C7A3C", "#35643A", "#5C823C"][g % 4] + '"/><ellipse cx="' + fx(x - r * 0.3) + '" cy="' + fx(y - r * 0.3) + '" rx="' + fx(r * 0.5) + '" ry="' + fx(r * 0.36) + '" fill="#94A84C" opacity=".85"/>' + (fleur ? '<circle cx="' + fx(x + r * 0.3) + '" cy="' + fx(y - r * 0.1) + '" r=".9" fill="' + fleur + '"/><circle cx="' + fx(x - r * 0.1) + '" cy="' + fx(y + r * 0.3) + '" r=".8" fill="' + fleur + '"/>' : "");
+      return '<ellipse cx="' + fx(x + r * 0.5) + '" cy="' + fx(y + r * 0.55) + '" rx="' + fx(r * 1.1) + '" ry="' + fx(r * 0.45) + '" fill="rgba(45,50,25,.28)"/><ellipse cx="' + fx(x) + '" cy="' + fx(y) + '" rx="' + fx(r) + '" ry="' + fx(r * 0.8) + '" fill="' + ["#36792F", "#46872F", "#2B6E32", "#5B902E"][g % 4] + '"/><ellipse cx="' + fx(x - r * 0.3) + '" cy="' + fx(y - r * 0.3) + '" rx="' + fx(r * 0.5) + '" ry="' + fx(r * 0.36) + '" fill="#9FBB39" opacity=".85"/>' + (fleur ? '<circle cx="' + fx(x + r * 0.3) + '" cy="' + fx(y - r * 0.1) + '" r=".9" fill="' + fleur + '"/><circle cx="' + fx(x - r * 0.1) + '" cy="' + fx(y + r * 0.3) + '" r=".8" fill="' + fleur + '"/>' : "");
     }
     // La mer, les hauts-fonds, la plage, la terre.
-    o += '<defs><linearGradient id="ile-mer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE2BE"/><stop offset=".1" stop-color="#7FCDB6"/><stop offset=".3" stop-color="#43B0A6"/><stop offset=".66" stop-color="#1F8A94"/><stop offset="1" stop-color="#125672"/></linearGradient><linearGradient id="ile-loin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".5"/><stop offset=".45" stop-color="#FFE9A8" stop-opacity="0"/><stop offset=".7" stop-color="#5A3A2A" stop-opacity="0"/><stop offset="1" stop-color="#5A3A2A" stop-opacity=".1"/></linearGradient></defs>' + DEFS_ILE;
+    o += '<defs><linearGradient id="ile-mer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8E9B7"/><stop offset=".1" stop-color="#70DCBC"/><stop offset=".3" stop-color="#2EC5B7"/><stop offset=".66" stop-color="#0A9CA9"/><stop offset="1" stop-color="#015D83"/></linearGradient><linearGradient id="ile-loin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".5"/><stop offset=".45" stop-color="#FFE9A8" stop-opacity="0"/><stop offset=".7" stop-color="#643720" stop-opacity="0"/><stop offset="1" stop-color="#643720" stop-opacity=".1"/></linearGradient></defs>' + DEFS_ILE;
     o += '<rect width="' + W + '" height="' + H + '" fill="url(#ile-mer)"/>';
     // L'horizon : un ciel jaune pâle, et la côte du continent au loin.
-    o += '<rect width="' + W + '" height="34" fill="#FBEBB4"/><rect y="20" width="' + W + '" height="14" fill="#F8DC98" opacity=".8"/><path d="M0 34V27q60 -7 130 -3t150 -4q90 -8 170 2t150 -3q70 -5 120 1V34Z" fill="#C9B6A0" opacity=".75"/><rect y="33" width="' + W + '" height="2.4" fill="#FDF6DC" opacity=".8"/>';
-    for (var r = 0; r < 80; r++) { var gx = (graine("v" + r) % (W - 20)) + 6, gy = (graine("w" + r) % (H - 20)) + 8; if (gy > 50 && !surTerre(gx + 8, gy, 1.14)) o += '<path d="M' + gx + " " + gy + 'q4 -3 8 0t8 0" stroke="#EAF8E8" stroke-width="1.3" fill="none" opacity=".5" stroke-linecap="round"/>'; }
-    o += '<path d="' + contourIle(1.1) + '" fill="#4FC6AE" opacity=".6"/><path d="' + contourIle(1.055) + '" fill="#93E2C0" opacity=".75"/>';
-    o += '<path d="' + contourIle(1.012) + '" fill="#C48E48" transform="translate(-3 10)"/><path d="' + contourIle(1.012) + '" fill="#F9DB92"/><path d="' + contourIle(0.985) + '" fill="#EDBE62"/>';
-    o += '<path d="' + contourIle(0.945) + '" fill="#D9C864"/>';
+    o += '<rect width="' + W + '" height="34" fill="#FFEDB0"/><rect y="20" width="' + W + '" height="14" fill="#FFDF91" opacity=".8"/><path d="M0 34V27q60 -7 130 -3t150 -4q90 -8 170 2t150 -3q70 -5 120 1V34Z" fill="#D2B797" opacity=".75"/><rect y="33" width="' + W + '" height="2.4" fill="#FFF7DA" opacity=".8"/>';
+    for (var r = 0; r < 80; r++) { var gx = (graine("v" + r) % (W - 20)) + 6, gy = (graine("w" + r) % (H - 20)) + 8; if (gy > 50 && !surTerre(gx + 8, gy, 1.14)) o += '<path d="M' + gx + " " + gy + 'q4 -3 8 0t8 0" stroke="#E8FBE5" stroke-width="1.3" fill="none" opacity=".5" stroke-linecap="round"/>'; }
+    o += '<path d="' + contourIle(1.1) + '" fill="#38DDBB" opacity=".6"/><path d="' + contourIle(1.055) + '" fill="#84F1C2" opacity=".75"/>';
+    o += '<path d="' + contourIle(1.012) + '" fill="#DB9131" transform="translate(-3 10)"/><path d="' + contourIle(1.012) + '" fill="#FFDE8C"/><path d="' + contourIle(0.985) + '" fill="#FFC450"/>';
+    o += '<path d="' + contourIle(0.945) + '" fill="#EED74F"/>';
     // Des prés plus clairs ou plus sombres, sans aucune régularité.
-    for (var pr = 0; pr < 56; pr++) { var gp = graine("pre" + pr), px = 80 + gp % (W - 160), py = 140 + (gp >>> 9) % (H - 280); if (surTerre(px, py, 0.78)) sol += '<path d="' + tache(px, py, 32 + (gp >>> 4) % 34, 20 + (gp >>> 6) % 20, "p" + pr) + '" fill="' + ["#E8C255", "#C3BE5C", "#F0D46C", "#DDB24E"][pr % 4] + '" opacity=".62"/>'; }
+    for (var pr = 0; pr < 56; pr++) { var gp = graine("pre" + pr), px = 80 + gp % (W - 160), py = 140 + (gp >>> 9) % (H - 280); if (surTerre(px, py, 0.78)) sol += '<path d="' + tache(px, py, 32 + (gp >>> 4) % 34, 20 + (gp >>> 6) % 20, "p" + pr) + '" fill="' + ["#FFCD3E", "#D7D048", "#FFDD5D", "#F7BC34"][pr % 4] + '" opacity=".62"/>'; }
     // Victor (2026-11-29) : « le graphisme de l'île est trop simple et pas assez détaillé ». Le relief et les milieux
     // d'une île de granit : la lande rase et fleurie de la côte sauvage, les buttes, les murets de pierre sèche du
     // plateau, les dunes et leurs oyats le long de la côte basse.
     for (var ld = 0; ld < 170; ld++) { var gl0 = graine("lande" + ld), lx = 60 + gl0 % 260, ly = 150 + (gl0 >>> 9) % (H - 300), la = Math.atan2((ly - ILE_CY) / ILE_RY, (lx - ILE_CX) / ILE_RX), lr = Math.hypot((lx - ILE_CX) / ILE_RX, (ly - ILE_CY) / ILE_RY) / coteIle(la);
       if (Math.cos(la) > -0.35 || lr < 0.6 || lr > 0.93) continue;
-      sol += '<path d="' + tache(lx, ly, 14 + (gl0 >>> 4) % 16, 8 + (gl0 >>> 6) % 9, "ld" + ld) + '" fill="' + ["#E8B24A", "#D99A6C", "#F2CB5E", "#C99A44"][ld % 4] + '" opacity="' + (ld % 4 === 0 ? ".7" : ".55") + '"/>';
-      if (ld % 2) sol += '<circle cx="' + fx(lx - 4) + '" cy="' + fx(ly - 2) + '" r="1.3" fill="' + (ld % 4 === 1 ? "#9B6FB5" : "#E8C93A") + '"/><circle cx="' + fx(lx + 5) + '" cy="' + fx(ly + 1) + '" r="1.1" fill="' + (ld % 4 === 1 ? "#A77CC0" : "#F0D85A") + '"/><circle cx="' + fx(lx + 1) + '" cy="' + fx(ly - 4) + '" r="1" fill="#9B6FB5"/>';
-      sol += buisson(lx + 9, ly + 3, 3.6 + ld % 3, ld, "#E8C93A") + (ld % 3 ? buisson(lx - 8, ly + 5, 3 + ld % 2, ld + 1, ld % 2 ? "#E8C93A" : null) : ""); }
+      sol += '<path d="' + tache(lx, ly, 14 + (gl0 >>> 4) % 16, 8 + (gl0 >>> 6) % 9, "ld" + ld) + '" fill="' + ["#FFB933", "#ED9758", "#FFD151", "#E2A12B"][ld % 4] + '" opacity="' + (ld % 4 === 0 ? ".7" : ".55") + '"/>';
+      if (ld % 2) sol += '<circle cx="' + fx(lx - 4) + '" cy="' + fx(ly - 2) + '" r="1.3" fill="' + (ld % 4 === 1 ? "#9F60C4" : "#FFD823") + '"/><circle cx="' + fx(lx + 5) + '" cy="' + fx(ly + 1) + '" r="1.1" fill="' + (ld % 4 === 1 ? "#AB6ECE" : "#FFE24B") + '"/><circle cx="' + fx(lx + 1) + '" cy="' + fx(ly - 4) + '" r="1" fill="#9F60C4"/>';
+      sol += buisson(lx + 9, ly + 3, 3.6 + ld % 3, ld, "#FFD823") + (ld % 3 ? buisson(lx - 8, ly + 5, 3 + ld % 2, ld + 1, ld % 2 ? "#FFD823" : null) : ""); }
     // Les buttes : celle du phare au nord-ouest, la crête du moulin à l'ouest. Un versant clair, un versant à l'ombre.
     [[230, 262, 74, 50], [204, 632, 66, 44], [330, 700, 50, 30]].forEach(function (b, i) {
-      sol += '<path d="' + tache(b[0] + 4, b[1] + 18 * loin(b[1]), b[2], b[3], "bto" + i) + '" fill="#A08A3E" opacity=".85"/><path d="' + tache(b[0], b[1], b[2], b[3], "bt" + i) + '" fill="#E4D274" opacity=".95"/><path d="' + tache(b[0] - 4, b[1] - 4, b[2] * 0.66, b[3] * 0.62, "bt2" + i) + '" fill="#EEDD88" opacity=".9"/><path d="' + tache(b[0] - 7, b[1] - 7, b[2] * 0.34, b[3] * 0.3, "bt3" + i) + '" fill="#F6E9A0" opacity=".9"/>'; });
+      sol += '<path d="' + tache(b[0] + 4, b[1] + 18 * loin(b[1]), b[2], b[3], "bto" + i) + '" fill="#B3952B" opacity=".85"/><path d="' + tache(b[0], b[1], b[2], b[3], "bt" + i) + '" fill="#F8E060" opacity=".95"/><path d="' + tache(b[0] - 4, b[1] - 4, b[2] * 0.66, b[3] * 0.62, "bt2" + i) + '" fill="#FFE877" opacity=".9"/><path d="' + tache(b[0] - 7, b[1] - 7, b[2] * 0.34, b[3] * 0.3, "bt3" + i) + '" fill="#FFEF97" opacity=".9"/>'; });
     // Les murets de pierre sèche du plateau : des parcelles irrégulières, entre le bourg, les champs et les fours.
     for (var mu = 0; mu < 46; mu++) { var gm0 = graine("muret" + mu), mx0 = 250 + gm0 % 250, my0 = 330 + (gm0 >>> 9) % 370, ml = 22 + (gm0 >>> 4) % 30, ma = ((gm0 >>> 7) % 4) * 0.785 + ((gm0 >>> 12) % 10) / 30;
       if (!surTerre(mx0, my0, 0.8)) continue;
       var mx1 = mx0 + Math.cos(ma) * ml, my1 = my0 + Math.sin(ma) * ml * 0.7;
-      sol += '<path d="M' + fx(mx0) + " " + fx(my0) + "L" + fx(mx1) + " " + fx(my1) + '" stroke="#8E8A7C" stroke-width="2.2" stroke-linecap="round" opacity=".35"/><path d="M' + fx(mx0) + " " + fx(my0 - 0.8) + "L" + fx(mx1) + " " + fx(my1 - 0.8) + '" stroke="#D8D2C0" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3.2 1" opacity=".9"/>';
+      sol += '<path d="M' + fx(mx0) + " " + fx(my0) + "L" + fx(mx1) + " " + fx(my1) + '" stroke="#8E8A7C" stroke-width="2.2" stroke-linecap="round" opacity=".35"/><path d="M' + fx(mx0) + " " + fx(my0 - 0.8) + "L" + fx(mx1) + " " + fx(my1 - 0.8) + '" stroke="#DED5BA" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3.2 1" opacity=".9"/>';
       for (var hh = 0; hh < 5; hh++) { var hr = (hh + 0.3 + (gm0 >>> (hh * 3)) % 5 / 10) / 5, hx1 = mx0 + (mx1 - mx0) * hr, hy1 = my0 + (my1 - my0) * hr - 2; sol += buisson(hx1, hy1, 3.4 + (gm0 >>> (hh * 2)) % 3, gm0 + hh); } }
     // Les dunes de la côte basse : du sable clair qui déborde sur l'herbe, et des touffes d'oyats.
     for (var du = 0; du < 70; du++) { var gd0 = graine("dune" + du), da0 = -1.45 + (gd0 % 1000) / 1000 * 2.9, dp = pointIle(da0, 0.9 + ((gd0 >>> 10) % 60) / 1000);
-      sol += '<path d="' + tache(dp[0], dp[1], 9 + (gd0 >>> 4) % 10, 6 + (gd0 >>> 7) % 6, "du" + du) + '" fill="#F8DE9A" opacity=".85"/>';
-      if (du % 2) sol += '<path d="M' + fx(dp[0] - 2) + " " + fx(dp[1] + 1) + "l-1.2 -4M" + fx(dp[0]) + " " + fx(dp[1] + 1) + "v-5M" + fx(dp[0] + 2) + " " + fx(dp[1] + 1) + 'l1.3 -4" stroke="#9AA650" stroke-width="1" stroke-linecap="round" fill="none"/>'; }
+      sol += '<path d="' + tache(dp[0], dp[1], 9 + (gd0 >>> 4) % 10, 6 + (gd0 >>> 7) % 6, "du" + du) + '" fill="#FFE193" opacity=".85"/>';
+      if (du % 2) sol += '<path d="M' + fx(dp[0] - 2) + " " + fx(dp[1] + 1) + "l-1.2 -4M" + fx(dp[0]) + " " + fx(dp[1] + 1) + "v-5M" + fx(dp[0] + 2) + " " + fx(dp[1] + 1) + 'l1.3 -4" stroke="#A7B83E" stroke-width="1" stroke-linecap="round" fill="none"/>'; }
     // Le bois, le marais, le lac.
     var Mil0 = I.ressources && I.ressources.milieux, kb = Mil0 ? Math.sqrt(Math.max(0.08, Math.min(1, Mil0.foret / Mil0.ref.foret))) : 1;
-    sol += '<path d="' + tache(BOIS[0], BOIS[1], BOIS[2] + 12, BOIS[3] + 12, "bois") + '" fill="#9A9C48" opacity="' + (0.35 + 0.65 * kb).toFixed(2) + '"/><path d="' + tache(BOIS[0], BOIS[1], (BOIS[2] - 12) * kb, (BOIS[3] - 12) * kb, "bois2") + '" fill="#7C8A3E" opacity=".85"/>';
-    sol += '<path d="' + tache(MARAIS[0], MARAIS[1], MARAIS[2] + 10, MARAIS[3] + 10, "marais") + '" fill="#B8B05A"/><path d="' + tache(MARAIS[0], MARAIS[1], MARAIS[2] - 8, MARAIS[3] - 8, "marais2") + '" fill="#A0A050"/>';
+    sol += '<path d="' + tache(BOIS[0], BOIS[1], BOIS[2] + 12, BOIS[3] + 12, "bois") + '" fill="#AAAD37" opacity="' + (0.35 + 0.65 * kb).toFixed(2) + '"/><path d="' + tache(BOIS[0], BOIS[1], (BOIS[2] - 12) * kb, (BOIS[3] - 12) * kb, "bois2") + '" fill="#86992F" opacity=".85"/>';
+    sol += '<path d="' + tache(MARAIS[0], MARAIS[1], MARAIS[2] + 10, MARAIS[3] + 10, "marais") + '" fill="#CBC047"/><path d="' + tache(MARAIS[0], MARAIS[1], MARAIS[2] - 8, MARAIS[3] - 8, "marais2") + '" fill="#B1B13F"/>';
     [[-32, -12, 20, 10], [20, 8, 26, 12], [-8, 24, 16, 8], [40, -20, 14, 7], [-50, 14, 11, 5], [4, -26, 12, 5], [-64, -8, 13, 6], [58, 6, 12, 6], [-22, -36, 15, 6], [30, 34, 14, 6], [-46, 34, 10, 5], [66, -30, 9, 4], [-4, 2, 12, 5]].forEach(function (e, i) {
-      sol += '<path d="' + tache(MARAIS[0] + e[0], MARAIS[1] + e[1], e[2], e[3], "mare" + i) + '" fill="#45ABA4"/><ellipse cx="' + (MARAIS[0] + e[0] - 4) + '" cy="' + (MARAIS[1] + e[1] - 2) + '" rx="' + (e[2] * 0.4) + '" ry="' + (e[3] * 0.3) + '" fill="#A6E4D2" opacity=".7"/>'; });
+      sol += '<path d="' + tache(MARAIS[0] + e[0], MARAIS[1] + e[1], e[2], e[3], "mare" + i) + '" fill="#31BFB5"/><ellipse cx="' + (MARAIS[0] + e[0] - 4) + '" cy="' + (MARAIS[1] + e[1] - 2) + '" rx="' + (e[2] * 0.4) + '" ry="' + (e[3] * 0.3) + '" fill="#9AF0D7" opacity=".7"/>'; });
     // Les ruisseaux.
     // Le ruisseau du plateau, qui passe au nord du bourg et se jette au sud du port ; celui de l'étang, vers la pointe sud.
     var mer1 = pointIle(-0.13, 1.02), mer2 = pointIle(1.93, 1.02);
     [[[300, 520], [338, 536], [384, 562], [440, 556], [486, 536], [528, 534], mer1], [[LAC[0] - 12, LAC[1] + 14], [236, 1022], [238, 1066], mer2]].forEach(function (riv) {
-      sol += '<path d="' + courbe(riv) + '" stroke="#8FDCC8" stroke-width="7" fill="none" stroke-linecap="round" opacity=".55"/><path d="' + courbe(riv) + '" stroke="#35A7AC" stroke-width="3.8" fill="none" stroke-linecap="round"/>'; });
-    sol += '<path d="' + tache(LAC[0], LAC[1], LAC[2] + 5, LAC[3] + 5, "lac") + '" fill="#EDBE62"/><path d="' + tache(LAC[0], LAC[1], LAC[2], LAC[3], "lac") + '" fill="#35A7AC"/><path d="' + tache(LAC[0] - 10, LAC[1] - 6, LAC[2] * 0.55, LAC[3] * 0.45, "lac3") + '" fill="#8FE0D0" opacity=".7"/>';
+      sol += '<path d="' + courbe(riv) + '" stroke="#81EACF" stroke-width="7" fill="none" stroke-linecap="round" opacity=".55"/><path d="' + courbe(riv) + '" stroke="#1FBBC2" stroke-width="3.8" fill="none" stroke-linecap="round"/>'; });
+    sol += '<path d="' + tache(LAC[0], LAC[1], LAC[2] + 5, LAC[3] + 5, "lac") + '" fill="#FFC450"/><path d="' + tache(LAC[0], LAC[1], LAC[2], LAC[3], "lac") + '" fill="#1FBBC2"/><path d="' + tache(LAC[0] - 10, LAC[1] - 6, LAC[2] * 0.55, LAC[3] * 0.45, "lac3") + '" fill="#80EFD9" opacity=".7"/>';
     // Les chemins de terre : une boucle qui passe par tous les hameaux, et la route qui descend au quartier du centre.
     // Victor (2026-11-29) : les chemins partent du bourg (ou, sans lui, du quartier le plus peuplé) vers chaque
     // autre quartier fondé, comme sur une vraie île où tout converge vers le bourg et le port.
@@ -6293,8 +6293,12 @@ function demarrerJeu() {
     if (moyeu == null) moyeu = fondesI.filter(function (i) { return !I.quartiers[i].comptoir; }).sort(function (a, b) { return (I.quartiers[b].habitants || 0) - (I.quartiers[a].habitants || 0); })[0];
     var routes = [];
     if (moyeu != null) fondesI.forEach(function (i) { if (i === moyeu) return; var a = lieux[moyeu], b = lieux[i], g = graine("ch" + i);
-      routes.push(courbe([[a[0], a[1] + 6], [(a[0] + b[0]) / 2 + (g % 17) - 8, (a[1] + b[1]) / 2 + ((g >>> 5) % 17) - 8], [b[0], b[1] + 6]])); });
-    routes.forEach(function (d) { sol += '<path d="' + d + '" stroke="#C9A85E" stroke-width="5.4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><path d="' + d + '" stroke="#FBF0CC" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'; });
+      // Victor (2026-11-29) : « évite les chemins tout droits ». Un chemin de terre serpente : il s'écarte de la ligne
+      // droite d'un côté puis de l'autre, plus largement quand il est long.
+      var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, A = Math.min(30, L * 0.16) * (g % 2 ? 1 : -1), pts = [[a[0], a[1] + 6]];
+      [[0.16, 0.75], [0.36, -0.55], [0.56, 0.9], [0.76, -0.7], [0.9, 0.3]].forEach(function (t, j) { var w = A * t[1] * (0.7 + ((g >>> (j * 3 + 2)) % 7) / 10); pts.push([a[0] + dx * t[0] + nx * w, a[1] + 6 + dy * t[0] + ny * w]); });
+      pts.push([b[0], b[1] + 6]); routes.push(courbe(pts)); });
+    routes.forEach(function (d) { sol += '<path d="' + d + '" stroke="#DDB04A" stroke-width="5.4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><path d="' + d + '" stroke="#FFF2C8" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'; });
     // Les hameaux : une clairière, des maisons qui se multiplient avec les installations en marche, et les plus belles
     // installations du quartier. Le plan garde tout ce qui est debout, pour le dessiner du fond vers l'avant.
     // Sur la carte aussi, autant de personnages que d'habitants, répartis entre les quartiers.
@@ -6303,27 +6307,27 @@ function demarrerJeu() {
       if (!q.fonde) return;
       var x = lieux[i][0], y = lieux[i][1], gr = graine(q.id), g = "", p0 = plan.length;
       // Une image de hameau fournie : elle remplace les maisons dessinées (sur une carte fournie elle aussi, ou non).
-      sol += '<path d="' + tache(x, y + 2, 36, 24, "cl" + q.id) + '" fill="' + (q.posees || q.fonde ? "#EDDC8A" : "#DDCB78") + '"/>';
-      if (q.posees || q.fonde) sol += '<path d="' + tache(x, y + 6, 17, 8, "pl" + q.id) + '" fill="#EFE0B4" opacity=".9"/><path d="' + tache(x, y + 2, 36, 24, "cl" + q.id) + '" fill="' + q.couleur + '" opacity=".1"/>';
+      sol += '<path d="' + tache(x, y + 2, 36, 24, "cl" + q.id) + '" fill="' + (q.posees || q.fonde ? "#FFE878" : "#F0D765") + '"/>';
+      if (q.posees || q.fonde) sol += '<path d="' + tache(x, y + 6, 17, 8, "pl" + q.id) + '" fill="#FAE5A9" opacity=".9"/><path d="' + tache(x, y + 2, 36, 24, "cl" + q.id) + '" fill="' + q.couleur + '" opacity=".1"/>';
       if (q.decor === "quai") {
         // Le ponton part vers le large (Victor, 2026-11-18 : plus de bateaux dessinés sur la carte).
         var ux = 1, uy = 0, best = 1e9, bx = x, by = y;
         // Vers la mer la plus proche (l'anse du port), et non plus en s'éloignant du centre de l'île.
         for (var da = 0; da < 24; da++) { var cx2 = Math.cos(da * 0.2618), cy2 = Math.sin(da * 0.2618), dd = 0; while (dd < 400 && surTerre(x + cx2 * dd, y + cy2 * dd, 1.0)) dd += 3; if (dd < best) { best = dd; ux = cx2; uy = cy2; } }
         bx = x + ux * best; by = y + uy * best;
-        plan.push([0, '<path d="M' + fx(bx - ux * 10) + " " + fx(by - uy * 10) + "L" + fx(bx + ux * 22) + " " + fx(by + uy * 22) + '" stroke="#8A6240" stroke-width="5" stroke-linecap="round"/><path d="M' + fx(bx - ux * 10) + " " + fx(by - uy * 10) + "L" + fx(bx + ux * 22) + " " + fx(by + uy * 22) + '" stroke="#C99A6B" stroke-width="3" stroke-dasharray="2.4 1.2"/>']);
+        plan.push([0, '<path d="M' + fx(bx - ux * 10) + " " + fx(by - uy * 10) + "L" + fx(bx + ux * 22) + " " + fx(by + uy * 22) + '" stroke="#996131" stroke-width="5" stroke-linecap="round"/><path d="M' + fx(bx - ux * 10) + " " + fx(by - uy * 10) + "L" + fx(bx + ux * 22) + " " + fx(by + uy * 22) + '" stroke="#DB9A59" stroke-width="3" stroke-dasharray="2.4 1.2"/>']);
       }
       if (q.decor === "champs") [[-30, -16], [22, -20], [28, 12]].forEach(function (c, k) {
         var faits = q.marche > k * 2;
-        sol += '<g transform="rotate(' + (k * 23 - 14) + " " + fx(x + c[0]) + " " + fx(y + c[1]) + ')"><rect x="' + fx(x + c[0] - 10) + '" y="' + fx(y + c[1] - 7) + '" width="20" height="14" rx="2" fill="' + (faits ? "#E8CF7A" : "#B9A77A") + '"/>' +
-          [0, 1, 2, 3].map(function (l) { return '<rect x="' + fx(x + c[0] - 9) + '" y="' + fx(y + c[1] - 5.6 + l * 3.3) + '" width="18" height="1.3" fill="' + (faits ? "#7DB85A" : "#A39265") + '"/>'; }).join("") + "</g>"; });
+        sol += '<g transform="rotate(' + (k * 23 - 14) + " " + fx(x + c[0]) + " " + fx(y + c[1]) + ')"><rect x="' + fx(x + c[0] - 10) + '" y="' + fx(y + c[1] - 7) + '" width="20" height="14" rx="2" fill="' + (faits ? "#FCDA66" : "#C7AD6C") + '"/>' +
+          [0, 1, 2, 3].map(function (l) { return '<rect x="' + fx(x + c[0] - 9) + '" y="' + fx(y + c[1] - 5.6 + l * 3.3) + '" width="18" height="1.3" fill="' + (faits ? "#78CB47" : "#B19857") + '"/>'; }).join("") + "</g>"; });
       if (imageIle("hameau-" + q.id) && q.ouvert) plan.push([y, svgImageIle("hameau-" + q.id, x - 30, y - 30, 60, 60)]);
       // Victor (2026-11-29) : chaque savoir réussi pose un objet qu'on voit, même dans un quartier encore fermé.
       else if ((q.posees || q.fonde) && !q.camp) {
         // Un chantier n'a pas de maisons : elles viennent avec les habitants, une fois le quartier habitable.
         var maisons = q.habitable && !q.comptoir ? Math.min(6, 1 + Math.floor(q.marche / 2)) : 0;
         var coins = [[-22, -6], [21, -8], [-12, 12], [15, 13], [-27, 8], [28, 5]];
-        for (var m = 0; m < maisons; m++) plan.push([y + coins[m][1], svgMaison(x + coins[m][0], y + coins[m][1], (10 + (gr >>> m) % 3) * loin(y), ["#E8763A", "#F08A3C", "#D9652E"][(gr + m) % 3], gr + m)]);
+        for (var m = 0; m < maisons; m++) plan.push([y + coins[m][1], svgMaison(x + coins[m][0], y + coins[m][1], (10 + (gr >>> m) % 3) * loin(y), ["#FF6F23", "#FF882D", "#F85A0F"][(gr + m) % 3], gr + m)]);
         var gardes = savoirsVieuxCamp();
         var montre = q.installations.filter(function (z) { return z.etat !== "friche" && !gardes[z.comp]; }).sort(function (u, v) { return v.rang - u.rang; }).slice(0, 3);
         [[0, -2, 24], [-11, 9, 20], [11, 10, 20]].slice(0, montre.length).forEach(function (pl, j) {
@@ -6332,8 +6336,8 @@ function demarrerJeu() {
         for (var h = 0; h < hab; h++) { var gh2 = graine(q.id + "hab" + h), hx = x - 26 + (gh2 % 52), hy = y + 12 + ((gh2 >>> 8) % 12); plan.push([hy + 9, marcheur(gh2, 9, 3) + svgHabitant(Math.round(hx), Math.round(hy), gh2, 1.1) + "</g></g>"]); }
       } else if (q.ouvert || q.camp) {
         // Rien encore : un campement, sa tente et son feu, en attendant le premier savoir.
-        plan.push([y + 6, '<ellipse cx="' + fx(x) + '" cy="' + fx(y + 6) + '" rx="9" ry="2.6" fill="rgba(30,45,30,.2)"/><path d="M' + fx(x - 8) + " " + fx(y + 6) + "L" + fx(x) + " " + fx(y - 7) + "L" + fx(x + 8) + " " + fx(y + 6) + 'Z" fill="#F3E3C0"/><path d="M' + fx(x - 2.4) + " " + fx(y + 6) + "L" + fx(x) + " " + fx(y - 2) + "L" + fx(x + 2.4) + " " + fx(y + 6) + 'Z" fill="#8A6240"/>' +
-          '<circle cx="' + fx(x + 13) + '" cy="' + fx(y + 6) + '" r="2" fill="#F2793A"/><circle cx="' + fx(x + 13) + '" cy="' + fx(y + 5.4) + '" r="1" fill="#FFD27A"/>']);
+        plan.push([y + 6, '<ellipse cx="' + fx(x) + '" cy="' + fx(y + 6) + '" rx="9" ry="2.6" fill="rgba(30,45,30,.2)"/><path d="M' + fx(x - 8) + " " + fx(y + 6) + "L" + fx(x) + " " + fx(y - 7) + "L" + fx(x + 8) + " " + fx(y + 6) + 'Z" fill="#FCE6B7"/><path d="M' + fx(x - 2.4) + " " + fx(y + 6) + "L" + fx(x) + " " + fx(y - 2) + "L" + fx(x + 2.4) + " " + fx(y + 6) + 'Z" fill="#996131"/>' +
+          '<circle cx="' + fx(x + 13) + '" cy="' + fx(y + 6) + '" r="2" fill="#FF752D"/><circle cx="' + fx(x + 13) + '" cy="' + fx(y + 5.4) + '" r="1" fill="#FFD27A"/>']);
         // Victor (2026-11-14) : les survivants se voient aussi sur la carte, autant qu'ils sont, vêtus de peaux.
         if (q.camp) for (var hc = 0, nc = Math.min(VISIBLES.exact, nbVisibles(q.habitants)); hc < nc; hc++) {
           var gc = graine(q.id + "danse" + hc), ac = Math.PI * 2 * hc / nc + 0.3, rc = nc > 10 && hc % 2 ? 30 : 20, xc = x + Math.cos(ac) * rc, yc = y + 8 + Math.sin(ac) * rc * 0.45, bc = ["#8A5A2B", "#A67444", "#6E4A26", "#9C7A52"][gc % 4], pc = PEAUX[(gc >>> 3) % PEAUX.length];
@@ -6361,7 +6365,7 @@ function demarrerJeu() {
     // La grotte des mythologies (Victor, 2026-11-14) : une bouche sombre au flanc du volcan. Elle reste sous le
     // brouillard : seul un explorateur qui passe près d'elle la voit, et il y entre en marchant dessus.
     (C.ile && C.ile.grottes ? M.grottesIle(C, P) : []).forEach(function (Gr) { if (!Gr.presente) return; var gx = Gr.position[0] * W, gy = Gr.position[1] * H;
-      plan.push([gy + 7, '<g class="ile-grotte"><ellipse cx="' + fx(gx) + '" cy="' + fx(gy + 7) + '" rx="15" ry="4" fill="rgba(20,15,10,.35)"/><path d="M' + fx(gx - 15) + " " + fx(gy + 7) + " Q" + fx(gx - 16) + " " + fx(gy - 14) + " " + fx(gx) + " " + fx(gy - 15) + " Q" + fx(gx + 16) + " " + fx(gy - 14) + " " + fx(gx + 15) + " " + fx(gy + 7) + 'Z" fill="#6E5A4A" stroke="#4A3B30" stroke-width="1.6"/><path d="M' + fx(gx - 8) + " " + fx(gy + 7) + " Q" + fx(gx - 9) + " " + fx(gy - 7) + " " + fx(gx) + " " + fx(gy - 8) + " Q" + fx(gx + 9) + " " + fx(gy - 7) + " " + fx(gx + 8) + " " + fx(gy + 7) + 'Z" fill="#15121A"/></g>']); });
+      plan.push([gy + 7, '<g class="ile-grotte"><ellipse cx="' + fx(gx) + '" cy="' + fx(gy + 7) + '" rx="15" ry="4" fill="rgba(20,15,10,.35)"/><path d="M' + fx(gx - 15) + " " + fx(gy + 7) + " Q" + fx(gx - 16) + " " + fx(gy - 14) + " " + fx(gx) + " " + fx(gy - 15) + " Q" + fx(gx + 16) + " " + fx(gy - 14) + " " + fx(gx + 15) + " " + fx(gy + 7) + 'Z" fill="#775941" stroke="#503A2A" stroke-width="1.6"/><path d="M' + fx(gx - 8) + " " + fx(gy + 7) + " Q" + fx(gx - 9) + " " + fx(gy - 7) + " " + fx(gx) + " " + fx(gy - 8) + " Q" + fx(gx + 9) + " " + fx(gy - 7) + " " + fx(gx + 8) + " " + fx(gy + 7) + 'Z" fill="#15121A"/></g>']); });
     // Les lieux des collections (Victor, 2026-11-10 : « dans les quartiers existants, pour donner plus de vie ») : sur la
     // carte, le bâtiment se pose au bord du hameau de son quartier, une fois celui-ci fondé ; on y entre par le quartier.
     var parQ = {};
@@ -6390,15 +6394,15 @@ function demarrerJeu() {
     // de fourrés. Souches, touffes et fourrés sont peints au sol : ils ne gênent pas l'explorateur.
     var Mil = I.ressources && I.ressources.milieux, kf = Mil ? Math.max(0, Math.min(1, Mil.foret / Mil.ref.foret)) : 1;
     function debout(g) { return (g >>> 14) % 100 < kf * 100; }
-    function souche(x, y) { return '<ellipse cx="' + fx(x + 0.6) + '" cy="' + fx(y + 0.6) + '" rx="2.4" ry="1" fill="rgba(30,45,30,.2)"/><rect x="' + fx(x - 1.4) + '" y="' + fx(y - 1.8) + '" width="2.8" height="2.2" fill="#8A6240"/><ellipse cx="' + fx(x) + '" cy="' + fx(y - 1.8) + '" rx="1.4" ry=".6" fill="#D9B98A"/>'; }
+    function souche(x, y) { return '<ellipse cx="' + fx(x + 0.6) + '" cy="' + fx(y + 0.6) + '" rx="2.4" ry="1" fill="rgba(30,45,30,.2)"/><rect x="' + fx(x - 1.4) + '" y="' + fx(y - 1.8) + '" width="2.8" height="2.2" fill="#996131"/><ellipse cx="' + fx(x) + '" cy="' + fx(y - 1.8) + '" rx="1.4" ry=".6" fill="#E8BC7B"/>'; }
     if (Mil) {
       var nbF = Math.round(420 * Math.min(2.2, Mil.buissons / Mil.ref.buissons)), nbT = Math.round(520 * Math.min(1.6, Mil.prairie / Mil.ref.prairie) / 1.6);
       for (var ft = 0; ft < 520; ft++) { var gt = graine("touffe" + ft), hx0 = 48 + gt % (W - 96), hy0 = 100 + (gt >>> 9) % (H - 200);
         if (ft >= nbT || !libre(hx0, hy0, 2) || dansOvale(hx0, hy0, MARAIS) || (kf > 0.5 && dansOvale(hx0, hy0, BOIS))) continue;
-        sol += '<path d="M' + fx(hx0 - 2) + " " + fx(hy0) + "l-.8 -3.4M" + fx(hx0) + " " + fx(hy0) + "v-4.4M" + fx(hx0 + 2) + " " + fx(hy0) + 'l.9 -3.2" stroke="' + (ft % 3 ? "#F6E28C" : "#B5A84C") + '" stroke-width="1" stroke-linecap="round" fill="none"/>'; }
+        sol += '<path d="M' + fx(hx0 - 2) + " " + fx(hy0) + "l-.8 -3.4M" + fx(hx0) + " " + fx(hy0) + "v-4.4M" + fx(hx0 + 2) + " " + fx(hy0) + 'l.9 -3.2" stroke="' + (ft % 3 ? "#FFE883" : "#CAB837") + '" stroke-width="1" stroke-linecap="round" fill="none"/>'; }
       for (var fb = 0; fb < 924; fb++) { var gf = graine("fourre" + fb), bx0 = 48 + gf % (W - 96), by0 = 100 + (gf >>> 9) % (H - 200);
         if (fb >= nbF || !libre(bx0, by0, 2) || dansOvale(bx0, by0, MARAIS)) continue;
-        sol += buisson(bx0, by0, 3.6 + (gf >>> 5) % 3.4, gf, fb % 4 === 0 ? "#E8C93A" : fb % 7 === 0 ? "#B58AC8" : null); }
+        sol += buisson(bx0, by0, 3.6 + (gf >>> 5) % 3.4, gf, fb % 4 === 0 ? "#FFD823" : fb % 7 === 0 ? "#BA7DD5" : null); }
     }
     for (var t = 0; t < 520; t++) { var gb = graine("bois" + t), tx0 = BOIS[0] - BOIS[2] + gb % (BOIS[2] * 2), ty0 = BOIS[1] - BOIS[3] + (gb >>> 9) % (BOIS[3] * 2);
       if (dansOvale(tx0, ty0, BOIS) && libre(tx0, ty0, -6) && !debout(gb)) { sol += souche(tx0, ty0); continue; }
@@ -6421,12 +6425,12 @@ function demarrerJeu() {
     // Des mégalithes, comme sur les îles de granit de l'Atlantique : un dolmen sur la côte basse, visible de la mer,
     // et deux pierres levées sur le plateau. Décor seulement, sous le brouillard tant qu'on n'est pas passé par là.
     function megalithe(x, y, genre) {
-      if (genre === "dolmen") return '<g><ellipse cx="' + x + '" cy="' + (y + 1) + '" rx="12" ry="3" fill="rgba(30,45,30,.25)"/><rect x="' + (x - 8) + '" y="' + (y - 8) + '" width="4" height="9" rx="1" fill="#8E8A82"/><rect x="' + (x + 4) + '" y="' + (y - 8) + '" width="4" height="9" rx="1" fill="#7F7B74"/><path d="M' + (x - 11) + " " + (y - 8) + "q11 -6 22 -1l-1 3q-10 -3 -20 1z" + '" fill="#A8A398"/><path d="M' + (x - 9) + " " + (y - 9.5) + 'q8 -3.5 15 -1.5" stroke="#CFCABE" stroke-width="1" fill="none"/></g>';
-      return '<g><ellipse cx="' + x + '" cy="' + (y + 1) + '" rx="5" ry="1.6" fill="rgba(30,45,30,.25)"/><path d="M' + (x - 3) + " " + y + "q-1 -9 2.4 -14q3.6 4 3 14z" + '" fill="#8E8A82"/><path d="M' + (x - 1.6) + " " + (y - 2) + 'q-.4 -6 1.4 -10" stroke="#C4BFB3" stroke-width="1" fill="none"/></g>';
+      if (genre === "dolmen") return '<g><ellipse cx="' + x + '" cy="' + (y + 1) + '" rx="12" ry="3" fill="rgba(30,45,30,.25)"/><rect x="' + (x - 8) + '" y="' + (y - 8) + '" width="4" height="9" rx="1" fill="#8E8A82"/><rect x="' + (x + 4) + '" y="' + (y - 8) + '" width="4" height="9" rx="1" fill="#7F7B74"/><path d="M' + (x - 11) + " " + (y - 8) + "q11 -6 22 -1l-1 3q-10 -3 -20 1z" + '" fill="#A8A398"/><path d="M' + (x - 9) + " " + (y - 9.5) + 'q8 -3.5 15 -1.5" stroke="#D4CCB9" stroke-width="1" fill="none"/></g>';
+      return '<g><ellipse cx="' + x + '" cy="' + (y + 1) + '" rx="5" ry="1.6" fill="rgba(30,45,30,.25)"/><path d="M' + (x - 3) + " " + y + "q-1 -9 2.4 -14q3.6 4 3 14z" + '" fill="#8E8A82"/><path d="M' + (x - 1.6) + " " + (y - 2) + 'q-.4 -6 1.4 -10" stroke="#C9C1AE" stroke-width="1" fill="none"/></g>';
     }
     [[566, 742, "dolmen"], [318, 352, "menhir"], [262, 548, "menhir"]].forEach(function (g) { plan.push([g[1], megalithe(g[0], g[1], g[2])]); });
     // Sur le lac : un ponton ; quelques roseaux sur la rive.
-    plan.push([LAC[1] + 2, '<path d="M' + (LAC[0] + 50) + " " + (LAC[1] - 20) + 'l-14 6" stroke="#8A6240" stroke-width="3.2" stroke-linecap="round"/>' + svgRoseaux(LAC[0] - 52, LAC[1] + 18, 5) + svgRoseaux(LAC[0] + 40, LAC[1] + 26, 9) + svgRoseaux(LAC[0] - 14, LAC[1] + 34, 3)]);
+    plan.push([LAC[1] + 2, '<path d="M' + (LAC[0] + 50) + " " + (LAC[1] - 20) + 'l-14 6" stroke="#996131" stroke-width="3.2" stroke-linecap="round"/>' + svgRoseaux(LAC[0] - 52, LAC[1] + 18, 5) + svgRoseaux(LAC[0] + 40, LAC[1] + 26, 9) + svgRoseaux(LAC[0] - 14, LAC[1] + 34, 3)]);
     plan.sort(function (a, b) { return a[0] - b[0]; });
     return '<svg class="ile-scene ile-carte" viewBox="0 0 ' + W + " " + H + '" role="group" aria-label="' + esc(__("Carte de l'île")) + '">' +
       '<defs><filter id="ile-brume" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.5"/></filter></defs>' +
