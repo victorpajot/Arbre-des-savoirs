@@ -5923,7 +5923,8 @@ function demarrerJeu() {
       return '<g class="ile-inst" data-comp="' + esc(inst.comp) + '" role="button" tabindex="0" aria-label="' + esc(tx(inst.nom)) + " : " + esc(TEXTE_ETAT[inst.etat]()) + '">' +
         '<rect x="' + (cx - taille / 2 - 2) + '" y="' + (sol - taille) + '" width="' + (taille + 4) + '" height="' + (taille + 6) + '" fill="transparent"/><g' + fi + ">" + svgImageIle("installation-" + inst.comp, cx - taille / 2, sol - taille, taille, taille) + "</g></g>";
     }
-    var g = grilleIle(inst.dessin), e = taille / 32, x = cx - taille / 2, y = sol - taille + e * 2, out = "";
+    // L'échelle suit la largeur du dessin : 32 points pour les objets, 48 pour les dessins des leçons.
+    var g = grilleIle(inst.dessin), e = taille / (g ? g[0].length : 32), x = cx - taille / 2, y = sol - taille + e * 2, out = "";
     if (!g) return "";
     if (inst.etat === "friche") {
       out += '<ellipse cx="' + cx + '" cy="' + (sol - 1) + '" rx="' + (taille * 0.42) + '" ry="' + (taille * 0.11) + '" fill="none" stroke="rgba(30,40,25,.35)" stroke-width="1.5" stroke-dasharray="4 4"/>';
@@ -6237,12 +6238,14 @@ function demarrerJeu() {
         sol += '<g transform="rotate(' + (k * 23 - 14) + " " + fx(x + c[0]) + " " + fx(y + c[1]) + ')"><rect x="' + fx(x + c[0] - 10) + '" y="' + fx(y + c[1] - 7) + '" width="20" height="14" rx="2" fill="' + (faits ? "#E8CF7A" : "#B9A77A") + '"/>' +
           [0, 1, 2, 3].map(function (l) { return '<rect x="' + fx(x + c[0] - 9) + '" y="' + fx(y + c[1] - 5.6 + l * 3.3) + '" width="18" height="1.3" fill="' + (faits ? "#7DB85A" : "#A39265") + '"/>'; }).join("") + "</g>"; });
       if (imageIle("hameau-" + q.id) && q.ouvert) plan.push([y, svgImageIle("hameau-" + q.id, x - 30, y - 30, 60, 60)]);
-      else if ((q.posees || q.fonde) && !q.camp && !q.aOuvrir) {
+      // Victor (2026-11-29) : chaque savoir réussi pose un objet qu'on voit, même dans un quartier encore fermé.
+      else if ((q.posees || q.fonde) && !q.camp) {
         // Un chantier n'a pas de maisons : elles viennent avec les habitants, une fois le quartier habitable.
         var maisons = q.habitable ? Math.min(6, 1 + Math.floor(q.marche / 2)) : 0;
         var coins = [[-22, -6], [21, -8], [-12, 12], [15, 13], [-27, 8], [28, 5]];
         for (var m = 0; m < maisons; m++) plan.push([y + coins[m][1], svgMaison(x + coins[m][0], y + coins[m][1], 9 + (gr >>> m) % 3, q.couleur, gr + m)]);
-        var montre = q.installations.filter(function (z) { return z.etat !== "friche"; }).sort(function (u, v) { return v.rang - u.rang; }).slice(0, 3);
+        var gardes = savoirsVieuxCamp();
+        var montre = q.installations.filter(function (z) { return z.etat !== "friche" && !gardes[z.comp]; }).sort(function (u, v) { return v.rang - u.rang; }).slice(0, 3);
         [[0, -2, 24], [-11, 9, 20], [11, 10, 20]].slice(0, montre.length).forEach(function (pl, j) {
           plan.push([y + pl[1] + 0.5, '<g shape-rendering="crispEdges">' + svgInstallation(montre[j], Math.round(x + pl[0]), Math.round(y + pl[1]), pl[2]).replace(' class="ile-inst" data-comp="' + esc(montre[j].comp) + '" role="button" tabindex="0"', "").replace(/<g class="ile-voyant">.*?<\/g>/, "") + "</g>"]); });
         var hab = vusCarte[i];
@@ -6442,7 +6445,7 @@ function demarrerJeu() {
         var an = -Math.PI / 2 + Math.PI * 2 * i / poses.length, pr = (Math.sin(an) + 1) / 2;
         x = Math.round(180 + Math.cos(an) * (V ? 122 : 130)); y = Math.round(FY + 14 + Math.sin(an) * (V ? 108 : 118)); ech = 0.82 + 0.3 * pr;
         s += '<ellipse cx="' + x + '" cy="' + (y - 2) + '" rx="' + Math.round(34 * ech) + '" ry="' + Math.round(10 * ech) + '" fill="#C2A970" opacity=".55"/>';
-        var dessinV = (inst.comp === "astro.nebra" ? dolmen(inst, 0, 0) : svgInstallation(inst, 0, 0, 50) || secours(inst, 0, 0));
+        var dessinV = (inst.comp === "astro.nebra" ? dolmen(inst, 0, 0) : inst.comp === "res.cueillir" || inst.comp === "meteo.ciel" ? secours(inst, 0, 0) : svgInstallation(inst, 0, 0, 50) || secours(inst, 0, 0));
         plan.push([y, '<g shape-rendering="crispEdges" transform="translate(' + x + " " + y + ") scale(" + ech.toFixed(2) + ')">' + dessinV + "</g>"]);
         var xe = Math.max(70, Math.min(W - 70, x));
         etiq += '<text x="' + xe + '" y="' + (y + 15) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#3A2E22" style="paint-order:stroke" stroke="rgba(255,253,244,.94)" stroke-width="3" stroke-linejoin="round" pointer-events="none">' + esc(tx(inst.nom)) + "</text>";
@@ -6622,6 +6625,19 @@ function demarrerJeu() {
         LIEU_HAB = lh;
         bvc.querySelector(".ile-cadre").onclick = function (ev) { var g = ev.target.closest && ev.target.closest("[data-comp]"); if (!g) return; var id = g.getAttribute("data-comp"), qo = vc.origine[id]; if (qo) ouvrirInstallation(qo, qo.installations.filter(function (x) { return x.comp === id; })[0]); };
         v.appendChild(bvc);
+      }
+      // Victor (2026-11-29) : « chaque compétence crée un objet pour qu'on puisse se remémorer les leçons en observant
+      // le village ». Ce qu'un savoir a posé dans un quartier encore fermé ou pas encore trouvé se voit ici, au village.
+      if (!q.camp && q.installations.some(function (x) { return x.comp === "ile.feu"; })) {
+        var gardesV = savoirsVieuxCamp(), attente = [];
+        I.quartiers.forEach(function (q2) { if (q2.aOuvrir || !q2.fonde) q2.installations.forEach(function (x) { if (x.etat !== "friche" && !gardesV[x.comp]) attente.push([q2, x]); }); });
+        if (attente.length) {
+          var bat = el('<div class="ile-attente"><h2 class="ile-h2">' + __("En attente de leur quartier") + '</h2><p class="note" style="font-size:17px">' + __("Ces savoirs ont déjà leur objet. Il rejoindra son quartier quand celui-ci ouvrira ; d'ici là, il est gardé au village.") + '</p><div class="ile-camp-savoirs"></div></div>');
+          attente.forEach(function (c) {
+            var pb = el('<button type="button" class="ile-camp-savoir"><svg viewBox="-23 -44 46 48" width="46" height="48" aria-hidden="true" shape-rendering="crispEdges">' + (svgInstallation(c[1], 0, 0, 40) || "") + "</svg><span><b>" + esc(tx(c[1].nom)) + "</b><small>" + esc(tx(C.parId[c[1].comp].nom)) + " · " + __("ira à : ") + esc(tx(c[0].nomFinal)).toLowerCase() + "</small></span></button>");
+            pb.onclick = function () { ouvrirInstallation(c[0], c[1]); }; bat.lastChild.appendChild(pb); });
+          v.appendChild(bat);
+        }
       }
       // Victor (2026-11-12) : on joue aussi depuis un quartier, sans repasser par la vue d'ensemble.
       if (M.modeIle(P)) { var bj = el('<button type="button" class="btn large" style="margin:10px 0 4px">' + __("Jouer") + "</button>"); bj.onclick = function () { ouvrirJouer(); }; v.appendChild(bj); }

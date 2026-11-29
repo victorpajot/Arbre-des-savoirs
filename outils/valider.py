@@ -210,6 +210,14 @@ def main():
     sprites = set(pl["icones"]) | {o["id"] for o in contenu["objets"]["objets"]} | set(contenu["succes"].get("dessins", {}))
     for nom, img in pl["icones"].items():
         verifier_pixels(f"plateau.json icône {nom}", img, pl["taille"], pl["palette"], erreurs)
+    # Victor (2026-11-29) : chaque compétence réussie pose un objet visible sur l'île. Son installation doit donc avoir
+    # un dessin qui existe (le sien, sinon l'emblème de la compétence).
+    if contenu.get("ile"):
+        dessin_de = {x["comp"]: x.get("dessin") for x in contenu["ile"].get("installations", [])}
+        for k in contenu["skills"]["competences"]:
+            d_inst = dessin_de.get(k["id"]) or k.get("embleme")
+            if d_inst not in sprites:
+                erreurs.append(f"ile.json : la compétence {k['id']} ne pose aucun objet visible sur l'île (dessin d'installation ou emblème introuvable : {d_inst})")
     en = contenu["ennemis"]
     ids_en = {e["id"] for e in en["ennemis"]}
     for e in en["ennemis"]:
