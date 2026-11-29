@@ -2670,7 +2670,12 @@
     var ecart = (contenu.ile.regles.quartier || {}).ecart || 70;
     var proche = ile(contenu, partie, t).quartiers.some(function (x) {
       return x.id !== id && x.position && (x.fonde || (partie.sites || {})[x.id]) && Math.hypot((x.position[0] - position[0]) * CARTE_ILE[0], (x.position[1] - position[1]) * CARTE_ILE[1]) < ecart; });
-    return proche ? "proche" : null;
+    if (proche) return "proche";
+    // Victor (2026-11-29) : l'île est un lieu réaliste, chaque quartier a sa place (le port dans l'anse, le phare sur
+    // la butte). L'explorateur doit trouver cet endroit : à plus de `site` de lui, le repère est refusé (« loin »).
+    var Rs = (contenu.ile.regles.quartier || {}).site, qd = (contenu.ile.quartiers || []).filter(function (x) { return x.id === id; })[0];
+    if (Rs && qd && qd.position && Math.hypot((qd.position[0] - position[0]) * CARTE_ILE[0], (qd.position[1] - position[1]) * CARTE_ILE[1]) > Rs) return "loin";
+    return null;
   }
   function repererSite(contenu, partie, id, position, t) {
     if (!ilePresente(contenu)) return null;

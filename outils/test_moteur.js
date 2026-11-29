@@ -2258,7 +2258,8 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
     assert.ok(M.ile(CS, PI, ti).quartiers.find(q => q.id === "centrale").installations.some(x => x.comp === "elec.torpille" && !x.propre)); }
   // Chaque compétence a son installation écrite (nom et usage), dans un quartier choisi pour elle.
   assert.ok(M.ile(CI, PI, ti).quartiers.every(q => q.installations.every(x => x.propre && x.usage)), "toutes les installations sont écrites");
-  assert.equal(M.ile(CI, PI, ti).quartiers.filter(q => q.centre).length, 1);
+  // Victor (2026-11-29) : île sans volcan, plus de quartier « du centre ».
+  assert.equal(M.ile(CI, PI, ti).quartiers.filter(q => q.centre).length, 0);
   assert.equal(M.ile(CI, PI, ti).habitants, 0);
   assert.equal(inst("phys.machines").etat, "friche"); assert.ok(inst("phys.machines").usage && inst("phys.machines").dessin);
   // Un quiz raté ne change rien sur l'île ; réussi, l'installation se pose et ses habitants arrivent.
@@ -2270,8 +2271,8 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
   assert.ok(M.ile(CI, M.nouvellePartie(ti), ti).quartiers.every(q => !q.fonde));
   assert.ok(ri.ile.fondation && quartier().fonde);
   // Le lieu porte le nom de son stade : rudimentaire à la fondation, son nom complet quand toutes ses options sont ouvertes.
-  const stades = CI.ile.quartiers.find(q => q.id === "port").stades;
-  assert.equal(stades.length, quartier().options.length + 1); assert.equal(quartier().nom, stades[0]); assert.notDeepEqual(quartier().nom, quartier().nomFinal); assert.equal(M.ile(CI, PI, ti).quartiers.filter(q => q.fonde && !q.comptoir).length, 1);
+  // Victor (2026-11-29) : un seul nom par quartier, le même à tous les stades.
+  assert.ok(CI.ile.quartiers.every(q => !q.stades)); assert.deepEqual(quartier().nom, quartier().nomFinal); assert.equal(M.ile(CI, PI, ti).quartiers.filter(q => q.fonde && !q.comptoir).length, 1);
   // Victor (2026-11-29) : le comptoir (étal de Hoshi, salle aux trésors, laboratoire) n'a ni savoirs ni habitants, et apparaît avec son premier lieu ouvert.
   { const co = M.ile(CI, PI, ti).quartiers.find(q => q.comptoir); assert.ok(co && co.installations.length === 0 && co.habitants === 0 && !co.aOuvrir, "comptoir : sans savoir ni habitant"); assert.equal(co.fonde, Object.keys(PI.succes).length >= 1, "comptoir : là dès le premier lieu ouvert"); assert.ok(CI.ile.lieux.filter(x => x.quartier === "comptoir").length === 3 && CI.ile.quartiers.find(q => q.comptoir).gloires[0] === "mon-atomium"); }
   assert.equal(inst("phys.machines").etat, "marche"); assert.equal(quartier().posees, 1);
@@ -2669,7 +2670,9 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
     assert.ok(ferme.aExplorer && M.ouvrirQuartier(CA, P, ferme.id, "credits", null, t0).refus === "site", "pas d'ouverture sans repérage");
     assert.equal(M.repererSite(CA, P, ferme.id, feu.position, t0).refus, "proche", "pas sur un autre quartier");
     assert.equal(M.repererSite(CA, P, ferme.id, [0.99, 0.5], t0).refus, "hors");
-    const libre = [[0.5, 0.2], [0.3, 0.4], [0.3, 0.75], [0.7, 0.8]].find(c => !M.siteRefuse(CA, P, ferme.id, c, t0));
+    // Victor (2026-11-29) : chaque quartier a sa place sur l'île ; ailleurs, le repère est refusé (« loin »).
+    const chez = CA.ile.quartiers.find(q => q.id === ferme.id).position, libre = [chez[0] + 0.02, chez[1] - 0.01];
+    assert.equal(M.siteRefuse(CA, P, ferme.id, [chez[0] > 0.5 ? 0.25 : 0.75, chez[1] > 0.5 ? 0.25 : 0.75], t0), "loin"); assert.ok(!M.siteRefuse(CA, P, ferme.id, libre, t0));
     assert.ok(M.repererSite(CA, P, ferme.id, libre, t0).ok); assert.deepEqual(M.ile(CA, P, t0).quartiers.find(q => q.id === ferme.id).position, libre, "le quartier se pose où on l'a choisi");
     assert.ok(!M.ile(CA, P, t0).quartiers.find(q => q.id === ferme.id).aExplorer);
     CA.ile.quartiers.forEach(q => { if (q.id !== ferme.id) { P.sites[q.id] = { t: t0, position: q.position }; } });
