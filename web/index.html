@@ -6682,8 +6682,8 @@ function demarrerJeu() {
         x = Math.round(180 + Math.cos(an) * (V ? 122 : 130)); y = Math.round(FY + 14 + Math.sin(an) * (V ? 108 : 118)); ech = 0.82 + 0.3 * pr;
         s += '<ellipse cx="' + x + '" cy="' + (y - 2) + '" rx="' + Math.round(34 * ech) + '" ry="' + Math.round(10 * ech) + '" fill="#C2A970" opacity=".55"/>';
         // Victor (2026-11-30) : le poteau de la réserve n'avait pas le même dessin ici que sur son icône. Chaque monument
-        // montre le dessin de sa fiche. Reste le rocher du guetteur : son icône est un ciel rouge, pas un objet à poser.
-        var dessinV = (inst.comp === "astro.nebra" ? dolmen(inst, 0, 0) : inst.comp === "meteo.ciel" ? secours(inst, 0, 0) : svgInstallation(inst, 0, 0, 50) || secours(inst, 0, 0));
+        // montre le dessin de sa fiche ; l'icône du rocher du guetteur est devenue un rocher (dessin mc-guetteur).
+        var dessinV = (inst.comp === "astro.nebra" ? dolmen(inst, 0, 0) : svgInstallation(inst, 0, 0, 50) || secours(inst, 0, 0));
         plan.push([y, '<g shape-rendering="crispEdges" transform="translate(' + x + " " + y + ") scale(" + ech.toFixed(2) + ')">' + dessinV + "</g>"]);
         var xe = Math.max(70, Math.min(W - 70, x));
         etiq += '<text x="' + xe + '" y="' + (y + 15) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#3A2E22" style="paint-order:stroke" stroke="rgba(255,253,244,.94)" stroke-width="3" stroke-linejoin="round" pointer-events="none">' + esc(tx(inst.nom)) + "</text>";

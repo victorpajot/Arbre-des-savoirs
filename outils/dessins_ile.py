@@ -231,6 +231,26 @@ def rahui():
     return t
 
 
+def guetteur():
+    """Le rocher du guetteur (installation de meteo.ciel) : un rocher en gradins, un guetteur debout dessus, vêtu de
+    peaux. Victor (2026-11-30) : l'icône doit montrer le rocher qu'on voit au campement, pas un ciel rouge."""
+    t = Toile(48, 48)
+    t.peindre(poly([(4, 45), (6, 36), (14, 33), (34, 33), (42, 37), (44, 45)]), "gris", "biseau", base=1)
+    t.peindre(poly([(11, 33), (13, 26), (20, 24), (31, 24), (36, 28), (37, 33)]), "gris", "biseau", base=2)
+    t.peindre(poly([(17, 24), (19, 20), (29, 20), (31, 24)]), "gris", "biseau", base=3)
+    t.poser(trait(9, 40, 15, 40, 1) | trait(27, 38, 36, 38, 1) | trait(17, 29, 22, 29, 1), "G")
+    # Le guetteur : jambes, tunique de peau, bras en visière, tête.
+    t.peindre(rect(21, 16, 22, 19) | rect(25, 16, 26, 19), "peau", "plat", base=1)
+    t.peindre(rect(20, 9, 27, 16), "bois", "biseau", base=2)
+    t.peindre(rect(18, 10, 19, 14), "peau", "plat", base=1)
+    t.peindre(rect(28, 6, 29, 10) | rect(26, 5, 28, 6), "peau", "plat", base=1)
+    t.peindre(rect(21, 3, 26, 8), "peau", "plat", base=2)
+    t.peindre(rect(21, 2, 26, 4) | rect(20, 3, 21, 6), "cheveux", "plat", base=1)
+    t.poser({(25, 6)}, "k")
+    t.contour()
+    return t
+
+
 # --- Lire le ciel (meteo.ciel) ----------------------------------------------------
 
 def ciel_rouge():
@@ -462,7 +482,7 @@ def pirogue_balancier():
 DESSINS = {"mc-orge-sauvage": epi_orge, "mc-chevre": chevre, "mc-thon": thon,
            "mc-os-brule": os_brule, "mc-pyrite-silex": pyrite_silex, "mc-foyer": foyer,
            "mc-moa": moa, "mc-anguille": anguille, "mc-rahui": rahui,
-           "mc-ciel-rouge": ciel_rouge, "mc-halo-solaire": halo_solaire, "mc-pomme-de-pin": pomme_de_pin,
+           "mc-ciel-rouge": ciel_rouge, "mc-guetteur": guetteur, "mc-halo-solaire": halo_solaire, "mc-pomme-de-pin": pomme_de_pin,
            "mc-stele-hammurabi": stele, "mc-piece-lydie": piece_lydie, "mc-piece-tortue": piece_tortue,
            "mc-barres-metal": barres_metal, "mc-tablette-eleve": tablette_eleve, "mc-os-oracle": os_oracle,
            "mc-lin": lin, "mc-fils-teints": fils_teints, "mc-chene": chene,
