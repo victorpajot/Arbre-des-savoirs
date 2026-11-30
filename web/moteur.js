@@ -1789,6 +1789,9 @@
       // Victor (2026-11-12) : à partir du village, un nouveau quartier ne s'ouvre pas tout seul. Le premier savoir qui
       // s'y pose le laisse « à ouvrir » : une question, ou des crédits (questionQuartier, ouvrirQuartier). Le quartier
       // du feu, lui, est là depuis le campement.
+      // Victor (2026-11-30) : « mieux vaut supprimer l'explorateur pour ça. Bloquons l'emplacement par défaut ». Un quartier
+      // ne se cherche plus dans le brouillard : il se fonde à sa place prévue (q.position), et `aExplorer` reste faux.
+      // Les repères posés par d'anciennes parties (partie.sites) ne servent plus que si le quartier n'a pas de place prévue.
       var aOuvrir = verrouQ && (posees > 0 || voulu) && !(partie.quartiers || {})[q.id] && !inst.some(function (x) { return x.comp === "ile.feu"; });
       if (aOuvrir) habitable = false;
       if (!habitable) { hab = 0; inst.forEach(function (x) { x.places = x.habitants = 0; }); }
@@ -1798,7 +1801,7 @@
       // Le lieu grandit par stades (Victor, 2026-11-10 : « d'abord la place du marché du village », pas la ville d'emblée) :
       // son nom est celui du stade atteint, un par option ouverte.
       var stade = options.filter(function (o) { return o.ouverte; }).length, noms = q.stades || [];
-      return { gloires: gq, monuments: monuments, habitable: habitable, manque: habitable ? 0 : options[0].installations - marche, id: q.id, stade: stade, nomFinal: q.nom, nom: noms[stade] || q.nom, couleur: q.couleur, description: q.description, centre: !!q.centre, position: ((partie.sites || {})[q.id] || {}).position || q.position || null, decor: q.decor || null, comptoir: !!q.comptoir, fonde: q.comptoir ? co : (posees > 0 || choisi) && !aOuvrir, aOuvrir: aOuvrir, aExplorer: aOuvrir && !(partie.sites || {})[q.id], ouvert: ouvert || posees > 0 || co, installations: inst,
+      return { gloires: gq, monuments: monuments, habitable: habitable, manque: habitable ? 0 : options[0].installations - marche, id: q.id, stade: stade, nomFinal: q.nom, nom: noms[stade] || q.nom, couleur: q.couleur, description: q.description, centre: !!q.centre, position: q.position || ((partie.sites || {})[q.id] || {}).position || null, decor: q.decor || null, comptoir: !!q.comptoir, fonde: q.comptoir ? co : (posees > 0 || choisi) && !aOuvrir, aOuvrir: aOuvrir, aExplorer: false, ouvert: ouvert || posees > 0 || co, installations: inst,
         options: options, posees: posees, marche: marche, role: (q.demographie || {}).role || null, places: hab, habitants: hab, capacite: cap };
     });
     // Victor (2026-11-12) : « le jeu n'est pas assez dur, rendre nécessaires les évolutions et les aménagements ».

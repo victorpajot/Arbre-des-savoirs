@@ -2666,16 +2666,12 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
     const Iq = M.ile(CA, P, t0), feu = Iq.quartiers.find(q => q.installations.some(x => x.comp === "ile.feu"));
     assert.ok(feu.fonde && !feu.aOuvrir, "le quartier du feu est là depuis le campement");
     const ferme = Iq.quartiers.find(q => q.aOuvrir); assert.ok(ferme && !ferme.fonde && ferme.habitants === 0, "un quartier attend d'être ouvert, sans habitants");
-    // Victor (2026-11-13) : avant le verrou, un explorateur repère le site, à l'emplacement qu'on choisit.
-    assert.ok(ferme.aExplorer && M.ouvrirQuartier(CA, P, ferme.id, "credits", null, t0).refus === "site", "pas d'ouverture sans repérage");
-    assert.equal(M.repererSite(CA, P, ferme.id, feu.position, t0).refus, "proche", "pas sur un autre quartier");
-    assert.equal(M.repererSite(CA, P, ferme.id, [0.99, 0.5], t0).refus, "hors");
-    // Victor (2026-11-29) : chaque quartier a sa place sur l'île ; ailleurs, le repère est refusé (« loin »).
-    const chez = CA.ile.quartiers.find(q => q.id === ferme.id).position, libre = [chez[0] + 0.02, chez[1] - 0.01];
-    assert.equal(M.siteRefuse(CA, P, ferme.id, [chez[0] > 0.5 ? 0.25 : 0.75, chez[1] > 0.5 ? 0.25 : 0.75], t0), "loin"); assert.ok(!M.siteRefuse(CA, P, ferme.id, libre, t0));
-    assert.ok(M.repererSite(CA, P, ferme.id, libre, t0).ok); assert.deepEqual(M.ile(CA, P, t0).quartiers.find(q => q.id === ferme.id).position, libre, "le quartier se pose où on l'a choisi");
-    assert.ok(!M.ile(CA, P, t0).quartiers.find(q => q.id === ferme.id).aExplorer);
-    CA.ile.quartiers.forEach(q => { if (q.id !== ferme.id) { P.sites[q.id] = { t: t0, position: q.position }; } });
+    // Victor (2026-11-30) : plus de repérage par l'explorateur. Le quartier se fonde à sa place prévue, même si une
+    // ancienne partie avait posé un repère ailleurs.
+    const chez = CA.ile.quartiers.find(q => q.id === ferme.id).position;
+    assert.ok(!ferme.aExplorer && !M.questionQuartier(CA, P, ferme.id, t0).aExplorer, "aucun repérage demandé");
+    P.sites = {}; P.sites[ferme.id] = { t: t0, position: [chez[0] + 0.02, chez[1] - 0.01] };
+    assert.deepEqual(M.ile(CA, P, t0).quartiers.find(q => q.id === ferme.id).position, chez, "le quartier garde sa place prévue");
     const eq = M.questionQuartier(CA, P, ferme.id, t0); assert.ok(eq.question && eq.credits === 60 && eq.payable);
     assert.equal(M.ouvrirQuartier(CA, P, ferme.id, "question", false, t0).juste, false);
     const e2 = M.questionQuartier(CA, P, ferme.id, t0 + J); assert.ok(!e2.question && e2.credits === 60, "ratée : pas de seconde question, prix entier");
