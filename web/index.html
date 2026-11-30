@@ -6678,21 +6678,23 @@ function demarrerJeu() {
     I.quartiers.forEach(function (q) { q.installations.forEach(function (x) { if (su[x.comp] && x.etat !== "friche") { c.installations.push(x); c.origine[x.comp] = q; } }); });
     return c.installations.length > 1 ? c : null;
   }
-  function svgCampFeu(q) {
-    LIEU_HAB = q.id;
+  // `dans` (Victor, 2026-11-30) : le vieux campement se dessine au centre du bourg et non plus dans un cadre à part.
+  // La clairière est alors rendue en morceaux (sol, plan, étiquettes), décalée de `dans.dy`, sans fond ni fourrés.
+  function svgCampFeu(q, dans) {
+    if (!dans) LIEU_HAB = q.id;
     // Victor (2026-11-12) : ce que chaque savoir a posé (cercle des saisons, hutte du soigneur…) se voit sous le feu.
     var poses = q.installations.filter(function (x) { return x.comp !== "ile.feu" && x.etat !== "friche"; }), PARL = 2, etiq = "";
     // Victor (2026-11-28) : au vieux campement, les monuments ne s'alignent plus en grille sous le feu. Une clairière
     // de terre battue, le feu au milieu, et les monuments en cercle autour, plus petits au fond qu'au premier plan.
     // Victor (2026-11-28) : « change la composition partout ». Le campement en cours de jeu aussi, plus bas pour
     // laisser les abris derrière le feu ; au-delà de huit monuments (mode test), la grille revient.
-    var V = !!q.vestige, CER = V || (poses.length >= 1 && poses.length <= 8), FY = V ? 182 : CER ? 252 : 150;
-    var W = 360, H = V ? 356 : CER ? 428 : 240 + Math.ceil(poses.length / PARL) * 84, s = DEFS_ILE + '<rect width="' + W + '" height="' + H + '" fill="#EED74F"/>';
-    for (var p = 0; p < 8 + poses.length; p++) { var gp = graine(q.id + "camp" + p); s += '<path d="' + tache(gp % W, (gp >>> 9) % H, 40 + (gp >>> 4) % 40, 22 + (gp >>> 6) % 22, q.id + "c" + p) + '" fill="' + (p % 2 ? "#FFDD5D" : "#D7D048") + '" opacity=".6"/>'; }
+    var V = !!q.vestige, CER = V || (poses.length >= 1 && poses.length <= 8), FY = dans ? dans.dy + 150 : V ? 182 : CER ? 252 : 150;
+    var W = 360, H = V ? 356 : CER ? 428 : 240 + Math.ceil(poses.length / PARL) * 84, s = dans ? "" : DEFS_ILE + '<rect width="' + W + '" height="' + H + '" fill="#EED74F"/>';
+    for (var p = 0; !dans && p < 8 + poses.length; p++) { var gp = graine(q.id + "camp" + p); s += '<path d="' + tache(gp % W, (gp >>> 9) % H, 40 + (gp >>> 4) % 40, 22 + (gp >>> 6) % 22, q.id + "c" + p) + '" fill="' + (p % 2 ? "#FFDD5D" : "#D7D048") + '" opacity=".6"/>'; }
     if (CER) {
       s += '<path d="' + tache(180, FY + 8, 168, 122, q.id + "clair") + '" fill="#DDB04A" opacity=".5"/><path d="' + tache(180, FY + 8, 140, 96, q.id + "clair2") + '" fill="#F0CC78" opacity=".55"/>';
       // Des fourrés dans les coins, pour refermer la clairière.
-      [[14, 20], [346, 26], [8, H - 18], [352, H - 22]].concat(V ? [[180, 6]] : []).forEach(function (c, i) { s += '<path d="' + tache(c[0], c[1], 52, 34, q.id + "four" + i) + '" fill="#3F7A32" opacity=".85"/><path d="' + tache(c[0] + (i % 2 ? -8 : 8), c[1] - 6, 30, 20, q.id + "four2" + i) + '" fill="#86A83C" opacity=".9"/>'; });
+      (dans ? [] : [[14, 20], [346, 26], [8, H - 18], [352, H - 22]].concat(V ? [[180, 6]] : [])).forEach(function (c, i) { s += '<path d="' + tache(c[0], c[1], 52, 34, q.id + "four" + i) + '" fill="#3F7A32" opacity=".85"/><path d="' + tache(c[0] + (i % 2 ? -8 : 8), c[1] - 6, 30, 20, q.id + "four2" + i) + '" fill="#86A83C" opacity=".9"/>'; });
     }
     s += '<ellipse cx="180" cy="' + FY + '" rx="74" ry="30" fill="#DDB04A" opacity=".75"/><ellipse cx="180" cy="' + FY + '" rx="40" ry="15" fill="#B79E6E" opacity=".6"/>';
     var PEAU_BETE = ["#8A5A2B", "#A67444", "#6E4A26", "#9C7A52"];
@@ -6748,10 +6750,12 @@ function demarrerJeu() {
       plan.push([y, '<g shape-rendering="crispEdges">' + (inst.comp === "astro.nebra" ? dolmen(inst, x, y) : svgInstallation(inst, x, y, 50) || secours(inst, x, y)) + "</g>"]);
       etiq += '<text x="' + x + '" y="' + (y + 15) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#3A2E22" style="paint-order:stroke" stroke="rgba(255,253,244,.94)" stroke-width="3" stroke-linejoin="round" pointer-events="none">' + esc(tx(inst.nom)) + "</text>"; });
     plan.push([FY, '<g data-comp="ile.feu" class="ile-flamme' + ((M.agesIle(C, P) || { age: {} }).age.epreuve === "feu" ? " froid" : "") + '" shape-rendering="crispEdges">' + svgAmenagement({ id: "feu", dessin: "foyer" }, 180, FY + 8, 70) + "</g>"]);
+    if (dans) etiq += '<text x="180" y="' + (FY + 34) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#7A4A1E" style="paint-order:stroke" stroke="rgba(255,253,244,.94)" stroke-width="3" stroke-linejoin="round" pointer-events="none">' + esc(__("Le vieux campement")) + "</text>";
+    if (dans) return { sol: s, plan: plan, etiq: etiq };
     plan.sort(function (u, v) { return u[0] - v[0]; });
     return '<svg class="ile-scene" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(__("Un feu, et quelques habitants vêtus de peaux qui dansent autour")) + '">' + s + plan.map(function (x) { return x[1]; }).join("") + etiq + "</svg>";
   }
-  function svgQuartier(q, surCarte) {
+  function svgQuartier(q, surCarte, vc) {
     if (campFeu(q)) return svgCampFeu(q);
     // Le village grandit avec ce qu'on y construit (Victor, 2026-11-10 : « pas besoin de voir tous les emplacements
     // vides ») : on ne montre que les installations posées, et deux terrains à bâtir, ceux qu'on peut gagner d'abord.
@@ -6764,7 +6768,11 @@ function demarrerJeu() {
     var lq = q.fonde ? lieuxIle().filter(function (l) { return l.quartier === q.id; }) : [], etiq = "";
     var gl = q.fonde ? (q.gloires || []).slice(-5) : [];
     var aq = q.fonde && AMEN_ILE ? C.ile.amenagements.filter(function (a) { return (AMEN_ILE.parQuartier[q.id] || {})[a.id]; }) : [];
-    var haut = 44 + (lq.length ? 74 : 0) + (gl.length ? 58 : 0) + (aq.length ? 66 : 0), bas = q.decor === "quai" ? 86 : 50, H = haut + rangees.length * PAS + bas, gq = graine(q.id), sol = "", plan = [];
+    var haut = 44 + (lq.length ? 74 : 0) + (gl.length ? 58 : 0) + (aq.length ? 66 : 0), bas = q.decor === "quai" ? 86 : 50, gq = graine(q.id), sol = "", plan = [];
+    // Victor (2026-11-30) : « j'aurais plus imaginé le vieux campement au centre du bourg ». La clairière du premier feu
+    // s'ouvre au milieu du village : la moitié des rangées au-dessus, l'autre dessous, le chemin la traverse.
+    var CLAIR = vc ? 322 : 0, AVANT = Math.ceil(rangees.length / 2), H = haut + rangees.length * PAS + CLAIR + bas;
+    function yr(i) { return haut + i * PAS + (i >= AVANT ? CLAIR : 0); }
     var roche = q.decor === "roche";
     sol += '<rect width="' + W + '" height="' + H + '" fill="' + (roche ? "#E4C46A" : "#EED74F") + '"/>';
     for (var p = 0; p < 6 + rangees.length * 2; p++) { var gp = graine(q.id + "pre" + p); sol += '<path d="' + tache(gp % W, (gp >>> 9) % H, 40 + (gp >>> 4) % 40, 22 + (gp >>> 6) % 22, q.id + "t" + p) + '" fill="' + (p % 2 ? (roche ? "#F2D88C" : "#FFDD5D") : (roche ? "#CFAE58" : "#D7D048")) + '" opacity=".6"/>'; }
@@ -6779,11 +6787,12 @@ function demarrerJeu() {
     }
     // Le chemin : il monte en flânant d'un bord à l'autre.
     var pts = [[180, H - bas + 14]];
-    rangees.forEach(function (_, i) { var j = rangees.length - 1 - i; pts.push([180 + (i % 2 ? 46 : -46) + ((gq >>> i) % 13) - 6, haut + j * PAS + PAS - 2]); });
+    rangees.forEach(function (_, i) { var j = rangees.length - 1 - i; if (vc && j === AVANT - 1) pts.push([180, haut + AVANT * PAS + 172]); pts.push([180 + (i % 2 ? 46 : -46) + ((gq >>> i) % 13) - 6, yr(j) + PAS - 2]); });
+    if (vc && !rangees.length) pts.push([180, haut + 172]);
     pts.push([180, haut - 6]);
     var ch = courbe(pts);
     sol += '<path d="' + ch + '" stroke="#DDB04A" stroke-width="15" fill="none" stroke-linecap="round" opacity=".7"/><path d="' + ch + '" stroke="#FFF2C8" stroke-width="10.5" fill="none" stroke-linecap="round"/>';
-    if (q.decor === "champs") for (var f = 0; f < rangees.length; f++) { var fx0 = f % 2 ? 6 : 318, fy = haut + f * PAS + 24;
+    if (q.decor === "champs") for (var f = 0; f < rangees.length; f++) { var fx0 = f % 2 ? 6 : 318, fy = yr(f) + 24;
       sol += '<rect x="' + fx0 + '" y="' + fy + '" width="36" height="30" rx="3" fill="#E8CF7A"/>' + [0, 1, 2, 3, 4].map(function (l) { return '<rect x="' + (fx0 + 2) + '" y="' + (fy + 3 + l * 5.4) + '" width="32" height="2.4" rx="1" fill="#8FAE3A"/>'; }).join(""); }
     var postes = [], gens = [];
     // Autant de personnages que d'habitants (nbVisibles) : les ouvriers des aménagements d'abord, le reste réparti
@@ -6797,7 +6806,7 @@ function demarrerJeu() {
       ligne.forEach(function (inst, j) {
         var g = graine(inst.comp), cx = Math.round(W * (j + 0.5) / PAR + (i % 2 ? 14 : -14) + (g % 11) - 5 + (n < PAR ? (PAR - n) * W / PAR / 2 : 0));
         cx = Math.max(32, Math.min(W - 32, cx));
-        var y = Math.round(haut + i * PAS + PAS - 12 + ((g >>> 5) % 13) - 6);
+        var y = Math.round(yr(i) + PAS - 12 + ((g >>> 5) % 13) - 6);
         if (inst.etat === "friche") { plan.push([y, svgTerrain(inst, cx, y)]); return; }
         plan.push([y, '<g shape-rendering="crispEdges">' + svgInstallation(inst, cx, y, 50) + "</g>"]);
         // Autour d'une installation qui tourne : une maison, et ses habitants.
@@ -6822,7 +6831,7 @@ function demarrerJeu() {
         var fx = ponton ? (p.x <= 176 ? 181 : 169) : bx < 140 ? 10 + bx : 205 + (bx - 140), fy2 = ponton ? ymer + 4 + (a >>> 4) % 24 : ymer - 6;
         if (Math.abs(fy2 - p.y) <= 260) { p.job = { genre: "peche", x: fx, y: fy2 }; if (ponton) p.job.sens = p.x <= 176 ? 1 : -1; return; }
       }
-      if (q.decor === "champs" && r < 4) { p.job = { genre: "champ", x: (p.rang % 2 ? 6 : 318) + 4 + a % 20, y: haut + p.rang * PAS + 24 + 8 + (a >>> 5) % 18 - 16 }; return; }
+      if (q.decor === "champs" && r < 4) { p.job = { genre: "champ", x: (p.rang % 2 ? 6 : 318) + 4 + a % 20, y: yr(p.rang) + 24 + 8 + (a >>> 5) % 18 - 16 }; return; }
       p.job = { genre: r >= (q.decor === "quai" || q.decor === "champs" ? 5 : 3) ? "cause" : "porte" };
     });
     // Les causeurs vont par deux : même pas, même rendez-vous, à mi-chemin. Celui qui reste seul porte.
@@ -6885,6 +6894,7 @@ function demarrerJeu() {
       if (t % 5 === 4) { ax = 30 + gt % 300; sol += svgFleurs(ax, ay, gt) + svgFleurs(ax + 9, ay + 4, gt >>> 3); continue; }
       if (q.decor === "champs" && ((bord && ax < 44) || (!bord && ax > 316)) && t % 3) continue;
       plan.push([ay, '<g transform="translate(' + ax + " " + ay + ') scale(2)">' + (gt % 4 === 0 ? svgSapin(0, 0, 11, gt) : svgFeuillu(0, -4, 4.6, gt)) + "</g>"]); }
+    if (vc) { var cl = svgCampFeu(vc, { dy: haut + AVANT * PAS + 22 }); sol += cl.sol; plan = plan.concat(cl.plan); etiq += cl.etiq; }
     plan.sort(function (a, b) { return a[0] - b[0]; });
     return '<svg class="ile-scene" viewBox="0 0 ' + W + " " + H + '" role="group" aria-label="' + esc(tx(q.nom)) + '">' + DEFS_ILE + (imageIle("quartier-" + q.id) ? svgImageIle("quartier-" + q.id, 0, 0, W, H, "slice") : sol) + plan.map(function (x) { return x[1]; }).join("") + etiq + "</svg>";
   }
@@ -6906,20 +6916,14 @@ function demarrerJeu() {
       v.appendChild(el('<div class="entete"><div><div class="eyebrow" style="color:' + q.couleur + '">' + (campFeu(q) ? __("Autour du feu") : q.comptoir ? __("À l'écart, sur la côte sauvage") : __("Quartier de l'île")) + "</div><h1>" + (campFeu(q) ? __("Le campement") : esc(tx(q.nom))) + "</h1></div>" + (q.comptoir ? "" : compteur) + "</div>"));
       if (q.description && !campFeu(q)) v.appendChild(el('<p class="note">' + esc(tx(q.description)) + "</p>"));
       if (q.role && I.population && ROLES_ILE[q.role] && !campFeu(q)) v.appendChild(el('<p class="ile-vie-note" style="margin:0 0 10px">' + __("Ce quartier règle : ") + "<b>" + ROLES_ILE[q.role]().toLowerCase() + "</b> (" + Math.round(100 * I.population.niveaux[q.role]) + " %). " + __("Chaque installation en marche l'améliore.") + "</p>"));
-      var sc = el('<div class="ile-cadre">' + svgQuartier(q) + "</div>");
+      var vc = !q.camp && q.installations.some(function (x) { return x.comp === "ile.feu"; }) ? vieuxCampIle(I) : null;
+      var sc = el('<div class="ile-cadre">' + svgQuartier(q, false, vc) + "</div>");
       sc.onclick = function (ev) { var gv = ev.target.closest && ev.target.closest("[data-savant]"); if (gv) { ouvrirVisiteur(gv.getAttribute("data-savant")); return; }
         var ga = ev.target.closest && ev.target.closest("[data-amen]"); if (ga) { ouvrirChantierIle(); return; }
         var gg = ev.target.closest && ev.target.closest("[data-gloire]"); if (gg) { ouvrirGloire(gg.getAttribute("data-gloire")); return; }
         var gl = ev.target.closest && ev.target.closest("[data-lieu]"); if (gl) { ouvrirLieu(gl.getAttribute("data-lieu")); return; }
-        var g = ev.target.closest && ev.target.closest("[data-comp]"); if (!g) return; var id = g.getAttribute("data-comp"); ouvrirInstallation(q, q.installations.filter(function (x) { return x.comp === id; })[0]); };
+        var g = ev.target.closest && ev.target.closest("[data-comp]"); if (!g) return; var id = g.getAttribute("data-comp"), qo = (vc && vc.origine[id]) || q, ins = qo.installations.filter(function (x) { return x.comp === id; })[0]; if (ins) ouvrirInstallation(qo, ins); };
       v.appendChild(sc);
-      var vc = !q.camp && q.installations.some(function (x) { return x.comp === "ile.feu"; }) ? vieuxCampIle(I) : null;
-      if (vc) {
-        var lh = LIEU_HAB, bvc = el('<div class="ile-vieux-camp"><h2 class="ile-h2">' + __("Le vieux campement") + '</h2><p class="note" style="font-size:17px">' + __("C'est ici que tout a commencé. Le feu et les premiers savoirs de l'île y restent, là où tu les as appris.") + '</p><div class="ile-cadre">' + svgCampFeu(vc) + "</div></div>");
-        LIEU_HAB = lh;
-        bvc.querySelector(".ile-cadre").onclick = function (ev) { var g = ev.target.closest && ev.target.closest("[data-comp]"); if (!g) return; var id = g.getAttribute("data-comp"), qo = vc.origine[id]; if (qo) ouvrirInstallation(qo, qo.installations.filter(function (x) { return x.comp === id; })[0]); };
-        v.appendChild(bvc);
-      }
       // Victor (2026-11-29) : « chaque compétence crée un objet pour qu'on puisse se remémorer les leçons en observant
       // le village ». Ce qu'un savoir a posé dans un quartier encore fermé ou pas encore trouvé se voit ici, au village.
       if (!q.camp && q.installations.some(function (x) { return x.comp === "ile.feu"; })) {
