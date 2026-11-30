@@ -1660,6 +1660,12 @@ svg.grille .interro { transition: opacity .3s; }
 .dj-jauge i { display: block; height: 100%; background: #4F6273; }
 /* v53 : écran titre, assistant de nouvelle partie, parties et packs additionnels. */
 .sans-onglets nav.onglets { display: none; }
+.ile-onglets { margin: 0 0 12px; }
+.ile-onglets { gap: 2px; }
+.ile-onglets button { font-size: 12px; padding: 0 1px; position: relative; text-overflow: clip; }
+.ile-onglets .pastille-o { margin-left: 2px; min-width: 15px; height: 15px; padding: 0 3px; font-size: 10px; }
+.pastille-o { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; margin-left: 3px; border-radius: 9px; background: var(--warn); color: #fff; font-size: 11px; font-family: var(--f-mono); vertical-align: 1px; }
+.ile-quete-gain { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0 8px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 17px; line-height: 1.4; }
 
 /* L'île (Victor, 2026-11-10) */
 .ile-cadre { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); line-height: 0; background: #3F93BD; }
@@ -1996,6 +2002,8 @@ function demarrerJeu() {
   })();
   if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add("android");
   var C = null, P = null, vue = "aujourdhui", quiz = null, feuille = null, ecrire = null;
+  // Victor (2026-11-30) : l'île se range en onglets (carte, objectifs, bâtir, habitants, ressources).
+  var ongletIle = "carte";
   var friseToutes = false, friseCentre = null, collection = "frise", ongletPerso = "avatar", ongletSucces = "stats", filtreFrise = null, cachePlateau = { cle: null, svg: "" };
   var JOUR_MS = 86400000;
   var stockage = { compte: false, db: null, ref: null, minuteur: null, etat: __("Ce navigateur") };
@@ -2737,9 +2745,25 @@ function demarrerJeu() {
   DESSINS_QUETE.pierres = DESSINS_QUETE.lests;
   function svgObjetQuete(o, x, y, t) { return '<g class="ile-quete" data-quete="' + esc(o.id) + '" transform="translate(' + x + "," + y + ') scale(' + (t || 1) + ')"><circle r="17" fill="transparent"/>' + (DESSINS_QUETE[o.id] || '<circle r="6" fill="#E3B92E"/>') + "</g>"; }
   // Victor (2026-11-15) : les sources ne s'affichent qu'avec la réponse (« Ce que tu viens de faire »), plus avec la consigne.
+  // Victor (2026-11-30) : « je ne vois pas directement ce que ça va me faire gagner ». Chaque quête dit d'emblée sa récompense :
+  // l'aménagement que son épreuve bâtit (et à quoi il sert), ou l'âge qu'elle ouvre.
+  function gainQuete(id) {
+    var ex = M.epreuveIle(C, id); if (!ex) return "";
+    var am = ex.amenagement && C.ile.amenagements.filter(function (y) { return y.id === ex.amenagement; })[0];
+    if (am) return '<p class="ile-quete-gain"><span aria-hidden="true">🎁</span><span>' + __("À la clé, une fois l'épreuve réussie : ") + "<b>" + esc(tx(am.nom)) + "</b>." + (am.usage ? " " + esc(tx(am.usage)) : "") + "</span></p>";
+    var ages = C.ile.ages || [], i = ages.map(function (a) { return a.epreuve; }).indexOf(id), suiv = i >= 0 && ages[i + 1];
+    return suiv ? '<p class="ile-quete-gain"><span aria-hidden="true">🎁</span><span>' + __("À la clé : un nouvel âge pour l'île, ") + "<b>" + esc(tx(suiv.nom)).toLowerCase() + "</b>." + (suiv.description ? " " + esc(tx(suiv.description)) : "") + "</span></p>" : "";
+  }
+  // La même récompense, en une ligne, pour le menu Jouer.
+  function gainCourt(id) {
+    var ex = M.epreuveIle(C, id); if (!ex) return "";
+    var am = ex.amenagement && C.ile.amenagements.filter(function (y) { return y.id === ex.amenagement; })[0];
+    if (am) return " " + __("À la clé : ") + esc(tx(am.nom)).toLowerCase() + ".";
+    var ages = C.ile.ages || [], i = ages.map(function (a) { return a.epreuve; }).indexOf(id), suiv = i >= 0 && ages[i + 1];
+    return suiv ? " " + __("À la clé : ") + esc(tx(suiv.nom)).toLowerCase() + "." : "";
+  }
   function blocQuete(q, bouton) {
-
-    return '<div class="ile-passage"><div class="eyebrow">' + __("Quête") + "</div><h3>" + esc(tx(q.nom)) + "</h3><p>" + esc(tx(q.texte)) + "</p>" + '<div class="ile-quete-sac">' + q.objets.map(function (o) {
+    return '<div class="ile-passage"><div class="eyebrow">' + __("Quête") + "</div><h3>" + esc(tx(q.nom)) + "</h3>" + gainQuete(q.id) + "<p>" + esc(tx(q.texte)) + "</p>" + '<div class="ile-quete-sac">' + q.objets.map(function (o) {
       return '<span class="' + (o.pris ? "ok" : "") + '"><svg viewBox="-14 -14 28 28" width="40" height="40" aria-hidden="true">' + (DESSINS_QUETE[o.id] || "") + "</svg><small>" + esc(tx(o.nom)) + (o.pris ? " ✓" : "") + "</small></span>"; }).join("") + "</div>" +
       (bouton ? '<button type="button" class="btn large" data-a="quete">' + __("Explorer l'île") + "</button>" : "") + "</div>";
   }
@@ -3729,11 +3753,11 @@ function demarrerJeu() {
           // Une épreuve qui garde un aménagement rouvre le chantier, sur le quartier où il se bâtit.
           var am = E.amenagement && C.ile.amenagements.filter(function (x) { return x.id === E.amenagement; })[0];
           // Victor (2026-11-15) : la quête ne s'ouvre que si l'aménagement est payable ; l'épreuve réussie le bâtit donc aussitôt.
-          if (am) { quitter(); var rb = M.construireIle(C, P, am.id, maintenant());
-            if (rb && rb.ok) { sauver(); rendre(); animerChantier(am, rb.quartier); } else { chantierOuvert = am.quartier; ouvrirChantierIle(am.id); }
+          if (am) { vue = "aujourdhui"; quartierVu = lieuVu = null; quitter(); window.scrollTo(0, 0); var rb = M.construireIle(C, P, am.id, maintenant());
+            if (rb && rb.ok) { sauver(); rendre(); animerChantier(am, rb.quartier, true); } else { chantierOuvert = am.quartier; ouvrirChantierIle(am.id); }
             if (c.ouvert) toast(tx(c.ouvert)); return; }
           // « Allumer le campement » mène à la fête du nouvel âge.
-          if (id !== "feu") { quitter(); if (c.ouvert) toast(tx(c.ouvert)); return; }
+          if (id !== "feu") { vue = "aujourdhui"; quartierVu = lieuVu = null; quitter(); window.scrollTo(0, 0); if (c.ouvert) toast(tx(c.ouvert)); return; }
           // Victor (2026-11-25) : plus de scène du campement ici, elle doublait la fête du nouvel âge. Les braises ont pris
           // sous le souffle ; on revient à l'accueil, où la fête du campement se joue.
           vue = "aujourdhui"; quartierVu = null; quitter(); window.scrollTo(0, 0);
@@ -4070,7 +4094,7 @@ function demarrerJeu() {
     liste.forEach(function (o) {
       var b = el('<button type="button">' + o.icone + "<span>" + o.nom + "</span>" + (o.id === "aujourdhui" && dus ? '<span class="badge">' + dus + "</span>" : "") + "</button>");
       if (o.id === vue) b.setAttribute("aria-current", "page");
-      b.onclick = function () { if (o.id === "ile" && vue === "ile") quartierVu = lieuVu = null; vue = o.id; rendre(); window.scrollTo(0, 0); };
+      b.onclick = function () { if (o.id === "ile" && vue === "ile") { if (!quartierVu && !lieuVu) ongletIle = "carte"; quartierVu = lieuVu = null; } vue = o.id; rendre(); window.scrollTo(0, 0); };
       nav.appendChild(b);
     });
   }
@@ -4847,7 +4871,7 @@ function demarrerJeu() {
         var q = M.queteIle(C, P, id), enQuete = q && !q.complete;
         out.push({ id: "quete-" + id, ico: enQuete ? "🧭" : "🔥", titre: enQuete ? __("Quête : ") + esc(nomMin(q.nom)) : __("Épreuve unique"),
           resume: enQuete ? __("Quête : ") + esc(nomMin(q.nom)) + "." : __("Épreuve unique : ") + esc(tx(E.nom)) + ".",
-          sous: enQuete ? (q.reste > 1 ? __("Encore {n} choses à trouver sur l'île.", { n: q.reste }) : __("Encore une chose à trouver sur l'île.")) : esc(tx(E.nom)) + ".",
+          sous: (enQuete ? (q.reste > 1 ? __("Encore {n} choses à trouver sur l'île.", { n: q.reste }) : __("Encore une chose à trouver sur l'île.")) : esc(tx(E.nom)) + ".") + gainCourt(id),
           action: function () { ouvrirEpreuveIle(id); } });
       });
       var qz = M.quizIle(C, P, t) || (c && c.type === "quiz" ? c : null);
@@ -6813,7 +6837,7 @@ function demarrerJeu() {
     var compteur = '<div class="ile-compteur"><svg class="pix" viewBox="0 0 5 8" width="15" height="24" aria-hidden="true" shape-rendering="crispEdges">' + svgHabitant(0, 0, 77, 1, true) + "</svg><span><b>" + nb(q ? q.habitants : I.habitants) + "</b><small>" + ((q ? q.habitants : I.habitants) > 1 ? __("habitants") : __("habitant")) + "</small></span></div>";
     if (q) {
       var retour = el('<button type="button" class="ile-retour">' + __("← Retour à l'île, vue d'ensemble") + "</button>");
-      retour.onclick = function () { quartierVu = null; rendre(); window.scrollTo(0, 0); };
+      retour.onclick = function () { quartierVu = null; ongletIle = "carte"; rendre(); window.scrollTo(0, 0); };
       v.appendChild(retour);
       v.appendChild(el('<div class="entete"><div><div class="eyebrow" style="color:' + q.couleur + '">' + (campFeu(q) ? __("Autour du feu") : q.comptoir ? __("À l'écart, sur la côte sauvage") : __("Quartier de l'île")) + "</div><h1>" + (campFeu(q) ? __("Le campement") : esc(tx(q.nom))) + "</h1></div>" + (q.comptoir ? "" : compteur) + "</div>"));
       if (q.description && !campFeu(q)) v.appendChild(el('<p class="note">' + esc(tx(q.description)) + "</p>"));
@@ -6912,46 +6936,67 @@ function demarrerJeu() {
     }
     v.appendChild(el('<div class="entete"><div><div class="eyebrow">' + __("Ce que tu sais encore") + "</div><h1>" + __("L'île") + "</h1></div>" + compteur + "</div>"));
     var vierge = !I.quartiers.some(function (x) { return x.fonde; });
-    v.appendChild(el('<p class="note">' + (vierge ? (M.modeIle(P) ? (I.ages ? __("L'île est vierge, et tout y commence par le feu. Touche « Maîtriser le feu » ci-dessous pour lire sa leçon, puis passe le quiz : c'est lui qui pose le campement.") : __("L'île est vierge. Touche Jouer : Alyca te donne un premier savoir à apprendre, et sa réussite pose la première installation.")) : __("L'île est vierge. Réussis l'épreuve de ta case sur le parcours : elle y posera la première installation et fondera ton premier quartier.")) :
+    // Victor (2026-11-30) : « plusieurs onglets pour simplifier la page », et les statistiques de l'île ici même.
+    // En mode Île seulement, dès que le feu a pris (avant, la page tient en un écran).
+    var feuPris = !I.ages || I.ages.courant >= 1 || M.estMaitrisee(P, "ile.feu");
+    var OI = M.modeIle(P) && P.ileIntro && feuPris ? [["carte", __("Carte")], ["objectifs", __("Objectifs")]].concat(I.ressources ? [["batir", __("Bâtir")]] : []).concat(I.habitants > 0 ? [["habitants", __("Habitants")]] : []).concat(I.ressources ? [["ressources", __("Ressources")]] : []) : null;
+    if (OI && !OI.some(function (o) { return o[0] === ongletIle; })) ongletIle = "carte";
+    var ong = OI ? ongletIle : null;
+    function dans(o) { return !ong || ong === o; }
+    if (OI) {
+      var nBatir = (I.ressources ? amenagementsABatir() : 0) + I.quartiers.filter(function (x) { return x.aOuvrir; }).length;
+      var nObj = epreuvesAttente().length + (I.ages && I.ages.age.chrono ? 1 : 0);
+      var segI = el('<div class="segments ile-onglets" role="group" aria-label="' + esc(__("Rubrique de l'île")) + '"></div>');
+      OI.forEach(function (o) {
+        var n = o[0] === "batir" ? nBatir : o[0] === "objectifs" ? nObj : 0;
+        var bt = el('<button type="button" aria-pressed="' + (ong === o[0]) + '">' + o[1] + (n ? '<span class="pastille-o">' + n + "</span>" : "") + "</button>");
+        bt.onclick = function () { ongletIle = o[0]; rendre(); window.scrollTo(0, 0); };
+        segI.appendChild(bt);
+      });
+      v.appendChild(segI);
+    }
+    if (dans("carte")) v.appendChild(el('<p class="note">' + (vierge ? (M.modeIle(P) ? (I.ages ? __("L'île est vierge, et tout y commence par le feu. Touche « Maîtriser le feu » ci-dessous pour lire sa leçon, puis passe le quiz : c'est lui qui pose le campement.") : __("L'île est vierge. Touche Jouer : Alyca te donne un premier savoir à apprendre, et sa réussite pose la première installation.")) : __("L'île est vierge. Réussis l'épreuve de ta case sur le parcours : elle y posera la première installation et fondera ton premier quartier.")) :
       (M.modeIle(P) && I.ages && I.ages.age.epreuve && I.ages.age.epreuve !== "feu" ? __("Les bandes de l'île se racontent la même histoire et veulent un lieu pour elle. Dresse le sanctuaire : il rassemblera tout le monde, et il faudra bien nourrir cette foule.") : M.modeIle(P) && I.ages && I.ages.age.epreuve ? (queteActive() ? __("Tu sais comment naît le feu. Trouve sur la carte de quoi le faire : un silex, de la pyrite, de l'amadou et des branchages.") : __("Tu sais comment naît le feu. Il reste à l'allumer : l'épreuve t'attend plus bas.")) : M.modeIle(P) && I.ages && I.ages.courant < 2 ? __("Le campement a des besoins. Touche un savoir pour lire sa leçon et passer son quiz : tous les besoins couverts, le campement deviendra un village.") : M.modeIle(P) ? __("Touche un quartier, puis un terrain « ? » : réussis son quiz et l'installation se bâtit. Un rappel en retard la met en panne. Le bouton Jouer laisse Alyca choisir pour toi.") : __("Chaque épreuve réussie sur le parcours construit quelque chose ici, et des habitants s'installent. Un rappel en retard met l'installation en panne. Touche un quartier pour le visiter."))) + "</p>"));
     // Victor (2026-11-13) : plus de présentation de l'île par l'IA pour l'instant ; l'île s'ouvre directement.
     if (!P.ileIntro) { P.ileIntro = maintenant(); sauver(); }
     // Victor (2026-11-12) : dans l'onglet, l'île d'abord ; l'âge, l'objectif et les alertes viennent dessous.
     var ancreCarte = v.lastChild;
-    (I.troubles || []).forEach(function (f) {
+    if (dans("carte")) (I.troubles || []).forEach(function (f) {
       var bt = el('<div class="carte ile-trouble">' + (f.type === "oubli" ?
         "<p><b>📜 " + __("Un savoir s'efface") + "</b></p><p>" + __("Personne n'a transmis « ") + esc(tx((C.parId[f.comp] || { nom: { fr: f.comp } }).nom)) + __(" » à la nouvelle génération : son rappel est dû dès maintenant. Tant que personne n'apprend à transmettre, cela recommencera.") + '</p><button type="button" class="btn sec">' + __("Faire le rappel") + "</button>" :
         "<p><b>🔥 " + (f.type === "putsch" ? __("Coup de force au village") : __("Émeute au village")) + "</b></p><p>" + (f.type === "putsch" ? __("Un groupe a pris le pouvoir par la force : ") : __("Une querelle a tourné à l'émeute : ")) + "<b>" + nb(f.morts) + (f.morts > 1 ? __(" morts") : __(" mort")) + "</b>. " + __("Tant que personne n'apprend à décider ensemble, cela recommencera.") + "</p>") + "</div>");
       var br = bt.querySelector("button"); if (br) br.onclick = function () { ouvrirFeuille(f.comp); };
       v.appendChild(bt); });
-    var bal = blocAleaIle(I), nouveau = false;
+    var bal = dans("carte") ? blocAleaIle(I) : null, nouveau = false;
     if (bal) { P.ileVus = P.ileVus || {};
       if (!P.ileVus.aleas) { var pa = el('<div class="ile-nouveau"><div class="eyebrow">' + __("Nouveau sur l'île") + '</div><div class="ile-nouveau-b"></div><button type="button" class="btn sec">' + __("Compris") + "</button></div>");
         var ba = comite({ id: "ile_menu_aleas", texte: __("Le ciel se mêle de tes affaires. Tempêtes et sécheresses emportent des aménagements. Si tu sais lire le ciel, je te préviens la veille, et une bonne réponse met l'île à l'abri. Sinon, tu compteras les dégâts."), contexte: "accueil", aparte: false }); if (ba) pa.querySelector(".ile-nouveau-b").appendChild(ba);
         pa.querySelector("button").onclick = function () { P.ileVus.aleas = maintenant(); sauver(); rendre(); }; v.appendChild(pa); nouveau = true; }
       v.appendChild(bal); }
-    var bcs = P.ileIntro ? blocConseilsIle(I) : null; if (bcs) v.appendChild(bcs);
-    var bag = blocAgeIle(I); if (bag) v.appendChild(bag);
-    var boi = P.ileIntro ? blocObjectifIle() : null; if (boi) { v.appendChild(boi); I = campIle(M.ile(C, P, maintenant())); }
+    if (dans("objectifs")) {
+      var boi = P.ileIntro ? blocObjectifIle() : null; if (boi) { v.appendChild(boi); I = campIle(M.ile(C, P, maintenant())); }
+      var bag = blocAgeIle(I); if (bag) v.appendChild(bag);
+      var bcs = P.ileIntro ? blocConseilsIle(I) : null; if (bcs) v.appendChild(bcs);
+    }
     var carte = el('<div class="ile-cadre">' + svgCarteIle(I) + "</div>");
     carte.onclick = function (ev) { var gv = ev.target.closest && ev.target.closest("[data-savant]"); if (gv) { ouvrirVisiteur(gv.getAttribute("data-savant")); return; }
       var g = ev.target.closest && ev.target.closest("[data-q]"); if (!g) return;
       var idq = g.getAttribute("data-q"); if (I.quartiers.some(function (x) { return x.id === idq && x.aOuvrir; })) { ouvrirVerrouQuartier(idq); return; }
       quartierVu = idq; rendre(); window.scrollTo(0, 0); };
-    ancreCarte.after(carte);
+    if (dans("carte")) ancreCarte.after(carte);
     // Victor (2026-11-13) : la carte s'explore en plein écran ; de près, on y trouve ce que la vue d'ensemble ne montre pas.
     // Victor (2026-11-14) : au tout début, pas de campement d'où envoyer un explorateur, et la carte n'est que brouillard : pas de bouton.
-    if (M.modeIle(P) && I.quartiers.some(function (q) { return (q.fonde || q.camp) && q.position; })) { var bex = el('<button type="button" class="btn sec large ile-explorer">🔍 ' + (queteActive() ? __("Quête « {q} » : {n} à trouver sur l'île", { q: tx(queteActive().nom), n: queteActive().reste }) : __("Explorer l'île de près")) + "</button>"); bex.onclick = ouvrirExplorer; carte.after(bex);
+    if (dans("carte") && M.modeIle(P) && I.quartiers.some(function (q) { return (q.fonde || q.camp) && q.position; })) { var bex = el('<button type="button" class="btn sec large ile-explorer">🔍 ' + (queteActive() ? __("Quête « {q} » : {n} à trouver sur l'île", { q: tx(queteActive().nom), n: queteActive().reste }) : __("Explorer l'île de près")) + "</button>"); bex.onclick = ouvrirExplorer; carte.after(bex);
       // Victor (2026-11-15) : la grotte demande une torche, donc un explorateur : plus de raccourci sous la carte.
       var Sam = C.ile.arbre_mythes ? M.arbreMythes(C, P) : null;
       if (Sam && (Sam.entendus || M.grottesIle(C, P).some(function (g) { return g.trouvee; }))) { var bam = el('<button type="button" class="btn sec large ile-arbre-mythes">🌳 ' + esc(tx(C.ile.arbre_mythes.nom)) + " (" + Sam.entendus + " / " + Sam.total + ")</button>"); bam.onclick = ouvrirArbreMythes; bex.after(bam); }
       M.grottesIle(C, P).slice().reverse().forEach(function (Gb) { if (Gb.ouverte && Gb.trouvee) bex.after(el('<p class="note" style="font-size:17px;margin:4px 0">🔦 ' + esc(tx(Gb.nom)) + (Gb.zones.some(function (x) { return !x.vue; }) ? " : " + __("envoie un explorateur avec une torche.") : " ✓") + "</p>")); }); }
     // Victor (2026-11-12) : un nouveau quartier se mérite. Tant qu'il n'est pas ouvert, sa carte attend sous l'île.
-    var ancreV = carte;
-    I.quartiers.filter(function (x) { return x.aOuvrir; }).forEach(function (x) {
+    var ancreV = ong ? null : carte, verrous = [];
+    if (dans("batir")) I.quartiers.filter(function (x) { return x.aOuvrir; }).forEach(function (x) {
       var bv = el('<div class="carte ile-verrou" style="--c:' + x.couleur + '"><div><div class="eyebrow" style="color:' + x.couleur + '">' + __("Nouveau quartier à ouvrir") + "</div><b>🔒 " + esc(tx(x.nomFinal)) + "</b><p>" + __("Un savoir s'y est posé, mais personne n'y vit encore. L'ouvrir coûte des crédits ; une bonne réponse divise le prix par deux.") + '</p></div><button type="button" class="btn">' + __("Ouvrir") + "</button></div>");
       bv.querySelector("button").onclick = function () { ouvrirVerrouQuartier(x.id); };
-      ancreV.after(bv); ancreV = bv; });
+      if (ancreV) { ancreV.after(bv); ancreV = bv; } else verrous.push(bv); });
     // Victor (2026-11-12) : « comment acheter des aménagements ? » Le chantier s'ouvre dès la carte, avec les stocks.
     // Victor (2026-11-12) : l'île n'affiche un bloc que lorsqu'il sert, et l'IA le présente la première fois.
     var epure = !!I.ages, feu = !epure || I.ages.courant >= 1 || (M.estMaitrisee(P, "ile.feu") && I.ages.age.epreuve !== "feu");
@@ -6968,32 +7013,22 @@ function demarrerJeu() {
       }
       v.appendChild(bloc);
     }
-    if (I.ressources && feu) {
+    if (I.ressources && feu && dans("batir")) {
       var Rs = I.ressources, raccourci = el('<button type="button" class="ile-construire"><span>🏗️ <b>' + __("Construire") + "</b><small>" + (I.ages && I.ages.courant < 2 ? __("abri, hutte, veillée…") : __("ferme, mine, maisons…")) + "</small></span><span class=\"ile-construire-st\">" +
         (C.ile.ressources || []).map(function (r) { return r.icone + " " + nb(Rs.stocks[r.id] || 0); }).join(" · ") + " · " + P.credits.solde + __(" crédits") + "</span></button>");
       raccourci.onclick = ouvrirChantierIle;
       poser("construire", raccourci, __("Tu as du feu, donc des gens qui restent. Voici le chantier et les réserves. Un campement ne bâtit rien de durable : un abri de branches, une hutte, un poste de guet. Les fermes et les maisons attendront le village."));
     }
-    var carteV = blocVisiteursIle(VIS_ILE); if (carteV) v.appendChild(carteV);
-    // Victor (2026-11-12) : en mode Île, le détail des ressources est dans Statistiques › Ressources ; ici, un résumé.
-    var res = feu ? blocRessourcesIle(I) : null;
-    if (res && M.modeIle(P)) {
-      var Rr = I.ressources, netR = Rr.net;
-      res = el('<div><h2 class="ile-h2">' + __("Les ressources") + '</h2><div class="carte ile-vie"><p class="ile-vie-tete">' + (C.ile.ressources || []).map(function (r) { return r.icone + " <b>" + nb(Rr.stocks[r.id] || 0) + "</b>"; }).join(" · ") + '</p><p class="ile-vie-note' + (netR < -0.05 ? " alerte" : "") + '">' +
-        (netR < -0.05 ? "<b>" + __("L'île mange plus qu'elle ne produit.") + "</b>" + (Rr.jours != null ? " " + __("Réserves pour ") + Rr.jours + (Rr.jours > 1 ? __(" jours") : __(" jour")) + "." : "") : __("L'île mange à sa faim.")) + '</p><button type="button" class="btn sec ile-plus">' + __("Voir les ressources en détail") + "</button></div></div>");
-      res.querySelector("button").onclick = function () { vue = "succes"; ongletSucces = "ressources"; rendre(); window.scrollTo(0, 0); };
-    }
+    verrous.forEach(function (bv) { v.appendChild(bv); });
+    // Victor (2026-11-30) : les statistiques de l'île vivent dans ses onglets : aménagements sous Bâtir, habitants, ressources.
+    if (ong === "batir") { var bam = blocAmenagementsIle(I); if (bam) v.appendChild(bam); }
+    var carteV = dans("carte") ? blocVisiteursIle(VIS_ILE) : null; if (carteV) v.appendChild(carteV);
+    var res = feu && dans("ressources") ? blocRessourcesIle(I) : null;
     poser("nature2", res, epure && C.parId[SAVOIR_ILE] && M.estMaitrisee(P, SAVOIR_ILE) ? texteMenuNature() : null);
-    // Victor (2026-11-12) : les statistiques de l'île vivent dans l'onglet Statistiques ; ici, un résumé et le lien.
-    var vie = !epure || I.habitants > 0 ? blocVieIle(I) : null;
-    if (vie && M.modeIle(P)) {
-      vie = el('<div><h2 class="ile-h2">' + __("La population") + '</h2><div class="carte ile-vie"><p class="ile-vie-tete"><b>' + esc(texteHabitants(I.habitants)) + "</b> " + __("pour") + " " + nb(I.places) + (I.places > 1 ? __(" places") : __(" place")) + "</p>" + htmlLimitesIle(I) +
-        '<button type="button" class="btn sec ile-plus">' + __("Voir les statistiques de l'île") + "</button></div></div>");
-      vie.querySelector("button").onclick = function () { vue = "succes"; ongletSucces = "ile"; rendre(); window.scrollTo(0, 0); };
-    }
+    var vie = (!epure || I.habitants > 0) && dans("habitants") ? blocVieIle(I) : null;
     poser("population", vie, __("Des habitants. Ils naissent, vieillissent, mangent, et meurent de faim si tu les oublies. Voici leurs comptes, que je tiens mieux que toi."));
     if (!M.modeIle(P) && (!epure || poses > 0)) poser("amenagements", blocAmenagementsIle(I), __("Première installation debout. Ce tableau compte ce qui marche, ce qui tombe en panne et ce que tu laisses à l'abandon. Je le lis tous les jours. Toi aussi, idéalement."));
-    if (I.exil) v.appendChild(el('<p class="ile-exil">' + esc(texteHabitants(I.exil)) + (I.exil > 1 ? __(" ont fui l'île après un piège.") : __(" a fui l'île après un piège.")) + " " + __("Chaque épreuve réussie en fait revenir ") + ((C.ile.regles.piege || {}).retour || 8) + ".</p>"));
+    if (I.exil && dans("habitants")) v.appendChild(el('<p class="ile-exil">' + esc(texteHabitants(I.exil)) + (I.exil > 1 ? __(" ont fui l'île après un piège.") : __(" a fui l'île après un piège.")) + " " + __("Chaque épreuve réussie en fait revenir ") + ((C.ile.regles.piege || {}).retour || 8) + ".</p>"));
     return v;
   }
   // La vie de l'île (Victor, 2026-11-10 : « un côté fourmilière que l'on regarde vivre ») : la pyramide des âges, le journal
@@ -7155,17 +7190,19 @@ function demarrerJeu() {
   }
   // Victor (2026-11-12) : un aménagement acheté se voit bâtir. Les bâtisseurs tapent, le bâtiment sort de terre par
   // le bas derrière son échafaudage, puis la poussière retombe et on peut aller le voir dans son quartier.
-  function animerChantier(a, idq) {
+  // Victor (2026-11-30) : au bout d'un jeu (épreuve unique), on regarde le bâtiment se construire, puis retour à l'accueil.
+  function animerChantier(a, idq, apresJeu) {
     var I = M.ile(C, P, maintenant()), q = I.quartiers.filter(function (x) { return x.id === idq; })[0], camp = I.ages && I.ages.courant < 2;
     var ouv = [0, 1].map(function (i) { return '<g transform="translate(' + (i ? 142 : 20) + ',64)"><g class="ch-ouvrier" style="animation-delay:-' + (i * 0.17).toFixed(2) + 's">' + svgHabitant(0, 0, graine(a.id + "ouvrier" + i), 5) + "</g></g>"; }).join("");
     feuilleSimple('<div class="eyebrow">' + __("Chantier") + "</div><h2>" + esc(tx(a.nom)) + '</h2><svg class="ile-chantier-anim" viewBox="0 0 180 120" role="img" aria-label="' + esc(tx(a.nom)) + '"><rect width="180" height="120" rx="12" fill="#B9E29C"/><ellipse cx="90" cy="100" rx="62" ry="12" fill="#A5D488"/>' +
       '<g class="ch-bati"><svg x="42" y="6" width="96" height="96" viewBox="-14 -26 28 28">' + svgAmenagement(a, 0, 0, 24) + '</svg></g>' +
       '<g class="ch-echaf" stroke="#8A5A2B" stroke-width="3" stroke-linecap="round" fill="none"><path d="M48 100V30M132 100V30M48 78H132M48 54H132M48 100L132 78M132 54L48 78"/></g>' + ouv +
       '<g class="ch-poussiere" fill="#F3E7C4"><circle cx="58" cy="100" r="7"/><circle cx="90" cy="104" r="9"/><circle cx="122" cy="100" r="7"/></g></svg>' +
-      '<p class="ch-fait" style="font-size:17px"><b>' + __("C'est bâti !") + "</b> " + (q && !camp ? __("Dans : ") + esc(tx(q.nom)) + ". " : "") + __("Il travaille dès demain.") + '</p><button type="button" class="btn large" data-a="voir">' + (q && !camp ? __("Voir : ") + esc(tx(q.nom)) : __("Voir le campement")) + "</button>", tx(a.nom),
-      { voir: function () { fermerFeuille(); vue = "ile"; lieuVu = null; quartierVu = camp ? null : idq; rendre(); window.scrollTo(0, 0); } }, __("Construire autre chose"));
-    // « Construire autre chose » rouvre le chantier.
-    feuille.querySelector('[data-a="fermer"]').addEventListener("click", function () { setTimeout(ouvrirChantierIle, 0); });
+      '<p class="ch-fait" style="font-size:17px"><b>' + __("C'est bâti !") + "</b> " + (q && !camp ? __("Dans : ") + esc(tx(q.nom)) + ". " : "") + __("Il travaille dès demain.") + '</p>' + (apresJeu ? '<button type="button" class="btn large" data-a="accueil">' + __("Retour à l'accueil") + "</button>" : "") + '<button type="button" class="btn ' + (apresJeu ? "sec " : "") + 'large" data-a="voir">' + (q && !camp ? __("Voir : ") + esc(tx(q.nom)) : __("Voir le campement")) + "</button>", tx(a.nom),
+      { voir: function () { fermerFeuille(); vue = "ile"; ongletIle = "carte"; lieuVu = null; quartierVu = camp ? null : idq; rendre(); window.scrollTo(0, 0); },
+        accueil: function () { fermerFeuille(); vue = "aujourdhui"; quartierVu = lieuVu = null; rendre(); window.scrollTo(0, 0); } }, apresJeu ? null : __("Construire autre chose"));
+    // « Construire autre chose » rouvre le chantier ; après un jeu, la feuille fermée laisse l'accueil.
+    if (!apresJeu) feuille.querySelector('[data-a="fermer"]').addEventListener("click", function () { setTimeout(ouvrirChantierIle, 0); });
   }
   // La feuille d'un chantier exceptionnel : ce qu'il rapporte, ce qu'il laisse, et l'avis des deux IA avant de trancher.
   function ouvrirGrandChantier(id) {
@@ -11826,13 +11863,11 @@ function demarrerJeu() {
     var v = el('<div class="vue"></div>');
     var n = Object.keys(P.succes).length;
     // Victor (2026-11-12) : l'onglet devient « Statistiques » : celles de l'île d'abord, puis celles du jeu, puis les succès.
-    var Is = M.modeIle(P) && P.ileIntro ? campIle(M.ile(C, P, maintenant())) : null, rub = [["jeu", __("Le jeu")], ["succes", __("Succès")]];
-    if (Is && Is.ressources) rub.unshift(["ressources", __("Ressources")]);
-    if (Is) rub.unshift(["ile", __("L'île")]);
-    if (ongletSucces === "stats") ongletSucces = Is ? "ile" : "jeu";
-    if (ongletSucces === "ile" && !Is) ongletSucces = "jeu";
-    if (ongletSucces === "ressources" && !(Is && Is.ressources)) ongletSucces = Is ? "ile" : "jeu";
-    v.appendChild(el('<div class="entete"><div><div class="eyebrow">' + (ongletSucces === "succes" ? __("Citations et anecdotes") : ongletSucces === "ile" ? __("Ce que tu sais encore") : ongletSucces === "ressources" ? __("Ce que l'île produit et mange") : __("Tes épreuves")) + "</div><h1>" + __("Statistiques") + '</h1></div><div class="num" style="font-size:20px;font-weight:700">' + (ongletSucces === "succes" ? n + " / " + C.succes.length : "") + "</div></div>"));
+    // Victor (2026-11-30) : les statistiques de l'île passent dans l'onglet Île ; ici restent le jeu et les succès.
+    var rub = [["jeu", __("Le jeu")], ["succes", __("Succès")]];
+    if (ongletSucces === "ile" || ongletSucces === "ressources") { if (M.modeIle(P) && P.ileIntro) { vue = "ile"; ongletIle = ongletSucces === "ile" ? "habitants" : "ressources"; ongletSucces = "jeu"; quartierVu = lieuVu = null; return vueIle(); } ongletSucces = "jeu"; }
+    if (ongletSucces === "stats") ongletSucces = "jeu";
+    v.appendChild(el('<div class="entete"><div><div class="eyebrow">' + (ongletSucces === "succes" ? __("Citations et anecdotes") : __("Tes épreuves")) + "</div><h1>" + __("Statistiques") + '</h1></div><div class="num" style="font-size:20px;font-weight:700">' + (ongletSucces === "succes" ? n + " / " + C.succes.length : "") + "</div></div>"));
     var seg = el('<div class="segments" role="group" aria-label="' + esc(__("Rubrique des statistiques")) + '"></div>');
     rub.forEach(function (o) {
       var bt = el('<button type="button" aria-pressed="' + (ongletSucces === o[0]) + '">' + o[1] + "</button>");
@@ -11840,21 +11875,6 @@ function demarrerJeu() {
       seg.appendChild(bt);
     });
     v.appendChild(seg);
-    if (ongletSucces === "ile") {
-      var bv = Is.habitants > 0 ? blocVieIle(Is) : null; if (bv) v.appendChild(bv);
-      var ba = blocAmenagementsIle(Is); if (ba) v.appendChild(ba);
-      if (!bv && !ba) v.appendChild(el('<div class="bloc"><p class="vide">' + __("Rien à compter encore : l'île attend son premier feu.") + "</p></div>"));
-      return v;
-    }
-    if (ongletSucces === "ressources") {
-      P.ileVus = P.ileVus || {};
-      if (C.parId[SAVOIR_ILE] && M.estMaitrisee(P, SAVOIR_ILE) && !P.ileVus.nature2) {
-        var prn = el('<div class="ile-nouveau"><div class="eyebrow">' + __("Nouveau sur l'île") + '</div><div class="ile-nouveau-b"></div><button type="button" class="btn sec">' + __("Compris") + "</button></div>");
-        var bun = comite({ id: "ile_menu_nature2", texte: texteMenuNature(), contexte: "accueil", aparte: false }); if (bun) prn.querySelector(".ile-nouveau-b").appendChild(bun);
-        prn.querySelector("button").onclick = function () { P.ileVus.nature2 = maintenant(); sauver(); rendre(); };
-        v.appendChild(prn);
-      }
-      v.appendChild(blocRessourcesIle(Is)); return v; }
     if (ongletSucces === "jeu") { v.appendChild(blocCombats()); if (C.plateau && C.plateau.regles.chrono) v.appendChild(blocChronoStats()); v.appendChild(blocStats()); return v; }
     var obtenus = C.succes.filter(function (s) { return P.succes[s.id]; }).sort(function (a, b) { return P.succes[b.id] - P.succes[a.id]; });
     var autres = C.succes.filter(function (s) { return !P.succes[s.id]; });
@@ -11930,7 +11950,7 @@ function demarrerJeu() {
     if (obtenu) html += "<details><summary>" + (r.type === "citation" ? __("Lire la citation") : __("Lire l'anecdote")) + "</summary>" + citationSucces(r) + "</details>";
     var carteS = el(html + "</div>");
     if (rac) { var brac = el('<button type="button" class="btn" data-rac style="margin:10px 0 4px;font-size:17px;width:100%">📊 ' + __("Voir les ressources") + "</button>");
-      brac.onclick = function () { vue = "succes"; ongletSucces = "ressources"; rendre(); window.scrollTo(0, 0); };
+      brac.onclick = function () { vue = "ile"; ongletIle = "ressources"; quartierVu = lieuVu = null; rendre(); window.scrollTo(0, 0); };
       carteS.insertBefore(brac, carteS.querySelector("details")); }
     return carteS;
   }
