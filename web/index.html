@@ -5823,6 +5823,10 @@ function demarrerJeu() {
     var t = maintenant(), v = el('<div class="vue"></div>'), xp = M.xpParStat(C, P);
     var ouverts = C.stats.filter(function (s) { return M.arbreOuvert(C, P, s.id); });
     v.appendChild(el('<div class="entete"><div><div class="eyebrow">' + ouverts.length + (ouverts.length > 1 ? __(" branches") : __(" branche")) + (ouverts.length > 1 ? __(" ouvertes") : __(" ouverte")) + __(" sur ") + C.stats.length + __('</div><h1>Arbre</h1></div></div>')));
+    // Victor (2026-11-30) : « sur l'onglet de l'île je ne mettrais pas l'arbre des mythologies avec la carte ». C'est
+    // un arbre : il s'ouvre d'ici, dès qu'une grotte est trouvée ou qu'un récit a été entendu.
+    var Sam = C.ile && C.ile.arbre_mythes && M.ilePresente(C) ? M.arbreMythes(C, P) : null;
+    if (Sam && (Sam.entendus || M.grottesIle(C, P).some(function (g) { return g.trouvee; }))) { var bam = el('<button type="button" class="btn sec large ile-arbre-mythes" style="margin:0 0 14px">🌳 ' + esc(tx(C.ile.arbre_mythes.nom)) + " (" + Sam.entendus + " / " + Sam.total + ")</button>"); bam.onclick = ouvrirArbreMythes; v.appendChild(bam); }
     ouverts.forEach(function (s) {
       var comps = C.parStat[s.id], nv = M.niveau(C, xp[s.id]);
       var b = el('<section class="bloc branche" style="--c:' + couleur(s.id) + '"><div class="tete"><div><h2>' + esc(tx(s.nom)) + '</h2><div class="sous">' + esc(tx(s.branche)) + __('</div></div><span class="niveau num">niv. ') + nv.niveau + '</span></div><div class="diamant"></div></section>');
@@ -7072,8 +7076,7 @@ function demarrerJeu() {
     // Victor (2026-11-14) : au tout début, pas de campement d'où envoyer un explorateur, et la carte n'est que brouillard : pas de bouton.
     if (dans("carte") && M.modeIle(P) && I.quartiers.some(function (q) { return (q.fonde || q.camp) && q.position; })) { var bex = el('<button type="button" class="btn sec large ile-explorer">🔍 ' + (queteActive() ? __("Quête « {q} » : {n} à trouver sur l'île", { q: tx(queteActive().nom), n: queteActive().reste }) : __("Explorer l'île de près")) + "</button>"); bex.onclick = ouvrirExplorer; carte.after(bex);
       // Victor (2026-11-15) : la grotte demande une torche, donc un explorateur : plus de raccourci sous la carte.
-      var Sam = C.ile.arbre_mythes ? M.arbreMythes(C, P) : null;
-      if (Sam && (Sam.entendus || M.grottesIle(C, P).some(function (g) { return g.trouvee; }))) { var bam = el('<button type="button" class="btn sec large ile-arbre-mythes">🌳 ' + esc(tx(C.ile.arbre_mythes.nom)) + " (" + Sam.entendus + " / " + Sam.total + ")</button>"); bam.onclick = ouvrirArbreMythes; bex.after(bam); }
+      // Victor (2026-11-30) : l'arbre des mythologies ne se range plus avec la carte ; il est dans l'onglet Arbre.
       M.grottesIle(C, P).slice().reverse().forEach(function (Gb) { if (Gb.ouverte && Gb.trouvee) bex.after(el('<p class="note" style="font-size:17px;margin:4px 0">🔦 ' + esc(tx(Gb.nom)) + (Gb.zones.some(function (x) { return !x.vue; }) ? " : " + __("envoie un explorateur avec une torche.") : " ✓") + "</p>")); }); }
     // Victor (2026-11-12) : un nouveau quartier se mérite. Tant qu'il n'est pas ouvert, sa carte attend sous l'île.
     var ancreV = ong ? null : carte, verrous = [];
