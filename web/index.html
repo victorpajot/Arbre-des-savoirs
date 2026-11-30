@@ -4945,6 +4945,17 @@ function demarrerJeu() {
         pill: C.plateau && bonusJouerMax() ? texteBonusJouer() : "", action: ouvrirJouer });
       if (c.type !== "rappel" && dus.length) rappels(dus[0], false);
     }
+    // Victor (2026-11-30) : « quand on fait jouer il propose les aménagements mais pas les quartiers ». Chaque quartier
+    // qu'on peut ouvrir tout de suite a sa ligne (deux au plus), avant les aménagements (un quartier ouvert en débloque) ; si aucun
+    // n'est à portée, une seule ligne dit ce qui manque au premier.
+    var Iq = C.ile && M.modeIle(P) ? M.ile(C, P, t) : null, fermes = Iq ? Iq.quartiers.filter(function (x) { return x.aOuvrir; }).map(function (x) { return { q: x, e: M.questionQuartier(C, P, x.id, t) }; }).filter(function (x) { return x.e; }) : [];
+    var prets = fermes.filter(function (x) { return x.e.payable && !x.e.habitants.manque; });
+    (prets.length ? prets.slice(0, 2) : fermes.slice(0, 1)).forEach(function (x) {
+      var nomQ = esc(tx(x.q.nomFinal)), pret = x.e.payable && !x.e.habitants.manque;
+      var sous = pret ? (x.e.question ? __("{c} crédits, moitié prix après une bonne réponse.", { c: x.e.credits }) : __("{c} crédits.", { c: x.e.credits })) :
+        x.e.habitants.manque ? __("Il manque {n} habitants pour l'ouvrir.", { n: nb(x.e.habitants.manque) }) : __("Il manque {n} crédits pour l'ouvrir.", { n: x.e.credits - P.credits.solde });
+      out.push({ id: "quartier-" + x.q.id, ico: pret ? "🏘️" : "🔒", titre: __("Ouvrir : ") + nomQ, sous: sous, resume: __("Quartier à ouvrir : ") + nomQ + ".", action: function () { ouvrirVerrouQuartier(x.q.id); } });
+    });
     var nA = amenagementsABatir();
     if (nA) out.push({ id: "construire", ico: "🔨", titre: __("Construire"), sous: nA > 1 ? __("{n} aménagements peuvent se bâtir.", { n: nA }) : __("Un aménagement peut se bâtir."), pill: String(nA), action: ouvrirChantierIle });
     var gr = grotteAJouer();
