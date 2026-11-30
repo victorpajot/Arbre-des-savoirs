@@ -1405,13 +1405,13 @@ svg.grille .interro { transition: opacity .3s; }
 @media (prefers-reduced-motion: reduce) { .sursis.presse, .sursis-gain.on { animation: none; } .sursis-gain.on { opacity: 1; } }
 .ile-amen.vise { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 14px; }
 .ep-sources { font-size: 13px; line-height: 1.35; color: var(--muted); margin: 6px 0 8px; } .ile-passage .ep-sources { margin: 0 0 8px; }
-.ep-trace { touch-action: none; cursor: crosshair; } .ep-trace .ep-pt { fill: var(--surface); stroke: #8A9A3C; stroke-width: 2; } .ep-trace .ep-pt.fait { fill: #8A9A3C; } .ep-trace .ep-pt.ici { stroke: #E0A800; stroke-width: 3; animation: ep-noeud .8s ease-in-out infinite; } .ep-trace text { font: 800 11px var(--f-body); fill: var(--text); pointer-events: none; } .ep-trace .ep-pt.fait + text { fill: #fff; } @keyframes ep-tend { 50% { transform: translate(-2px, 3px); } }
+.ep-trace { touch-action: none; cursor: crosshair; } .ep-trace .ep-pt { fill: #F4ECD6; stroke: #8A9A3C; stroke-width: 2.5; } .ep-trace .ep-pt.fait { fill: #6E7A2E; } .ep-trace .ep-pt.ici { fill: #FFE7A0; stroke: #E0A800; stroke-width: 3.5; animation: ep-ici .8s ease-in-out infinite; } @keyframes ep-ici { 50% { stroke-width: 7; } } .ep-trace text { font: 800 13px var(--f-body); fill: #241E10; pointer-events: none; } .ep-trace .ep-pt.fait + text { fill: #fff; } @keyframes ep-tend { 50% { transform: translate(-2px, 3px); } }
 .ep-roue { transform-box: fill-box; transform-origin: center; } .ep-moulin.pris .ep-roue { animation: ep-roue 3s linear infinite; } @keyframes ep-roue { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .ep-moulin.pris .ep-roue { animation: none; } }
 .ep-bloc .ep-traine { transform: translateX(-40px); transition: transform 1.4s ease-out; } .ep-bloc.pris .ep-traine { transform: translateX(20px); }
 .ep-champ .ep-pousse { opacity: 0; transition: opacity 1.2s; } .ep-champ.pris .ep-pousse { opacity: 1; }
 .ep-peche .ep-poisson { opacity: 0; } .ep-peche .ep-nappe { transform: translateY(46px); transition: transform 1s ease-out; } .ep-peche.pris .ep-nappe { transform: none; } .ep-peche.pris .ep-poisson { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .ep-noeud, .ep-ferrer.mord .ep-fil-peche { animation: none; } }
-.ep-frotte { touch-action: none; cursor: grab; } .ep-lame { transition: transform .08s linear; } .ep-poli { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .ep-noeud, .ep-trace .ep-pt.ici, .ep-ferrer.mord .ep-fil-peche { animation: none; } }
+.ep-frotte { touch-action: none; cursor: grab; } .ep-abaisse { cursor: ns-resize; } .ep-appui { animation: ep-appui 1s ease-in-out infinite; } @keyframes ep-appui { 50% { opacity: .45; } } .ep-lame { transition: transform .08s linear; } .ep-poli { opacity: 0; }
 .ep-barre { flex: 1; height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; } .ep-barre i { display: block; height: 100%; width: 0; background: #E3B92E; border-radius: 7px; } .ep-compte b { white-space: nowrap; }
 .ep-question { font-size: 18px; line-height: 1.35; margin: 10px 0 8px; } .ep-decisions { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 8px; } .ep-decisions .btn { font-size: 17px; width: 100%; }
 .ep-decisions .btn.juste { border-color: var(--good); background: color-mix(in srgb, var(--good) 18%, var(--surface)); opacity: 1; } .ep-decisions .btn.faux { border-color: var(--bad, #C0392B); background: color-mix(in srgb, var(--bad, #C0392B) 14%, var(--surface)); opacity: 1; }
@@ -3429,7 +3429,8 @@ function demarrerJeu() {
   // Les nœuds qu'on dessine : le brin fixe (une boucle venue de la gauche) et les points par où passe l'autre brin.
   var NOEUDS = {
     ecoute: { fixe: "M14 60 H120 C150 60 150 112 120 112 H14", points: [[224, 86], [160, 86], [108, 86], [84, 40], [48, 86], [84, 134], [128, 104], [176, 52]] },
-    renard: { fixe: "M70 14 H170 V40 H146 V160 H94 V40 H70 Z", points: [[104, 60], [124, 50], [138, 66], [126, 84], [136, 104], [116, 120], [132, 140], [106, 150]] },
+    // Le renard (Victor, 2026-11-30) : sur la face du pilier encore couché (il sera dressé à l'étape suivante), de profil.
+    renard: { fixe: "M16 70 H184 V52 H222 V136 H184 V118 H16 Z", points: [[34, 98], [54, 78], [82, 90], [112, 80], [144, 88], [172, 104]] },
     coin: { fixe: "M60 30 H180 L196 140 H44 Z", points: [[84, 46], [156, 46], [150, 80], [124, 130], [116, 130], [90, 80], [100, 62]] },
     coin2: { fixe: "M60 30 H180 L196 140 H44 Z", points: [[92, 44], [150, 44], [142, 84], [122, 132], [112, 132], [98, 84], [106, 60]] },
     muret: { fixe: "M104 96 a16 10 0 1 0 32 0 a16 10 0 1 0 -32 0 M112 96 L120 80 L128 96", points: [[52, 120], [44, 88], [58, 58], [88, 40], [124, 36], [158, 44]] },
@@ -3451,13 +3452,46 @@ function demarrerJeu() {
       '<g transform="translate(' + e.toFixed(1) + ',0) rotate(' + (p >= 1 ? 4 : p * 1.5).toFixed(1) + ' 170 156)"><path d="M118 156 L118 14 L176 18 L186 156 Z" fill="#9A9085"/><path d="M118 14 L176 18 L174 32 L118 30 Z" fill="#B9B0A3"/><path d="M134 60 L166 64 M130 104 L170 108" stroke="#7D7468" stroke-width="2" stroke-linecap="round"/></g>' +
       '<path d="M118 14 V156" stroke="#2E2A25" stroke-width="' + (1.5 + p * 2).toFixed(1) + '"/>' + coin(bas) + coin(bas + 54) + "</svg>";
   }
-  // Le pilier qu'on couche : la perche (.ep-lame) va et vient, le pilier debout (.ep-ble) laisse place au pilier couché (.ep-poli).
-  // Dresser un pilier (Victor, 2026-11-17, le sanctuaire) : couché (.ep-ble) il s'efface, debout (.ep-poli) il apparaît.
-  function svgDresser() {
-    return '<svg class="ep-pierres" viewBox="0 0 240 170" aria-hidden="true"><ellipse cx="120" cy="156" rx="104" ry="8" fill="rgba(0,0,0,.14)"/><path d="M8 156 H232 L226 164 H14 Z" fill="#B7A98C"/>' +
-      '<g class="ep-ble"><path d="M40 150 V132 H52 V138 H190 V150 Z" fill="#CFC4AC"/><path d="M40 132 H52 V138 H190 V142 H40 Z" fill="#E4DCC8"/></g>' +
-      '<g class="ep-poli"><path d="M98 34 H150 V52 H134 V154 H114 V52 H98 Z" fill="#CFC4AC"/><path d="M98 34 H150 V40 H98 Z M114 52 H120 V154 H114 Z" fill="#E4DCC8"/><path d="M121 96 l5 -6 l5 3 l6 -1 l-2 5 l-7 2 l-3 6 Z" fill="#A8997C"/></g>' +
-      '<g class="ep-lame"><path d="M60 154 L176 92" stroke="#7A5230" stroke-width="6" stroke-linecap="round"/><path d="M60 154 L176 92" stroke="#A37446" stroke-width="2" stroke-linecap="round"/><ellipse cx="92" cy="150" rx="9" ry="6" fill="#6E7780"/></g></svg>';
+  // La saignée (Victor, 2026-11-30 : « le pilier n'a pas été extrait à coups de petit silex ») : vue de dessus du banc de
+  // calcaire, le pilier en T (environ 5,5 m) et les tailleurs à l'échelle ; chaque coup creuse un tronçon de la saignée
+  // qui fait le tour du bloc. Fini : coins et poutres de bois le soulèvent à la faille du banc (DAI, The Tepe Telegrams).
+  function svgSaignee(n, total) {
+    var p = Math.min(1, n / (total || 1)), L = 508, fini = p >= 1;
+    var tour = "M34 66 H170 V50 H212 V126 H170 V110 H34 Z", bloc = "M40 72 H176 V56 H206 V120 H176 V104 H40 Z";
+    // Où en est la saignée : le tailleur qui creuse se tient au bout du tronçon.
+    var seg = [[34, 66, 136, 0], [170, 66, 16, -90], [170, 50, 42, 0], [212, 50, 76, 90], [212, 126, 42, 180], [170, 126, 16, 90], [170, 110, 136, 180], [34, 110, 44, -90]];
+    function point(d) { for (var k = 0; k < seg.length; k++) { var g = seg[k]; if (d <= g[2] || k === seg.length - 1) { var a = g[3] * Math.PI / 180; d = Math.min(d, g[2]); return [g[0] + Math.cos(a) * d + Math.sin(a) * 11, g[1] + Math.sin(a) * d - Math.cos(a) * 11, g[3]]; } d -= g[2]; } }
+    function tailleur(x, y, ang) { return '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") rotate(" + ang + ')"><ellipse rx="8" ry="4.2" fill="#7A5A3C"/><circle r="3.4" fill="#3A2A1E"/><path d="M3 2 L11 9" stroke="#6E7780" stroke-width="2.2" stroke-linecap="round"/></g>'; }
+    var h = '<svg class="ep-pierres" viewBox="0 0 240 170" aria-hidden="true"><rect x="4" y="18" width="232" height="132" rx="8" fill="#CDBE9E"/>' +
+      '<path d="M4 36 C60 31 112 41 162 35 S218 39 236 36 M4 140 C70 135 142 145 236 138" stroke="#B3A381" stroke-width="1.6" fill="none"/>' +
+      '<path d="' + tour + '" fill="none" stroke="#8C7A5C" stroke-width="1.6" stroke-dasharray="4 4"/>' +
+      '<path d="' + tour + '" fill="none" stroke="#3E3528" stroke-width="8" stroke-linejoin="round" stroke-dasharray="' + (p * L).toFixed(0) + " " + L + '"/>';
+    if (fini) h += '<path d="' + bloc + '" fill="rgba(0,0,0,.25)" transform="translate(3 3)"/>';
+    h += '<path d="' + bloc + '" fill="' + (fini ? "#E6DECB" : "#D9CCB0") + '" stroke="#A8987A" stroke-width="1.2"' + (fini ? ' transform="translate(-2 -3)"' : "") + "/>";
+    if (fini) [[70, 66], [130, 66], [70, 110], [130, 110], [212, 74], [212, 102]].forEach(function (c) { h += '<rect x="' + (c[0] - 4) + '" y="' + (c[1] - 4) + '" width="8" height="8" fill="#8A5A32" stroke="#5E3C20" stroke-width="1"/>'; });
+    else { var q = point(p * L); h += tailleur(q[0], q[1], q[2]); }
+    // Les autres tailleurs, autour du banc : un homme fait à peine le tiers de la largeur de la tête du pilier.
+    h += tailleur(60, 54, 0) + tailleur(118, 124, 180) + tailleur(224, 88, 90) + tailleur(20, 90, -90);
+    return h + "</svg>";
+  }
+  // Dresser au levier (Victor, 2026-11-30 : « si on le soulève il devrait faire une rotation et nous on devrait appuyer vers
+  // le bas ») : le pilier pivote autour de son pied, posé au bord du socle ; la perche glisse sous lui à `D` du pied et
+  // bascule sur une pierre posée sur une pile de rondins. th : angle du pilier (0 couché, 90 debout), th0 : angle au début
+  // de l'appui (la pierre ne bouge pas pendant l'appui), fini : le pied glisse dans le socle.
+  function svgLevage(th, th0, fini) {
+    var O = [64, 148], D = 46, r = Math.PI / 180;
+    function contact(t) { return [O[0] + D * Math.cos(t * r), O[1] - D * Math.sin(t * r)]; }
+    var h = '<svg class="ep-pierres" viewBox="0 0 240 170" aria-hidden="true"><ellipse cx="120" cy="158" rx="106" ry="7" fill="rgba(0,0,0,.14)"/>' +
+      '<path d="M6 148 H234 L228 162 H12 Z" fill="#B7A98C"/><path d="M50 148 H66 V160 H50 Z" fill="#6B5F4A"/>';
+    var g = '<g transform="' + (fini ? "translate(-6 10) " : "") + "rotate(" + (-th).toFixed(1) + " " + O[0] + " " + O[1] + ')"><path d="M64 132 H178 V120 H200 V148 H64 Z" fill="#DDD3BC" stroke="#8C7F66" stroke-width="1.5"/><path d="M64 132 H178 V136 H64 Z M178 120 H200 V124 H178 Z" fill="#F0EADB"/>' +
+      '<path d="M96 140 l8 -4 l10 2 l8 -3 l6 3 l-6 3 l-10 0 l-8 3 Z" fill="#A8997C"/></g>';
+    if (fini) return h + g + "</svg>";
+    var C0 = contact(th0), F = [C0[0] + 16, C0[1] - 8.5], C = contact(th), dx = F[0] - C[0], dy = F[1] - C[1], l = Math.hypot(dx, dy) || 1, H = [F[0] + dx / l * 88, F[1] + dy / l * 88];
+    var pile = "";
+    for (var y = 144; y > F[1] + 4; y -= 7) pile += '<circle cx="' + F[0].toFixed(1) + '" cy="' + y + '" r="4" fill="#8A5A32" stroke="#5E3C20" stroke-width="1"/><circle cx="' + (F[0] + 8).toFixed(1) + '" cy="' + y + '" r="4" fill="#8A5A32" stroke="#5E3C20" stroke-width="1"/>';
+    return h + pile + g + '<ellipse cx="' + (F[0] + 4).toFixed(1) + '" cy="' + (F[1] + 3).toFixed(1) + '" rx="8" ry="5" fill="#6E7780"/>' +
+      '<path d="M' + C[0].toFixed(1) + " " + C[1].toFixed(1) + " L" + H[0].toFixed(1) + " " + H[1].toFixed(1) + '" stroke="#7A5230" stroke-width="6" stroke-linecap="round"/><path d="M' + C[0].toFixed(1) + " " + C[1].toFixed(1) + " L" + H[0].toFixed(1) + " " + H[1].toFixed(1) + '" stroke="#A37446" stroke-width="2" stroke-linecap="round"/>' +
+      '<g class="ep-appui" transform="translate(' + H[0].toFixed(1) + " " + H[1].toFixed(1) + ')"><circle r="10" fill="none" stroke="#E0A800" stroke-width="3"/><path d="M0 -26 V-14 M-5 -19 L0 -13 L5 -19" stroke="#E0A800" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
   }
   function svgLevier() {
     return '<svg class="ep-pierres" viewBox="0 0 240 170" aria-hidden="true"><ellipse cx="120" cy="156" rx="104" ry="8" fill="rgba(0,0,0,.14)"/><path d="M10 156 L16 30 L70 26 L74 156 Z" fill="#8D8377"/><path d="M74 150 H232 L226 160 H74 Z" fill="#A79D90"/>' +
@@ -3541,7 +3575,7 @@ function demarrerJeu() {
       // 1. Frapper vite : un coup ne compte que s'il suit le précédent d'assez près.
       frappes: function (e, i) {
         var n = 0, dernier = 0, fini = false, total = e.coups || 6, delai = e.delai || 900;
-        var filet = { filet: svgFilet, colombin: svgPot, fendre: svgFendre, forger: svgForger }[e.dessin];
+        var filet = { filet: svgFilet, colombin: svgPot, fendre: svgFendre, forger: svgForger, saignee: svgSaignee }[e.dessin];
         var zone = plus('<button type="button" class="ep-zone">' + (filet ? '<span class="ep-dessin">' + filet(0, total) + "</span>" : svgPierres(e.dessin || E.dessin)) + '<span class="ep-appel">' + (e.appel ? esc(tx(e.appel)) : __("Touche ici pour frapper")) + "</span></button>");
         var jauge = plus('<div class="ep-compte"><span class="ep-pips">' + new Array(total + 1).join("<i></i>") + "</span><b></b></div>"); plus('<p class="ep-msg" aria-live="polite"></p>');
         var pips = corps.querySelectorAll(".ep-pips i"), lib = corps.querySelector(".ep-compte b"), msg = corps.querySelector(".ep-msg"), ecl = zone.querySelector(".ep-eclats");
@@ -3564,7 +3598,7 @@ function demarrerJeu() {
       // Frotter : glisser d'avant en arrière ; c'est la distance parcourue qui polit (un toucher compte un peu aussi).
       frotter: function (e, i) {
         var total = e.course || 4000, fait = 0, fini = false, bas = false, px = 0, py = 0;
-        var zone = plus('<div class="ep-zone ep-frotte">' + (e.dessin === "archet" ? svgArchet() : e.dessin === "broyer" ? svgBroyer() : e.dessin === "moisson" ? svgMoisson() : e.dessin === "levier" ? svgLevier() : e.dessin === "dresser" ? svgDresser() : e.dessin === "peaux" ? svgPeaux() : e.dessin === "moudre" ? svgBroyer().replace(/#F1E3CF/g, "#E3B92E").replace(/#C9B08E/g, "#B8962E").replace(/#D9C7A8/g, "#E8DCC0") : e.dessin === "ecorce" ? svgBroyer().replace(/#F1E3CF/g, "#9A8F7A").replace(/#C9B08E/g, "#6E6553").replace(/#F6EEDF/g, "#B7C08A").replace(/#D9C7A8/g, "#8E9A5E") : svgPolissage()) + '<span class="ep-appel">' + (e.appel ? esc(tx(e.appel)) : __("Glisse le doigt d'avant en arrière sur la pierre")) + "</span></div>");
+        var zone = plus('<div class="ep-zone ep-frotte">' + (e.dessin === "archet" ? svgArchet() : e.dessin === "broyer" ? svgBroyer() : e.dessin === "moisson" ? svgMoisson() : e.dessin === "levier" ? svgLevier() : e.dessin === "peaux" ? svgPeaux() : e.dessin === "moudre" ? svgBroyer().replace(/#F1E3CF/g, "#E3B92E").replace(/#C9B08E/g, "#B8962E").replace(/#D9C7A8/g, "#E8DCC0") : e.dessin === "ecorce" ? svgBroyer().replace(/#F1E3CF/g, "#9A8F7A").replace(/#C9B08E/g, "#6E6553").replace(/#F6EEDF/g, "#B7C08A").replace(/#D9C7A8/g, "#8E9A5E") : svgPolissage()) + '<span class="ep-appel">' + (e.appel ? esc(tx(e.appel)) : __("Glisse le doigt d'avant en arrière sur la pierre")) + "</span></div>");
         var barre = plus('<div class="ep-compte"><span class="ep-barre"><i></i></span><b></b></div>'); plus('<p class="ep-msg" aria-live="polite"></p>');
         var rempl = barre.querySelector("i"), lib = barre.querySelector("b"), lame = zone.querySelector(".ep-lame"), poli = zone.querySelector(".ep-poli");
         function peindre() { var p = Math.min(1, fait / total); rempl.style.width = (p * 100).toFixed(0) + "%"; lib.textContent = e.compte ? tx(e.compte).replace("{n}", Math.round(p * 100)) : __("Poli : {n} %", { n: Math.round(p * 100) }); poli.style.opacity = p.toFixed(2); var ble = zone.querySelector(".ep-ble"); if (ble) ble.style.opacity = (1 - p).toFixed(2); }
@@ -3578,6 +3612,28 @@ function demarrerJeu() {
         zone.addEventListener("pointerdown", function (ev) { ev.preventDefault(); bas = true; px = ev.clientX; py = ev.clientY; try { zone.setPointerCapture(ev.pointerId); } catch (x) {} user(total / 30, ev); });
         zone.addEventListener("pointermove", function (ev) { if (!bas) return; var d = Math.abs(ev.clientX - px) + Math.abs(ev.clientY - py); px = ev.clientX; py = ev.clientY; if (d) user(Math.min(d, 160), ev); });
         ["pointerup", "pointercancel"].forEach(function (n) { zone.addEventListener(n, function () { bas = false; }); });
+      },
+      // Abaisser (Victor, 2026-11-30) : on appuie sur le bout de la perche et on tire vers le bas ; le pilier pivote d'un
+      // cran autour de son pied. On relâche, on recale la pierre, et on recommence.
+      abaisser: function (e, i) {
+        var total = e.coups || 8, n = 0, f = 0, bas = false, pris = false, y0 = 0, fini = false, pas = 90 / total;
+        var zone = plus('<div class="ep-zone ep-frotte ep-abaisse"><span class="ep-dessin"></span><span class="ep-appel">' + esc(tx(e.appel || { fr: "" })) + "</span></div>");
+        var barre = plus('<div class="ep-compte"><span class="ep-barre"><i></i></span><b></b></div>'), msg = plus('<p class="ep-msg" aria-live="polite"></p>');
+        var des = zone.querySelector(".ep-dessin"), rempl = barre.querySelector("i"), lib = barre.querySelector("b");
+        function peindre() {
+          var th = Math.min(90, (n + f) * pas), pc = Math.round(th / 90 * 100);
+          des.innerHTML = svgLevage(th, n * pas, fini); rempl.style.width = pc + "%";
+          lib.textContent = e.compte ? tx(e.compte).replace("{n}", pc) : pc + " %";
+        }
+        peindre();
+        zone.addEventListener("pointerdown", function (ev) { ev.preventDefault(); if (fini) return; bas = true; pris = false; y0 = ev.clientY; msg.textContent = ""; try { zone.setPointerCapture(ev.pointerId); } catch (x) {} });
+        zone.addEventListener("pointermove", function (ev) {
+          if (!bas || pris || fini) return;
+          var r = zone.getBoundingClientRect(); f = Math.max(0, Math.min(1, (ev.clientY - y0) / Math.max(60, r.height * 0.3)));
+          if (f >= 1) { f = 0; n++; pris = true; if (n >= total) { fini = true; zone.classList.add("gagne"); zone.querySelector(".ep-appel").textContent = tx(e.gagne || { fr: "" }); setTimeout(function () { savoir(e, i); }, 900); } }
+          peindre();
+        });
+        ["pointerup", "pointercancel"].forEach(function (k) { zone.addEventListener(k, function () { if (!bas) return; bas = false; if (!pris && f > 0.05 && !fini) msg.textContent = tx(e.rate || { fr: "" }); f = 0; if (!fini) peindre(); }); });
       },
       // Choisir (Victor, 2026-11-15 : « c'est interactif mais je n'apprends rien ») : une décision de construction à la
       // fois. Un mauvais choix dit ce qui ne tient pas ; le bon fait avancer le dessin, puis on continue.
@@ -3634,7 +3690,7 @@ function demarrerJeu() {
           des.innerHTML = '<svg class="ep-pierres" viewBox="0 0 240 170" aria-hidden="true"><path d="' + chemin(N.points) + '" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="5 6" stroke-linejoin="round"/>' +
             '<path d="' + N.fixe + '" fill="none" stroke="#6E7A2E" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>' +
             (fait.length > 1 ? '<path d="' + chemin(fait) + '" fill="none" stroke="#B8A04A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>' : "") +
-            N.points.map(function (q, n) { return '<circle class="ep-pt' + (n < jj ? " fait" : n === jj ? " ici" : "") + '" cx="' + q[0] + '" cy="' + q[1] + '" r="9"/><text x="' + q[0] + '" y="' + (q[1] + 4) + '" text-anchor="middle">' + (n + 1) + "</text>"; }).join("") + "</svg>";
+            N.points.map(function (q, n) { return '<circle class="ep-pt' + (n < jj ? " fait" : n === jj ? " ici" : "") + '" cx="' + q[0] + '" cy="' + q[1] + '" r="11"/><text x="' + q[0] + '" y="' + (q[1] + 4.5) + '" text-anchor="middle">' + (n + 1) + "</text>"; }).join("") + "</svg>";
           if (!tout) appel.textContent = tx(L[k].nom) + " · " + (e.appel ? tx(e.appel) : "");
         }
         function viser(ev) {
@@ -3773,7 +3829,7 @@ function demarrerJeu() {
     }
     // L'entrée : les deux pierres, et Alyca qui annonce le programme.
     marquer(-1);
-    plus('<div class="ep-zone fixe">' + (E.dessin === "peche" ? svgLigne(0) : E.dessin === "poterie" ? svgPot(7, 7) : E.dessin === "carriere" ? svgFendre(0, 8) : E.dessin === "moulin" ? svgBroyer().replace(/#F1E3CF/g, "#E3B92E").replace(/#C9B08E/g, "#B8962E").replace('class="ep-poli"', 'opacity="0"') : E.dessin === "forge" ? svgForger(0, 9) : E.dessin === "cadran" ? '<svg class="ep-pierres" viewBox="0 0 240 170" aria-hidden="true"><ellipse cx="120" cy="140" rx="96" ry="22" fill="#E3C594"/><path d="M120 140 L176 122" stroke="rgba(0,0,0,.35)" stroke-width="6" stroke-linecap="round"/><path d="M120 140 V40" stroke="#5E3F20" stroke-width="7" stroke-linecap="round"/><circle cx="196" cy="34" r="16" fill="#F2B632"/>' + [[60, 132], [84, 146], [120, 152], [156, 146], [180, 132]].map(function (q) { return '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="5" ry="3" fill="#F6F2EA"/>'; }).join("") + "</svg>" : E.dessin === "fonderie" ? '<svg class="ep-pierres" viewBox="-60 -42 120 84" aria-hidden="true"><g transform="scale(3.4)">' + DESSINS_QUETE.minerai + "</g></svg>" : E.dessin === "remede" ? '<svg class="ep-pierres" viewBox="-60 -42 120 84" aria-hidden="true"><g transform="translate(-24,0) scale(2.6)">' + DESSINS_QUETE.polypore + '</g><g transform="translate(28,4) scale(2.6)">' + DESSINS_QUETE.peuplier + "</g></svg>" : E.dessin === "abri" ? svgPeaux().replace('class="ep-lame"', 'opacity="0"') : E.dessin === "ferme" ? svgMoisson().replace('class="ep-poli"', 'opacity="0"') : svgPierres(E.dessin)) + "</div>");
+    plus('<div class="ep-zone fixe">' + (E.dessin === "peche" ? svgLigne(0) : E.dessin === "sanctuaire" ? svgSaignee(0, 10) : E.dessin === "poterie" ? svgPot(7, 7) : E.dessin === "carriere" ? svgFendre(0, 8) : E.dessin === "moulin" ? svgBroyer().replace(/#F1E3CF/g, "#E3B92E").replace(/#C9B08E/g, "#B8962E").replace('class="ep-poli"', 'opacity="0"') : E.dessin === "forge" ? svgForger(0, 9) : E.dessin === "cadran" ? '<svg class="ep-pierres" viewBox="0 0 240 170" aria-hidden="true"><ellipse cx="120" cy="140" rx="96" ry="22" fill="#E3C594"/><path d="M120 140 L176 122" stroke="rgba(0,0,0,.35)" stroke-width="6" stroke-linecap="round"/><path d="M120 140 V40" stroke="#5E3F20" stroke-width="7" stroke-linecap="round"/><circle cx="196" cy="34" r="16" fill="#F2B632"/>' + [[60, 132], [84, 146], [120, 152], [156, 146], [180, 132]].map(function (q) { return '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="5" ry="3" fill="#F6F2EA"/>'; }).join("") + "</svg>" : E.dessin === "fonderie" ? '<svg class="ep-pierres" viewBox="-60 -42 120 84" aria-hidden="true"><g transform="scale(3.4)">' + DESSINS_QUETE.minerai + "</g></svg>" : E.dessin === "remede" ? '<svg class="ep-pierres" viewBox="-60 -42 120 84" aria-hidden="true"><g transform="translate(-24,0) scale(2.6)">' + DESSINS_QUETE.polypore + '</g><g transform="translate(28,4) scale(2.6)">' + DESSINS_QUETE.peuplier + "</g></svg>" : E.dessin === "abri" ? svgPeaux().replace('class="ep-lame"', 'opacity="0"') : E.dessin === "ferme" ? svgMoisson().replace('class="ep-poli"', 'opacity="0"') : svgPierres(E.dessin)) + "</div>");
     if (E.accroche) dire(tx(E.accroche), "intro");
     plus('<button type="button" class="btn large">' + __("Commencer") + "</button>").onclick = function () { etape(0); };
     document.body.appendChild(z);

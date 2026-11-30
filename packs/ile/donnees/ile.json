@@ -2808,7 +2808,7 @@
    "nom": {
     "fr": "Dresser le sanctuaire"
    },
-   "dessin": "taille",
+   "dessin": "sanctuaire",
    "accroche": {
     "fr": "Une histoire court d'un feu à l'autre, et tout le monde veut la voir dans la pierre. Tailler, graver, dresser : trois gestes, et beaucoup de bras."
    },
@@ -2878,21 +2878,21 @@
       "fr": "Le pilier"
      },
      "consigne": {
-      "fr": "Dégage le pilier du banc de calcaire : frappe au pic de silex, vite et sans t'arrêter."
+      "fr": "Le pilier est encore pris dans la roche. Avec toute l'équipe, creuse au pic de silex une saignée tout autour du bloc, pas dessous : seulement autour, jusqu'à la faille qui sépare deux bancs de calcaire. Frappez sans vous arrêter."
      },
-     "coups": 9,
+     "coups": 10,
      "delai": 900,
      "appel": {
-      "fr": "Touche ici pour frapper le calcaire"
+      "fr": "Touche ici pour creuser la saignée"
      },
      "compte": {
-      "fr": "Éclats détachés : {n} sur {t}"
+      "fr": "Saignée : {n} sur {t}"
      },
      "rate": {
       "fr": "Trop lent : garde le rythme."
      },
      "gagne": {
-      "fr": "Un long bloc en forme de T se détache du banc."
+      "fr": "La saignée atteint la faille : avec des poutres et des coins de bois, on soulève le bloc."
      },
      "savoir": [
       {
@@ -2908,8 +2908,23 @@
         "fr": "Les grands piliers du centre pèsent environ huit tonnes chacun."
        },
        "source": "Andrew Curry, « Last Stand of the Hunter-Gatherers? », Archaeology Magazine, mai-juin 2021"
+      },
+      {
+       "id": "sanctuaire-saignee",
+       "texte": {
+        "fr": "On ne détachait pas un pilier en le frappant : au pic de silex, et peut-être avec des outils en bois, on creusait une saignée autour du bloc, sans creuser dessous. Arrivé à la faille entre deux bancs de calcaire, on le soulevait sans doute avec des poutres et des coins de bois. Ce calcaire est plutôt dur, mais assez tendre pour être travaillé au silex."
+       },
+       "source": "Göbekli Tepe Research Project (Institut archéologique allemand), « How did they do it? Making and moving monoliths at Göbekli Tepe », The Tepe Telegrams"
+      },
+      {
+       "id": "sanctuaire-inacheve",
+       "texte": {
+        "fr": "Un pilier inachevé est resté dans la carrière : 7 mètres de long, le plus grand trouvé à Göbekli Tepe. Son poids est estimé à environ 50 tonnes."
+       },
+       "source": "Göbekli Tepe Research Project (Institut archéologique allemand), « How did they do it? Making and moving monoliths at Göbekli Tepe », The Tepe Telegrams"
       }
-     ]
+     ],
+     "dessin": "saignee"
     },
     {
      "id": "sanctuaire-graver",
@@ -2918,13 +2933,13 @@
       "fr": "Le renard"
      },
      "consigne": {
-      "fr": "Grave l'animal de l'histoire sur le pilier : pose le doigt sur le 1 et suis les points dans l'ordre, du museau à la queue."
+      "fr": "Sculpte l'animal de l'histoire sur la face du pilier, encore couché : pose le doigt sur le 1 et suis les points dans l'ordre, du museau à la queue."
      },
      "appel": {
       "fr": "Suis les points du doigt, sans le lever"
      },
      "compte": {
-      "fr": "Animaux gravés : {n} sur {t}"
+      "fr": "Animaux sculptés : {n} sur {t}"
      },
      "gagne": {
       "fr": "Le renard est dans la pierre. Il y restera plus longtemps que toi."
@@ -2959,23 +2974,25 @@
     },
     {
      "id": "sanctuaire-dresser",
-     "type": "frotter",
-     "dessin": "dresser",
+     "type": "abaisser",
      "titre": {
       "fr": "Debout"
      },
      "consigne": {
-      "fr": "Le pilier est couché. Glisse les perches dessous et pèse dessus, encore et encore, tous ensemble, jusqu'à le mettre debout."
+      "fr": "Personne ne sait comment ils s'y sont pris : voici une façon possible. Le pied du pilier est au bord de son socle. Appuie sur le bout de la perche et tire vers le bas : la tête du pilier se soulève. Relâche, on cale la pierre plus haut, et on recommence jusqu'à le mettre debout."
      },
-     "course": 4200,
+     "coups": 8,
      "appel": {
-      "fr": "Glisse le doigt d'avant en arrière pour peser sur les perches"
+      "fr": "Appuie sur le bout de la perche et tire vers le bas"
      },
      "compte": {
       "fr": "Dressé : {n} %"
      },
+     "rate": {
+      "fr": "Plus bas : la perche n'a pas assez soulevé le pilier."
+     },
      "gagne": {
-      "fr": "Le pilier est debout."
+      "fr": "Le pied glisse dans le socle : le pilier est debout."
      },
      "savoir": [
       {
@@ -2991,6 +3008,20 @@
         "fr": "Ils ont probablement servi à des rassemblements et à des rites."
        },
        "source": "UNESCO, Centre du patrimoine mondial, « Göbekli Tepe »"
+      },
+      {
+       "id": "sanctuaire-socle",
+       "texte": {
+        "fr": "Dans le bâtiment D, les deux piliers centraux sont plantés dans des socles taillés dans la roche, aplanie avec soin."
+       },
+       "source": "Göbekli Tepe Research Project (Institut archéologique allemand), The Tepe Telegrams"
+      },
+      {
+       "id": "sanctuaire-traineaux",
+       "texte": {
+        "fr": "On n'a retrouvé aucune trace directe de la façon dont ces blocs ont été déplacés. Les fouilleurs pensent à des traîneaux et à des planches de bois, par comparaison avec l'île de Nias, en Indonésie : en 1917, Schröder y rapporte que 525 hommes ont tiré un mégalithe sur 3 kilomètres, en trois jours."
+       },
+       "source": "Göbekli Tepe Research Project (Institut archéologique allemand), « How did they do it? Making and moving monoliths at Göbekli Tepe », The Tepe Telegrams"
       }
      ]
     }
