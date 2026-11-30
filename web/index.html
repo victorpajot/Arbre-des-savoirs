@@ -3802,7 +3802,7 @@ function demarrerJeu() {
     if (titre || feuille || !C.avatar || document.querySelector(".quiz, .liberation, .alyca-scene, .fete")) return;
     if (P.ileIntro && feteAgeIle()) return;
     if (P.ileIntro && M.modeIle(P) && C.ile && !siecles) { var GA = M.agesIle(C, P); if (GA && GA.age.chrono && !DEJA_OFFERT["chronoAge" + GA.age.id]) { DEJA_OFFERT["chronoAge" + GA.age.id] = 1; ouvrirChrono("age"); return; } }
-    if (presenterLieuHoshi()) return;
+    if (presenterQuartierHoshi() || presenterLieuHoshi()) return;
     if (!P.apparence && C.avatar.creation && !(P.options && P.options.creationProposee)) { ouvrirCreation(!P.journal.length); return; }
     var tns = M.annoncerTenues(C, P, maintenant()).filter(function (tn) { return !DEJA_OFFERT["t" + tn.id] && (DEJA_OFFERT["t" + tn.id] = 1); });
     if (tns.length) {
@@ -7069,6 +7069,22 @@ function demarrerJeu() {
       var db = l.debut && M.modeIle(P) && C.ile.ages && (M.agesIle(C, P) || { courant: 99 }).courant < l.debut.avant ? l.debut : null;
       return { id: l.id, quartier: l.quartier, nom: db ? db.nom : l.nom, usage: db ? db.usage : l.usage, image: l.image, ouvre: l.ouvre, hoshi: l.hoshi || null, savoir: sv, ouvert: sv ? M.estMaitrisee(P, sv) : ns >= l.succes, manque: l.succes - ns, compte: cp[l.ouvre], etages: etages };
     });
+  }
+  // Victor (2026-11-30) : « lors du passage vers le village la crique s'ouvre sans commentaire de la part de Hoshi ».
+  // La crique est le seul quartier qui apparaît tout seul (dès qu'un de ses lieux est ouvert et que l'île n'est plus
+  // un campement) : Hoshi l'annonce, une fois par partie (partie.lieuxHoshi["quartier-" + id]), avant ses lieux.
+  function presenterQuartierHoshi() {
+    if (!C.ile || !P.ileIntro || !M.modeIle(P)) return false;
+    var vus = P.lieuxHoshi || {}, I = M.ile(C, P, maintenant()); if (campIle(I) !== I) return false;
+    var q = I.quartiers.filter(function (x) { var d = M.parId(C.ile.quartiers, x.id); return x.comptoir && x.fonde && d && d.hoshi && d.hoshi.intro && d.hoshi.intro.length && !vus["quartier-" + x.id]; })[0];
+    if (!q) return false;
+    var d = M.parId(C.ile.quartiers, q.id), ici = lieuxIle().filter(function (l) { return l.quartier === q.id && l.ouvert; });
+    P.lieuxHoshi = vus; vus["quartier-" + q.id] = maintenant(); sauver();
+    feuilleSimple((ici.length ? '<div class="vitrine" style="padding:14px;display:flex;justify-content:center;align-items:center;gap:18px">' + ici.map(function (l) { return svgSprite(l.image, 72); }).join("") + "</div>" : "") + '<div class="eyebrow" style="color:' + q.couleur + '">' + __("Un quartier apparaît sur l'île") + "</div><h2>" + esc(tx(q.nom)) + '</h2><div class="hoshi-bloc"></div>' +
+      (ici.length ? '<p class="meta" style="font-size:17px;margin-top:10px">' + __("On y trouve : ") + "<b>" + ici.map(function (l) { return esc(tx(l.nom)); }).join(", ") + "</b>.</p>" : "") +
+      '<button type="button" class="btn large" data-a="aller" style="margin-top:12px">' + __("Y aller") + "</button>", tx(q.nom), { aller: function () { fermerFeuille(); vue = "ile"; quartierVu = q.id; lieuVu = null; rendre(); window.scrollTo(0, 0); } }, __("Plus tard"));
+    var z = feuille.querySelector(".hoshi-bloc"); d.hoshi.intro.forEach(function (x) { z.appendChild(paroleHoshi(tx(x))); });
+    return true;
   }
   // Victor (2026-11-29) : Hoshi tient l'étal du marchand et la salle aux trésors, et les présente le jour où ils
   // s'ouvrent. Une fois par lieu et par partie (partie.lieuxHoshi).
