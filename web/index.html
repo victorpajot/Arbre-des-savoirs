@@ -26,7 +26,7 @@
   --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --r: 14px;
-  --tab-h: 64px;
+  --tab-h: 64px; --bas-h: 57px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -59,7 +59,7 @@ p { margin: 0; }
 
 .app { max-width: 560px; margin: 0 auto; min-height: 100%;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 20px calc(var(--tab-h) + 28px + env(safe-area-inset-bottom, 0px)); }
+  padding-block: calc(var(--tab-h) + 16px + env(safe-area-inset-top, 0px)) calc(var(--bas-h) + 28px + env(safe-area-inset-bottom, 0px)); }
 .vue { display: flex; flex-direction: column; gap: 18px; }
 .entete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .entete h1 { font-size: 30px; font-weight: 800; }
@@ -136,8 +136,9 @@ p { margin: 0; }
 .succes cite { font-style: normal; font-size: 12px; color: var(--muted); }
 
 /* Onglets */
-.onglets { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--line);
-  padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
+/* Victor (2026-11-30) : les icônes en haut, Accueil et la roue en bas (.barre-bas). */
+.onglets { position: fixed; left: 0; right: 0; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line);
+  padding: calc(4px + env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 4px max(8px, env(safe-area-inset-left, 0px)); }
 .onglets .in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
 .onglets button { border: 0; background: transparent; border-radius: 10px; padding: 6px 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); position: relative; min-width: 0; }
 .onglets button svg { width: 24px; height: 24px; }
@@ -231,7 +232,7 @@ body.texte-grand .retour p, body.texte-grand .comite p { font-size: 19px; }
 
 textarea { width: 100%; min-height: 120px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 10px; font-family: var(--f-mono); font-size: 12px; }
 .note { font-size: 13px; color: var(--muted); }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tab-h) + 22px + env(safe-area-inset-bottom, 0px)); z-index: 40; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 16px; font-size: 14px; width: max-content; max-width: min(520px, calc(100% - 32px)); }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--bas-h) + 22px + env(safe-area-inset-bottom, 0px)); z-index: 40; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 16px; font-size: 14px; width: max-content; max-width: min(520px, calc(100% - 32px)); }
 .horloge { font-size: 13px; color: var(--warn); font-weight: 700; }
 
 /* Narrateur */
@@ -1676,7 +1677,12 @@ svg.grille .interro { transition: opacity .3s; }
 .barre-haut { display: flex; justify-content: flex-end; margin: -6px 0 -2px; min-height: 0; }
 .roue-reglages { border: 0; background: transparent; color: var(--muted); width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 10px; }
 .roue-reglages[aria-current="page"] { color: var(--accent); }
-.barre-haut { align-items: center; gap: 6px; margin: -6px 0 8px; }
+.barre-haut { align-items: center; gap: 6px; margin: 0 auto; max-width: 560px; }
+.barre-bas:empty { display: none; }
+html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0px)); scroll-padding-bottom: calc(var(--bas-h) + 8px + env(safe-area-inset-bottom, 0px)); }
+.barre-bas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--line);
+  padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.sans-onglets .barre-bas { display: none; }
 .btn-aujourdhui { position: relative; flex: 1; border: 1px solid var(--line); background: var(--surface); color: var(--ink); height: 44px; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; font-family: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
 .btn-aujourdhui svg { width: 20px; height: 20px; } .btn-aujourdhui[aria-current="page"] { color: var(--accent); border-color: var(--accent); }
 .btn-aujourdhui .badge { min-width: 18px; height: 18px; border-radius: 9px; background: var(--warn); color: #fff; font-size: 11px; font-family: var(--f-mono); display: grid; place-items: center; padding: 0 4px; margin-left: 2px; }
@@ -1936,7 +1942,7 @@ body:has(#couche .voile) .app .ile-scene *, body:has(.explorer) .app .ile-scene 
 .ile-arbre { display: inline-flex; gap: 5px; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 14px; border: 1.5px solid var(--c); color: var(--ink); }
 .ile-arbre::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 .ile-arbre.vide { opacity: .55; }
-.sans-onglets .app { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+.sans-onglets .app { padding-top: calc(20px + env(safe-area-inset-top, 0px)); padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
 .lance .hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 18px 0 4px; }
 .lance .hero .logo { width: 92px; height: 92px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 .lance .hero .logo svg { width: 52px; height: 52px; }
@@ -1995,6 +2001,7 @@ body:has(#couche .voile) .app .ile-scene *, body:has(.explorer) .app .ile-scene 
 
 <div class="app" id="app"><div class="vue"><div class="entete"><h1>Arbre des savoirs</h1></div><div class="bloc"><p class="vide">Chargement des compétences…</p></div></div></div>
 <nav class="onglets" aria-label="Sections"><div class="in" id="onglets"></div></nav>
+<div class="barre-bas" id="barre-bas"></div>
 <div id="couche"></div>
 
 <script src="moteur.js"></script>
@@ -12851,10 +12858,13 @@ function demarrerJeu() {
     // Victor (2026-11-30, carte « Le fondre dans Personnage ») : succès et stats du jeu sont des rubriques de Personnage.
     if (vue === "succes") { vue = "perso"; ongletPerso = ongletSucces === "succes" ? "succes" : "stats"; }
     // Victor (2026-11-30, carte « Roue dentée en haut ») : les réglages s'ouvrent d'une roue en haut de chaque page.
+    // Victor (2026-11-30, « Inversons la barre du haut et celle du bas ») : Accueil et la roue passent en bas, fixes ;
+    // les icônes Île, Arbre, Personnage, Collections montent en haut.
+    var bas = document.getElementById("barre-bas"); bas.innerHTML = "";
     if (vue !== "honte") { var dusH = M.rappelsDus(C, P, maintenant()).length, roue = el('<div class="barre-haut"><button type="button" class="btn-aujourdhui"' + (vue === "aujourdhui" ? ' aria-current="page"' : "") + ">" + ONGLETS[0].icone + "<span>" + ONGLETS[0].nom + "</span>" + (dusH ? '<span class="badge">' + dusH + "</span>" : "") + '</button><button type="button" class="roue-reglages" aria-label="' + esc(__("Réglages")) + '"' + (vue === "perso" && ongletPerso === "reglages" ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>');
       roue.querySelector(".btn-aujourdhui").onclick = function () { vue = "aujourdhui"; rendre(); window.scrollTo(0, 0); };
       roue.querySelector(".roue-reglages").onclick = function () { if (vue === "perso" && ongletPerso === "reglages") return; vueAvantReglages = [vue, ongletPerso]; vue = "perso"; ongletPerso = "reglages"; rendre(); window.scrollTo(0, 0); };
-      app.appendChild(roue); }
+      bas.appendChild(roue); }
     app.appendChild(vue === "ile" ? vueIle() : vue === "arbre" ? vueArbre() : vue === "perso" ? vuePerso() : vue === "collections" ? vueCollections() : vue === "honte" ? vueHonte() : vueAujourdhui());
     rendreOnglets();
     revelerNom();
@@ -12973,7 +12983,7 @@ function demarrerJeu() {
   function allerTitre(ecran) { fermerFeuille(); titre = { ecran: ecran || "titre" }; rendre(); window.scrollTo(0, 0); }
 
   function rendreTitre() {
-    var app = document.getElementById("app"); app.innerHTML = "";
+    var app = document.getElementById("app"); app.innerHTML = ""; document.getElementById("barre-bas").innerHTML = "";
     document.body.classList.add("sans-onglets");
     app.appendChild(titre.ecran === "nouvelle" ? vueNouvelle() : titre.ecran === "charger" ? vueCharger() : vueTitre());
   }
