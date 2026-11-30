@@ -2984,7 +2984,16 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
   let e = null;
   for (let k = 0; k < 600 && !(e && e.variante === "envers"); k++) e = M.varierQuestion(CV, PV, qe);
   assert.equal(e.choix[e.reponse], qe.enonce);
-  assert.ok(e.choix.slice(1).every(c => CV.questionsPar["math.origines"].some(x => x.enonce === c)));
+  // Victor (2026-11-30) : les autres questions appellent le même genre de réponse, prises dans la compétence puis la branche.
+  const brancheE = CV.parStat[CV.parId["math.origines"].stat].map(c => c.id);
+  assert.ok(e.choix.slice(1).every(c => CV.questions.some(x => x.enonce === c && brancheE.includes(x.competence))));
+  assert.ok(e.choix.every(c => M.genreQuestion(c) === M.genreQuestion(qe.enonce)));
+  assert.equal(M.genreQuestion({ fr: "Qui sait lire une lukasa ?" }), "qui");
+  assert.equal(M.genreQuestion({ fr: "Selon Aristote, quel philosophe vient en premier ?" }), "qui");
+  assert.equal(M.genreQuestion({ fr: "Dans quel pays a-t-on trouvé ces flûtes ?" }), "ou");
+  assert.equal(M.genreQuestion({ fr: "Les pistes chantées servent notamment à :" }), null);
+  const qm = CV.questionParId["mnemo.sansecrire.q02"];
+  if (qm) assert.ok(M.soeursEnvers(CV, qm).every(x => M.genreQuestion(x.enonce) === "qui"));
   // Le pourquoi se pose, sauf à l'envers ; réglage de pack variantes: false = la question telle quelle.
   assert.ok(Array.from({ length: 50 }, () => M.varierQuestion(CV, PV, q)).some(x => x.pourquoiPose));
   PV.options = { reglages: { variantes: false } };

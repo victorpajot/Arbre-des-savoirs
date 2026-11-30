@@ -800,15 +800,55 @@
       .sort(function (a, b) { return a.s - b.s; }).slice(0, n).map(function (x) { return x.c; });
   }
   // Les questions sœurs qui peuvent servir de leurres à l'envers : même compétence, autre réponse, sans mot commun.
+  // Victor (2026-11-30) : à l'envers, les autres questions doivent appeler le même genre de réponse que la bonne
+  // (« Qui… ? » avec « Qui… ? », « Où… ? » avec « Où… ? »), sinon la forme seule désigne la bonne question.
+  // Une phrase à compléter (« … sert à : ») ne se pose pas à l'envers.
+  var RE_PERSONNE = /^(roi|reine|savant|savante|compositeur|compositrice|philosophe|math[ée]maticien|math[ée]maticienne|astronome|chimiste|physicien|physicienne|m[ée]decin|empereur|imp[ée]ratrice|pape|inventeur|inventrice|auteur|autrice|chanteur|chanteuse|[ée]crivain|[ée]crivaine|peintre|g[ée]n[ée]ral|historien|historienne|psychologue|[ée]l[èe]ve|ing[ée]nieur|ing[ée]nieure|explorateur|navigateur|biologiste|naturaliste|po[èe]te|musicien|musicienne|pr[ée]sident|ministre|ma[îi]tre|disciple|personnage|dieu|d[ée]esse|h[ée]ros|chef|moine|pr[êe]tre|savants|rois)$/;
+  var RE_LIEU = /^(pays|ville|r[ée]gion|lieu|[îi]le|continent|mus[ée]e|endroit|grotte|site|province|royaume|cit[ée]|oc[ée]an|mer|fleuve|montagne|d[ée]sert)$/;
+  function genreQuestion(enonce) {
+    var t = texteFr(enonce).trim();
+    if (!/\?\s*$/.test(t)) return null;
+    var phrases = t.split(/(?<=[.!?…»])\s+/), p = phrases[phrases.length - 1].toLowerCase().replace(/’/g, "'");
+    var morceaux = [p], i = -1;
+    while ((i = p.indexOf(", ", i + 1)) >= 0) morceaux.push(p.slice(i + 2));
+    for (var k = 0; k < morceaux.length; k++) {
+      var m = morceaux[k].replace(/^(et|mais|alors|donc)\s+/, ""), r;
+      if (/^(?:(?:à|a|par|de|avec|pour|chez|contre|sur|selon)\s+)?qui\b/.test(m)) return "qui";
+      if (/^où et par qui\b/.test(m)) return "ou";
+      if (/^(?:d')?où\b/.test(m) || /^quand\b|^depuis quand\b|^en quel(?:le)? (?:année|siècle|an)\b|^(?:à|vers|de|depuis) quelle (?:époque|date|année)\b/.test(m)) return /^(?:d')?où/.test(m) ? "ou" : "quand";
+      if ((r = /^(?:(?:dans|en|sur|à|vers|de|par|chez|entre|pour|avec|contre) )?(?:quel|quelle|quels|quelles) ([a-zàâäéèêëîïôöùûüç-]+)/.exec(m))) {
+        if (RE_PERSONNE.test(r[1])) return "qui";
+        if (RE_LIEU.test(r[1])) return "ou";
+        if (/^(année|date|siècle|époque|jour|mois)$/.test(r[1])) return "quand";
+        return "quel:" + r[1].replace(/s$/, "");
+      }
+      if (/^combien\b/.test(m)) return "combien";
+      if (/^comment\b/.test(m)) return "comment";
+      if (/^pourquoi\b/.test(m)) return "pourquoi";
+      if (/^(?:que|qu'|quoi|qu'est-ce)\b|^qu'/.test(m)) return "que";
+      if (/^(?:lequel|laquelle|lesquels|lesquelles)\b/.test(m)) return null;
+    }
+    return "autre";
+  }
   function soeursEnvers(contenu, q) {
+    var genre = genreQuestion(q.enonce);
+    if (!genre) return [];
     var bonne = texteFr(q.choix[q.reponse]), vues = {};
     vues[texteFr(q.enonce)] = true;
-    return (contenu.questionsPar[q.competence] || []).filter(function (x) {
+    var ok = function (x) {
       if (x === q || x.type !== "qcm" || !sansDecor(x) || RE_RENVOI.test(texteFr(x.enonce)) || vues[texteFr(x.enonce)]) return false;
+      if (genreQuestion(x.enonce) !== genre) return false;
       var b = texteFr(x.choix[x.reponse]);
       if (b === bonne || seRecoupent(b, bonne) || seRecoupent(texteFr(x.enonce), bonne)) return false;
       vues[texteFr(x.enonce)] = true; return true;
+    };
+    // D'abord la même compétence, puis, s'il en manque, les autres compétences de la même branche.
+    var memes = (contenu.questionsPar[q.competence] || []).filter(ok);
+    var comp = contenu.parId && contenu.parId[q.competence], voisines = [];
+    if (comp && memes.length < q.choix.length - 1) (contenu.parStat[comp.stat] || []).forEach(function (c) {
+      if (c.id !== q.competence) voisines = voisines.concat((contenu.questionsPar[c.id] || []).filter(ok));
     });
+    var tout = memes.concat(voisines); tout.memes = memes.length; return tout;
   }
   function variantesQcm(contenu, partie) {
     var V = (contenu.regles.quiz && contenu.regles.quiz.variantes) || null;
@@ -840,7 +880,7 @@
     } else if (mode === "envers") {
       var bonne = q.choix[q.reponse];
       v.enonce = { fr: "Voici la réponse : « " + texteFr(bonne) + " ». Quelle était la question ?", en: "Here is the answer: “" + TX(bonne) + "”. What was the question?" };
-      v.choix = [q.enonce].concat(melanger(soeurs, alea).slice(0, n).map(function (x) { return x.enonce; }));
+      v.choix = [q.enonce].concat(melanger(soeurs.slice(0, soeurs.memes), alea).concat(melanger(soeurs.slice(soeurs.memes), alea)).slice(0, n).map(function (x) { return x.enonce; }));
       v.bonneTexte = bonne;
     } else if (mode === "aucune") {
       v.bonneTexte = q.choix[q.reponse];
@@ -5796,7 +5836,7 @@
     niveauGlobal: niveauGlobal,
     melanger: melanger,
     tirerQuestions: tirerQuestions,
-    varierQuestion: varierQuestion, reponseVariante: reponseVariante, choixNombres: choixNombres, AUCUNE: AUCUNE,
+    varierQuestion: varierQuestion, genreQuestion: genreQuestion, soeursEnvers: soeursEnvers, reponseVariante: reponseVariante, choixNombres: choixNombres, AUCUNE: AUCUNE,
     lireNombre: lireNombre,
     corriger: corriger,
     terminerQuiz: terminerQuiz,
