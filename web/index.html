@@ -1663,6 +1663,10 @@ svg.grille .interro { transition: opacity .3s; }
 .barre-haut { display: flex; justify-content: flex-end; margin: -6px 0 -2px; min-height: 0; }
 .roue-reglages { border: 0; background: transparent; color: var(--muted); width: 40px; height: 36px; display: grid; place-items: center; border-radius: 10px; }
 .roue-reglages[aria-current="page"] { color: var(--accent); }
+.barre-haut { align-items: center; gap: 4px; }
+.btn-aujourdhui { position: relative; border: 1px solid var(--line); background: var(--surface); color: var(--muted); height: 36px; padding: 0 12px 0 9px; display: inline-flex; align-items: center; gap: 6px; border-radius: 18px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.btn-aujourdhui svg { width: 20px; height: 20px; } .btn-aujourdhui[aria-current="page"] { color: var(--accent); border-color: var(--accent); }
+.btn-aujourdhui .badge { min-width: 18px; height: 18px; border-radius: 9px; background: var(--warn); color: #fff; font-size: 11px; font-family: var(--f-mono); display: grid; place-items: center; padding: 0 4px; margin-left: 2px; }
 .ile-resume { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .ile-resume-age { font-size: 20px; }
 .ile-resume-barre { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .ile-resume-barre i { display: block; height: 100%; background: #2E8B57; }
@@ -4151,7 +4155,8 @@ function demarrerJeu() {
     var dus = M.rappelsDus(C, P, maintenant()).length;
     var nav = document.getElementById("onglets"); nav.innerHTML = "";
     // L'onglet de l'île n'existe qu'avec son pack de jeu.
-    var liste = ONGLETS.filter(function (o) { return o.id !== "ile" || M.ilePresente(C); });
+    // Victor (2026-11-30) : « Aujourd'hui » quitte la barre du bas et monte à côté de la roue des réglages (barre-haut).
+    var liste = ONGLETS.filter(function (o) { return o.id !== "aujourdhui" && (o.id !== "ile" || M.ilePresente(C)); });
     nav.style.gridTemplateColumns = "repeat(" + liste.length + ", 1fr)";
     liste.forEach(function (o) {
       var b = el('<button type="button">' + o.icone + "<span>" + o.nom + "</span>" + (o.id === "aujourdhui" && dus ? '<span class="badge">' + dus + "</span>" : "") + "</button>");
@@ -6948,8 +6953,7 @@ function demarrerJeu() {
           v.appendChild(bat);
         }
       }
-      // Victor (2026-11-12) : on joue aussi depuis un quartier, sans repasser par la vue d'ensemble.
-      if (M.modeIle(P) && !q.comptoir) { var bj = el('<button type="button" class="btn large" style="margin:10px 0 4px">' + __("Jouer") + "</button>"); bj.onclick = function () { ouvrirJouer(); }; v.appendChild(bj); }
+      // Victor (2026-11-30) : « supprime le bouton jouer des quartiers ». On joue depuis Aujourd'hui, en haut de chaque page.
       if (M.modeIle(P) && q.camp) { var bxp = el('<button type="button" class="btn sec large ile-explorer">🔍 ' + __("Envoyer un explorateur") + "</button>"); bxp.onclick = function () { envoyerExplorateur(); }; v.appendChild(bxp);
         var bt2 = boutonTorche() && el(boutonTorche()); if (bt2) { bt2.onclick = function () { envoyerExplorateur("torche"); }; v.appendChild(bt2); } }
       if (campFeu(q)) {
@@ -12808,8 +12812,9 @@ function demarrerJeu() {
     // Victor (2026-11-30, carte « Le fondre dans Personnage ») : succès et stats du jeu sont des rubriques de Personnage.
     if (vue === "succes") { vue = "perso"; ongletPerso = ongletSucces === "succes" ? "succes" : "stats"; }
     // Victor (2026-11-30, carte « Roue dentée en haut ») : les réglages s'ouvrent d'une roue en haut de chaque page.
-    if (vue !== "honte") { var roue = el('<div class="barre-haut"><button type="button" class="roue-reglages" aria-label="' + esc(__("Réglages")) + '"' + (vue === "perso" && ongletPerso === "reglages" ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>');
-      roue.querySelector("button").onclick = function () { if (vue === "perso" && ongletPerso === "reglages") return; vueAvantReglages = [vue, ongletPerso]; vue = "perso"; ongletPerso = "reglages"; rendre(); window.scrollTo(0, 0); };
+    if (vue !== "honte") { var dusH = M.rappelsDus(C, P, maintenant()).length, roue = el('<div class="barre-haut"><button type="button" class="btn-aujourdhui"' + (vue === "aujourdhui" ? ' aria-current="page"' : "") + ">" + ONGLETS[0].icone + "<span>" + ONGLETS[0].nom + "</span>" + (dusH ? '<span class="badge">' + dusH + "</span>" : "") + '</button><button type="button" class="roue-reglages" aria-label="' + esc(__("Réglages")) + '"' + (vue === "perso" && ongletPerso === "reglages" ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>');
+      roue.querySelector(".btn-aujourdhui").onclick = function () { vue = "aujourdhui"; rendre(); window.scrollTo(0, 0); };
+      roue.querySelector(".roue-reglages").onclick = function () { if (vue === "perso" && ongletPerso === "reglages") return; vueAvantReglages = [vue, ongletPerso]; vue = "perso"; ongletPerso = "reglages"; rendre(); window.scrollTo(0, 0); };
       app.appendChild(roue); }
     app.appendChild(vue === "ile" ? vueIle() : vue === "arbre" ? vueArbre() : vue === "perso" ? vuePerso() : vue === "collections" ? vueCollections() : vue === "honte" ? vueHonte() : vueAujourdhui());
     rendreOnglets();
