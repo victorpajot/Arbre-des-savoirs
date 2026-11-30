@@ -218,11 +218,9 @@ def anguille():
 
 
 def rahui():
-    """Rāhui (res.cueillir/rahui) : un vieux vêtement pendu à un poteau au bord de la rivière."""
+    """Rāhui (res.cueillir/rahui) : un vieux vêtement pendu à un poteau au bord de la rivière.
+    Victor (2026-11-30) : pas de rectangle d'eau au pied, le poteau seul."""
     t = Toile(48, 48)
-    t.peindre(rect(0, 38, 47, 47), "cyan", "plat", base=0)
-    for x in range(2, 46, 7):
-        t.poser(trait(x, 41, x + 3, 41, 1), "c")
     t.peindre(rect(21, 4, 24, 44), "bois", "cyl_v", base=2)
     t.peindre(rect(12, 8, 34, 10), "bois", "biseau", base=1)
     habit = poly([(13, 11), (33, 11), (31, 30), (27, 28), (24, 31), (19, 28), (15, 30)])
