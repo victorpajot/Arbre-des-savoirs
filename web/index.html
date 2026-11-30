@@ -1660,6 +1660,13 @@ svg.grille .interro { transition: opacity .3s; }
 .dj-jauge i { display: block; height: 100%; background: #4F6273; }
 /* v53 : écran titre, assistant de nouvelle partie, parties et packs additionnels. */
 .sans-onglets nav.onglets { display: none; }
+.barre-haut { display: flex; justify-content: flex-end; margin: -6px 0 -2px; min-height: 0; }
+.roue-reglages { border: 0; background: transparent; color: var(--muted); width: 40px; height: 36px; display: grid; place-items: center; border-radius: 10px; }
+.roue-reglages[aria-current="page"] { color: var(--accent); }
+.ile-resume { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.ile-resume-age { font-size: 20px; }
+.ile-resume-barre { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .ile-resume-barre i { display: block; height: 100%; background: #2E8B57; }
+.ile-resume-n { font-size: 14px; color: var(--muted); } .ile-resume-suite { font-size: 17px; line-height: 1.4; } .ile-resume-lien { font-weight: 700; color: var(--accent); font-size: 15px; }
 .ile-onglets { margin: 0 0 12px; }
 .ile-onglets { gap: 2px; }
 .ile-onglets button { font-size: 12px; padding: 0 1px; position: relative; text-overflow: clip; }
@@ -2003,7 +2010,7 @@ function demarrerJeu() {
   if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add("android");
   var C = null, P = null, vue = "aujourdhui", quiz = null, feuille = null, ecrire = null;
   // Victor (2026-11-30) : l'île se range en onglets (carte, objectifs, bâtir, habitants, ressources).
-  var ongletIle = "carte";
+  var ongletIle = "carte", vueAvantReglages = null;
   var friseToutes = false, friseCentre = null, collection = "frise", ongletPerso = "avatar", ongletSucces = "stats", filtreFrise = null, cachePlateau = { cle: null, svg: "" };
   var JOUR_MS = 86400000;
   var stockage = { compte: false, db: null, ref: null, minuteur: null, etat: __("Ce navigateur") };
@@ -2019,7 +2026,6 @@ function demarrerJeu() {
     { id: "arbre", nom: __("Arbre"), icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="4.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="12" cy="19.5" r="2.5"/><path d="M10.5 6.5 7.5 10M13.5 6.5l3 3.5M7.5 14l3 3.5M16.5 14l-3 3.5"/></svg>' },
     { id: "perso", nom: __("Personnage"), icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5 20.5 7.5v9L12 21.5 3.5 16.5v-9z"/><path d="M12 7l4.5 2.6v4.8L12 17l-4.5-2.6V9.6z"/></svg>' },
     { id: "collections", nom: __("Collections"), icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 3.5h3.5v17H4zM9.5 3.5H13v17H9.5z"/><path d="m15 5.2 3.3-.9 3.2 15.6-3.3.8z"/><path d="M4 7.5h3.5M9.5 16.5H13"/></svg>' },
-    { id: "succes", nom: __("Stats"), icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20.500h16"/><path d="M6.500 17v-5M12 17V5M17.500 17V9"/></svg>' },
   ];
 
   // --- Utilitaires ----------------------------------------------------------
@@ -5640,7 +5646,7 @@ function demarrerJeu() {
       // Mode Île : pas de plateau. L'objectif du jour porte déjà son bouton Jouer ; sinon, un Jouer seul.
       if (duo || !boi || !boi.querySelector('[data-a="obj"]')) v.appendChild(boutonJouer());
       // Victor (2026-11-12) : les besoins couverts de l'île, comme sous la carte, juste sous le bouton Jouer.
-      var bagA = P.ileIntro ? blocAgeIle(campIle(M.ile(C, P, maintenant())), true) : null; if (bagA) v.appendChild(bagA);
+      var bagA = P.ileIntro ? blocAgeResume(campIle(M.ile(C, P, maintenant()))) : null; if (bagA) v.appendChild(bagA);
     } else if (C.plateau) {
       var bp = blocPlateau(), gc = bp.querySelector(".grille-cadre"), bj = boutonJouer();
       if (gc && gc.parentNode) gc.parentNode.insertBefore(bj, gc.nextSibling); else v.appendChild(bj);
@@ -5664,7 +5670,7 @@ function demarrerJeu() {
     var nivB = perso.querySelector(".niv:not(.cred)");
     if (nivB) {
       nivB.setAttribute("role", "button"); nivB.setAttribute("tabindex", "0"); nivB.setAttribute("aria-label", __("Voir les stats")); nivB.classList.add("cliquable");
-      var versStats = function (ev) { ev.stopPropagation(); vue = "succes"; ongletSucces = "jeu"; rendre(); window.scrollTo(0, 0); };
+      var versStats = function (ev) { ev.stopPropagation(); vue = "perso"; ongletPerso = "stats"; rendre(); window.scrollTo(0, 0); };
       nivB.onclick = versStats;
       nivB.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); versStats(ev); } };
     }
@@ -7772,6 +7778,22 @@ function demarrerJeu() {
   }
   // Victor (2026-11-12) : avant la cité, l'île n'a pas d'électricité ; Ananké n'en parle donc pas.
   function sansCourant() { var G = M.modeIle(P) && M.agesIle(C, P); return !!G && G.courant < 2; }
+  // Victor (2026-11-30, carte « Résumé d'une carte ») : sur l'accueil, l'âge et les besoins tiennent en une carte ; le
+  // détail vit dans Île › Objectifs.
+  function blocAgeResume(I) {
+    var G = I.ages; if (!G || !M.modeIle(P)) return null;
+    var a = G.age, t = maintenant(), montre = a.avenir ? G.ages[G.courant - 1] : a;
+    var liste = (montre ? montre.besoins : []).filter(function (b) { return !b.optionnel; }), faits = liste.filter(function (b) { return b.couvert; }).length;
+    var aFaire = M.trierBesoins(M.urgencesIle(C, P, t), liste.filter(function (b) { return !b.couvert; }));
+    var qa = queteActive(), suite = qa ? "🔍 " + __("Quête : ") + "<b>" + esc(tx(qa.nom)) + "</b>" + gainCourt(qa.id)
+      : aFaire.length ? __("Prochain besoin : ") + "<b>" + esc(tx(aFaire[0].nom)) + "</b>" + (aFaire.length > 1 ? " " + __("(et {n} autres)", { n: aFaire.length - 1 }) : "") + "."
+      : G.suivant && !a.avenir ? __("Besoins couverts. Étape suivante : ") + "<b>" + esc(tx(G.suivant.nom)) + "</b>." : "";
+    var b = el('<button type="button" class="carte ile-resume"><span class="eyebrow">' + __("Où en est l'île") + " · " + __("âge {n} sur {m}", { n: G.courant + 1, m: G.ages.length }) + "</span><b class=\"ile-resume-age\">" + esc(tx((montre || a).nom)) + "</b>" +
+      (liste.length ? '<span class="ile-resume-barre"><i style="width:' + Math.round(100 * faits / liste.length) + '%"></i></span><span class="ile-resume-n">' + faits + " / " + liste.length + __(" besoins couverts") + "</span>" : "") +
+      (suite ? '<span class="ile-resume-suite">' + suite + "</span>" : "") + '<span class="ile-resume-lien">' + __("Voir les objectifs") + " ›</span></button>");
+    b.onclick = function () { vue = "ile"; ongletIle = "objectifs"; quartierVu = lieuVu = null; rendre(); window.scrollTo(0, 0); };
+    return b;
+  }
   function blocAgeIle(I, replie) {
     var G = I.ages; if (!G || !M.modeIle(P)) return null;
     var a = G.age, t = maintenant(), montre = a.avenir ? G.ages[G.courant - 1] : a;
@@ -8319,7 +8341,7 @@ function demarrerJeu() {
     // Les crédits de la fiche mènent aussi à la boutique.
     var vs = v.querySelector(".entete .vers-stats");
     vs.setAttribute("role", "button"); vs.setAttribute("tabindex", "0"); vs.setAttribute("aria-label", __("Voir les stats")); vs.classList.add("cliquable");
-    vs.onclick = function () { vue = "succes"; ongletSucces = "stats"; rendre(); window.scrollTo(0, 0); };
+    vs.onclick = function () { ongletPerso = "stats"; rendre(); window.scrollTo(0, 0); };
     vs.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); vs.onclick(); } };
     var vb = v.querySelector(".entete .vers-boutique");
     if (vb && M.boutique(C)) {
@@ -8328,15 +8350,25 @@ function demarrerJeu() {
       vb.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); vb.onclick(); } };
     }
     // v10 : le personnage se range en onglets ; l'IA et les ennemis y ont leur place.
-    var onglets = [["avatar", __("Avatar")]].concat(M.dramaturgie(C) ? [["ia", M.nomIA(C, P) || __("IA")]] : []).concat(C.ennemis.length ? [["ennemis", __("Ennemis")]] : []).concat([["reglages", __("Réglages")]]);
-    if (!onglets.some(function (o) { return o[0] === ongletPerso; })) ongletPerso = "avatar";
+    var onglets = [["avatar", __("Avatar")], ["succes", __("Succès")], ["stats", __("Stats")]].concat(M.dramaturgie(C) ? [["ia", M.nomIA(C, P) || __("IA")]] : []).concat(C.ennemis.length ? [["ennemis", __("Ennemis")]] : []);
+    if (ongletPerso === "reglages") {
+      // Les réglages, ouverts par la roue : une page à part, avec un chemin de retour.
+      v.innerHTML = "";
+      var ret = el('<button type="button" class="ile-retour">' + __("← Retour") + "</button>");
+      ret.onclick = function () { var a = vueAvantReglages || ["perso", "avatar"]; vueAvantReglages = null; vue = a[0]; ongletPerso = a[1] === "reglages" ? "avatar" : a[1]; rendre(); window.scrollTo(0, 0); };
+      v.appendChild(ret);
+      v.appendChild(el('<div class="entete"><div><div class="eyebrow">' + __("Le jeu") + "</div><h1>" + __("Réglages") + "</h1></div></div>"));
+      onglets = [];
+    }
+    if (ongletPerso !== "reglages" && !onglets.some(function (o) { return o[0] === ongletPerso; })) ongletPerso = "avatar";
     var seg = el('<div class="segments' + (onglets.length > 5 ? " deux-rangs" : "") + __('" role="group" aria-label="Rubrique du personnage"></div>'));
     onglets.forEach(function (o) {
       var bt = el('<button type="button" aria-pressed="' + (ongletPerso === o[0]) + '">' + o[1] + "</button>");
       bt.onclick = function () { ongletPerso = o[0]; rendre(); };
       seg.appendChild(bt);
     });
-    v.appendChild(seg);
+    if (onglets.length) v.appendChild(seg);
+    if (ongletPerso === "succes" || ongletPerso === "stats") { blocsSucces(v, ongletPerso === "succes" ? "succes" : "jeu"); return v; }
     if (ongletPerso === "avatar") { v.appendChild(blocAvatar()); var bpv = blocPouvoirs(); if (bpv) v.appendChild(bpv); if (P.kit) v.appendChild(el(__('<div class="bloc"><h2>Équipement</h2><div class="article"><span class="vis">') + paquet("#B5651D", false, "⌖") + __('</span><span class="txt"><b>Kit du chasseur</b><span>Quand tu places un atome sur le tableau, tes atomes déjà capturés s\'affichent.</span><span class="stock">acheté le ') + esc(dateCourte(P.kit)) + "</span></span></div></div>")); }
     if (ongletPerso === "ia") { v.appendChild(blocIA()); v.appendChild(blocFaveur()); var bi = blocBourseIA(); if (bi) v.appendChild(bi); v.appendChild(blocCadeauxIA()); v.appendChild(blocCorruption()); v.appendChild(blocMasques(Object.keys(P.succes).length)); }
     if (ongletPerso === "ennemis") v.appendChild(blocBestiaire());
@@ -11859,23 +11891,11 @@ function demarrerJeu() {
     C.stats.slice().sort(function (a, b) { return (M.arbreOuvert(C, P, b.id) - M.arbreOuvert(C, P, a.id)) || xp[b.id] - xp[a.id]; }).forEach(function (s) { bs.querySelector(".fiches").appendChild(ficheBranche(s, xp[s.id])); });
     return bs;
   }
-  function vueSucces() {
-    var v = el('<div class="vue"></div>');
+  // Victor (2026-11-30) : l'ancien onglet Stats vit dans Personnage, en deux rubriques : Succès et Stats (le jeu).
+  function blocsSucces(v, rubrique) {
     var n = Object.keys(P.succes).length;
-    // Victor (2026-11-12) : l'onglet devient « Statistiques » : celles de l'île d'abord, puis celles du jeu, puis les succès.
-    // Victor (2026-11-30) : les statistiques de l'île passent dans l'onglet Île ; ici restent le jeu et les succès.
-    var rub = [["jeu", __("Le jeu")], ["succes", __("Succès")]];
-    if (ongletSucces === "ile" || ongletSucces === "ressources") { if (M.modeIle(P) && P.ileIntro) { vue = "ile"; ongletIle = ongletSucces === "ile" ? "habitants" : "ressources"; ongletSucces = "jeu"; quartierVu = lieuVu = null; return vueIle(); } ongletSucces = "jeu"; }
-    if (ongletSucces === "stats") ongletSucces = "jeu";
-    v.appendChild(el('<div class="entete"><div><div class="eyebrow">' + (ongletSucces === "succes" ? __("Citations et anecdotes") : __("Tes épreuves")) + "</div><h1>" + __("Statistiques") + '</h1></div><div class="num" style="font-size:20px;font-weight:700">' + (ongletSucces === "succes" ? n + " / " + C.succes.length : "") + "</div></div>"));
-    var seg = el('<div class="segments" role="group" aria-label="' + esc(__("Rubrique des statistiques")) + '"></div>');
-    rub.forEach(function (o) {
-      var bt = el('<button type="button" aria-pressed="' + (ongletSucces === o[0]) + '">' + o[1] + "</button>");
-      bt.onclick = function () { ongletSucces = o[0]; rendre(); };
-      seg.appendChild(bt);
-    });
-    v.appendChild(seg);
-    if (ongletSucces === "jeu") { v.appendChild(blocCombats()); if (C.plateau && C.plateau.regles.chrono) v.appendChild(blocChronoStats()); v.appendChild(blocStats()); return v; }
+    if (rubrique === "jeu") { v.appendChild(blocCombats()); if (C.plateau && C.plateau.regles.chrono) v.appendChild(blocChronoStats()); v.appendChild(blocStats()); return v; }
+    v.appendChild(el('<p class="note" style="margin:10px 0 0">' + n + " / " + C.succes.length + __(" succès obtenus. Chacun porte sa citation ou son anecdote.") + "</p>"));
     var obtenus = C.succes.filter(function (s) { return P.succes[s.id]; }).sort(function (a, b) { return P.succes[b.id] - P.succes[a.id]; });
     var autres = C.succes.filter(function (s) { return !P.succes[s.id]; });
     var bloc = el('<div class="bloc"></div>');
@@ -12696,7 +12716,13 @@ function demarrerJeu() {
     // v28 : enfermé, on ne quitte pas le mur.
     if (vue !== "honte" && M.jeuFerme(C, P, maintenant())) { if (vue !== "aujourdhui") toast(__("Pas avant la fin de ta peine.")); vue = "honte"; }
     if (vue === "ile" && !M.ilePresente(C)) vue = "aujourdhui";
-    app.appendChild(vue === "ile" ? vueIle() : vue === "arbre" ? vueArbre() : vue === "perso" ? vuePerso() : vue === "collections" ? vueCollections() : vue === "succes" ? vueSucces() : vue === "honte" ? vueHonte() : vueAujourdhui());
+    // Victor (2026-11-30, carte « Le fondre dans Personnage ») : succès et stats du jeu sont des rubriques de Personnage.
+    if (vue === "succes") { vue = "perso"; ongletPerso = ongletSucces === "succes" ? "succes" : "stats"; }
+    // Victor (2026-11-30, carte « Roue dentée en haut ») : les réglages s'ouvrent d'une roue en haut de chaque page.
+    if (vue !== "honte") { var roue = el('<div class="barre-haut"><button type="button" class="roue-reglages" aria-label="' + esc(__("Réglages")) + '"' + (vue === "perso" && ongletPerso === "reglages" ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>');
+      roue.querySelector("button").onclick = function () { if (vue === "perso" && ongletPerso === "reglages") return; vueAvantReglages = [vue, ongletPerso]; vue = "perso"; ongletPerso = "reglages"; rendre(); window.scrollTo(0, 0); };
+      app.appendChild(roue); }
+    app.appendChild(vue === "ile" ? vueIle() : vue === "arbre" ? vueArbre() : vue === "perso" ? vuePerso() : vue === "collections" ? vueCollections() : vue === "honte" ? vueHonte() : vueAujourdhui());
     rendreOnglets();
     revelerNom();
     scenesPersonnage();
