@@ -2844,7 +2844,7 @@ function demarrerJeu() {
     // quartier fondé (bâtiments, habitants qui vont et viennent) se pose sur son hameau et apparaît de tout près.
     var scenes = '<defs><filter id="ex-flou" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>' + I.quartiers.map(function (q, i) {
       if (!(q.fonde || q.camp) || !q.position) return "";
-      var sq = svgQuartier(q, true), m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(sq); if (!m) return "";
+      var sq = svgQuartier(q, true, vieuxCampDe(q, I)), m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(sq); if (!m) return "";
       var w = 48, h = w * m[2] / m[1], x = q.position[0] * ILE_W - w / 2, y = q.position[1] * ILE_H - h / 2;
       return '<mask id="exm' + i + '"><rect x="' + (x + 2).toFixed(1) + '" y="' + (y + 2).toFixed(1) + '" width="' + (w - 4) + '" height="' + (h - 4).toFixed(1) + '" rx="5" fill="#fff" filter="url(#ex-flou)"/></mask>' +
         '<g class="ex-scene" data-scene="' + esc(q.id) + '" mask="url(#exm' + i + ')">' + sq.replace(/^<svg /, '<svg x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w + '" height="' + h.toFixed(1) + '" ') + "</g>"; }).join("").replace(/class="ile-scene"/g, 'class="ex-sc"');
@@ -6746,6 +6746,8 @@ function demarrerJeu() {
   }
   // `dans` (Victor, 2026-11-30) : le vieux campement se dessine au centre du bourg et non plus dans un cadre à part.
   // La clairière est alors rendue en morceaux (sol, plan, étiquettes), décalée de `dans.dy`, sans fond ni fourrés.
+  // Le vieux campement du quartier `q`, s'il en garde un (le quartier du feu, une fois le village atteint).
+  function vieuxCampDe(q, I) { return q && !q.camp && q.installations.some(function (x) { return x.comp === "ile.feu"; }) ? vieuxCampIle(I) : null; }
   function svgCampFeu(q, dans) {
     if (!dans) LIEU_HAB = q.id;
     // Victor (2026-11-12) : ce que chaque savoir a posé (cercle des saisons, hutte du soigneur…) se voit sous le feu.
@@ -6962,7 +6964,7 @@ function demarrerJeu() {
       plan.push([ay, '<g transform="translate(' + ax + " " + ay + ') scale(2)">' + (gt % 4 === 0 ? svgSapin(0, 0, 11, gt) : svgFeuillu(0, -4, 4.6, gt)) + "</g>"]); }
     if (vc) { var cl = svgCampFeu(vc, { dy: haut + AVANT * PAS + 22 }); sol += cl.sol; plan = plan.concat(cl.plan); etiq += cl.etiq; }
     plan.sort(function (a, b) { return a[0] - b[0]; });
-    return '<svg class="ile-scene" viewBox="0 0 ' + W + " " + H + '" role="group" aria-label="' + esc(tx(q.nom)) + '">' + DEFS_ILE + (imageIle("quartier-" + q.id) ? svgImageIle("quartier-" + q.id, 0, 0, W, H, "slice") : sol) + plan.map(function (x) { return x[1]; }).join("") + etiq + "</svg>";
+    return '<svg class="ile-scene"' + (vc ? ' data-clair="' + (haut + AVANT * PAS + 172) + '"' : "") + ' viewBox="0 0 ' + W + " " + H + '" role="group" aria-label="' + esc(tx(q.nom)) + '">' + DEFS_ILE + (imageIle("quartier-" + q.id) ? svgImageIle("quartier-" + q.id, 0, 0, W, H, "slice") : sol) + plan.map(function (x) { return x[1]; }).join("") + etiq + "</svg>";
   }
   function vueIle() {
     var I = campIle(M.ile(C, P, maintenant())), v = el('<div class="vue vue-ile"></div>');
@@ -6982,7 +6984,7 @@ function demarrerJeu() {
       v.appendChild(el('<div class="entete"><div><div class="eyebrow" style="color:' + q.couleur + '">' + (campFeu(q) ? __("Autour du feu") : q.comptoir ? __("À l'écart, sur la côte sauvage") : __("Quartier de l'île")) + "</div><h1>" + (campFeu(q) ? __("Le campement") : esc(tx(q.nom))) + "</h1></div>" + (q.comptoir ? "" : compteur) + "</div>"));
       if (q.description && !campFeu(q)) v.appendChild(el('<p class="note">' + esc(tx(q.description)) + "</p>"));
       if (q.role && I.population && ROLES_ILE[q.role] && !campFeu(q)) v.appendChild(el('<p class="ile-vie-note" style="margin:0 0 10px">' + __("Ce quartier règle : ") + "<b>" + ROLES_ILE[q.role]().toLowerCase() + "</b> (" + Math.round(100 * I.population.niveaux[q.role]) + " %). " + __("Chaque installation en marche l'améliore.") + "</p>"));
-      var vc = !q.camp && q.installations.some(function (x) { return x.comp === "ile.feu"; }) ? vieuxCampIle(I) : null;
+      var vc = vieuxCampDe(q, I);
       var sc = el('<div class="ile-cadre">' + svgQuartier(q, false, vc) + "</div>");
       sc.onclick = function (ev) { var gv = ev.target.closest && ev.target.closest("[data-savant]"); if (gv) { ouvrirVisiteur(gv.getAttribute("data-savant")); return; }
         var ga = ev.target.closest && ev.target.closest("[data-amen]"); if (ga) { ouvrirChantierIle(); return; }
@@ -8389,7 +8391,10 @@ function demarrerJeu() {
     function montrer() {
       var k = rang(), q = fondes[k];
       // On cadre le bas du lieu : l'entrée du chemin, le rivage au port, et les dernières installations posées.
-      var sc = svgQuartier(q).replace(/viewBox="0 0 (\d+) (\d+)"/, function (m, w, h) { var hv = Math.min(+h, 170); return 'viewBox="0 ' + (q.camp ? (+h >= 400 ? 165 : 60) : Math.max(0, +h - hv - (q.decor === "quai" ? 0 : 28))) + " " + w + " " + hv + '"'; });
+      // Victor (2026-11-30) : « l'aperçu du bourg n'est pas top comparé à celui de la page de l'île ». Même scène que
+      // la page du quartier ; au bourg, on cadre la clairière du vieux campement, d'un monument à l'autre.
+      var sc0 = svgQuartier(q, false, vieuxCampDe(q, I)), clair = /data-clair="(\d+)"/.exec(sc0);
+      var sc = sc0.replace(/viewBox="0 0 (\d+) (\d+)"/, function (m, w, h) { if (clair) return 'viewBox="0 ' + (+clair[1] - 140) + " " + w + ' 262"'; var hv = Math.min(+h, 170); return 'viewBox="0 ' + (q.camp ? (+h >= 400 ? 165 : 60) : Math.max(0, +h - hv - (q.decor === "quai" ? 0 : 28))) + " " + w + " " + hv + '"'; });
       zone.innerHTML = "";
       var corps = el('<button type="button" class="ile-vig-corps" aria-label="' + __("Ouvrir ") + esc(tx(q.nom)) + '"><span class="ile-cadre">' + sc + '</span><span class="ile-vig-pied"><span><b>' + esc(tx(q.nom)) + "</b><small>" + esc(ligne) + '</small></span><span class="ile-vig-hab"><b>' + nb(I.habitants) + "</b><small>" + (I.habitants > 1 ? __("habitants") : __("habitant")) + "</small></span></span></button>");
       corps.onclick = function () { if (Date.now() - garde < 500) return; vue = "ile"; quartierVu = q.id; rendre(); window.scrollTo(0, 0); };
@@ -12665,7 +12670,7 @@ function demarrerJeu() {
       var Ib = campIle(M.ile(C, P, maintenant())), qb = Ib.quartiers.filter(function (x) { return x.camp || x.id === (r.ile ? r.ile.quartier : r.gloire.quartier); })[0];
       if (qb && qb.fonde) {
         AGES_ILE = Ib.population && Ib.habitants ? { enfants: Ib.population.enfants / Ib.habitants, anciens: Ib.population.anciens / Ib.habitants } : null;
-        var scene = el('<div class="ile-scene-bilan"><div class="ile-scene-titre"><b>' + esc(tx(qb.nom)) + "</b><span>" + esc(texteHabitants(Ib.habitants)) + __(" sur l'île") + '</span></div><div class="ile-cadre">' + svgQuartier(qb) + "</div></div>");
+        var scene = el('<div class="ile-scene-bilan"><div class="ile-scene-titre"><b>' + esc(tx(qb.nom)) + "</b><span>" + esc(texteHabitants(Ib.habitants)) + __(" sur l'île") + '</span></div><div class="ile-cadre">' + svgQuartier(qb, false, vieuxCampDe(qb, Ib)) + "</div></div>");
         var neuve = r.ile && scene.querySelector('[data-comp="' + r.ile.comp + '"]'); if (neuve) neuve.classList.add("ile-neuve");
         var gn = r.gloire && scene.querySelector('[data-gloire="' + r.gloire.id + '"]'); if (gn) gn.classList.add("ile-neuve");
         z.appendChild(scene);
