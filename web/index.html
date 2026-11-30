@@ -1096,6 +1096,19 @@ details.fiche-d[open] summary { margin-bottom: 10px; }
 .detail-f h3 { margin: 0; font-size: 18px; }
 .detail-f p { margin: 0; }
 .fermes { display: grid; gap: 8px; margin-top: 10px; }
+/* Victor (2026-11-30) : choisir l'arbre affiché. Pastilles qui défilent, la choisie à la couleur de son arbre. */
+.choix-arbre { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; margin: 0 -2px 4px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.choix-arbre::-webkit-scrollbar { display: none; }
+.choix-arbre button { --c: var(--accent); flex: none; position: relative; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 14px 6px 8px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; scroll-snap-align: center; }
+.choix-arbre button .txt { display: grid; line-height: 1.15; }
+.choix-arbre button b { font-size: 16px; white-space: nowrap; }
+.choix-arbre button .num { font-size: 14px; color: var(--muted); }
+.choix-arbre button .icone-arbre { flex: none; }
+.choix-arbre button[aria-selected="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, var(--surface)); box-shadow: inset 0 -3px 0 var(--c); }
+.choix-arbre button[aria-selected="true"] b { color: var(--c); }
+.choix-arbre .attend { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: #E8873A; box-shadow: 0 0 0 2px var(--surface); }
+.choix-arbre .ferme { border-style: dashed; }
+.choix-arbre .ferme .cadenas { width: 28px; height: 28px; display: grid; place-items: center; color: var(--muted); }
 .arbre-ferme { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--c) 55%, var(--line)); background: var(--surface-2); color: var(--ink); font: inherit; cursor: pointer; }
 .arbre-ferme .cadenas { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .arbre-ferme .txt { display: grid; gap: 2px; }
@@ -5823,7 +5836,30 @@ function demarrerJeu() {
     var t = maintenant(), v = el('<div class="vue"></div>'), xp = M.xpParStat(C, P);
     var ouverts = C.stats.filter(function (s) { return M.arbreOuvert(C, P, s.id); });
     v.appendChild(el('<div class="entete"><div><div class="eyebrow">' + ouverts.length + (ouverts.length > 1 ? __(" branches") : __(" branche")) + (ouverts.length > 1 ? __(" ouvertes") : __(" ouverte")) + __(" sur ") + C.stats.length + __('</div><h1>Arbre</h1></div></div>')));
+    // Victor (2026-11-30) : on choisit l'arbre à afficher. Une rangée de pastilles qui défile (symbole, nom, maîtrisées
+    // sur total, point si un rappel attend) ; la dernière regroupe les arbres fermés. Le choix est retenu sur l'appareil.
+    var fermes = C.stats.filter(function (s) { return !M.arbreOuvert(C, P, s.id); });
+    var choix = arbreAffiche();
+    if (choix !== "fermes" && !ouverts.some(function (s) { return s.id === choix; })) choix = ouverts.length ? ouverts[0].id : "fermes";
+    if (choix === "fermes" && !fermes.length && ouverts.length) choix = ouverts[0].id;
+    var rangee = el('<div class="choix-arbre" role="tablist" aria-label="' + esc(__("Choisir l'arbre")) + '"></div>');
     ouverts.forEach(function (s) {
+      var comps = C.parStat[s.id], acquis = 0, attend = false;
+      comps.forEach(function (k) { var e = M.statut(C, P, k.id, t).etat; if (e === "maitrisee" || e === "a_reviser") acquis++; if (e === "a_reviser") attend = true; });
+      var bt = el('<button type="button" role="tab" style="--c:' + couleur(s.id) + '" aria-selected="' + (s.id === choix) + '">' + iconeArbre(s.id, 28) +
+        '<span class="txt"><b>' + esc(tx(s.nom)) + '</b><span class="num">' + acquis + "/" + comps.length + "</span></span>" + (attend ? '<i class="attend" title="' + esc(__("Un rappel attend")) + '"></i>' : "") + "</button>");
+      bt.onclick = function () { memoriserArbre(s.id); rendre(); };
+      rangee.appendChild(bt);
+    });
+    if (fermes.length) {
+      var bf0 = el('<button type="button" role="tab" class="ferme" aria-selected="' + (choix === "fermes") + '"><span class="cadenas" aria-hidden="true">' + ICONE_CADENAS + '</span><span class="txt"><b>' + __("À découvrir") + '</b><span class="num">' + fermes.length + (fermes.length > 1 ? __(" arbres") : __(" arbre")) + "</span></span></button>");
+      bf0.onclick = function () { memoriserArbre("fermes"); rendre(); };
+      rangee.appendChild(bf0);
+    }
+    v.appendChild(rangee);
+    // La pastille choisie vient au milieu de la rangée, même après un retour sur l'onglet.
+    setTimeout(function () { var sel = rangee.querySelector('[aria-selected="true"]'); if (sel) rangee.scrollLeft = sel.offsetLeft - (rangee.clientWidth - sel.offsetWidth) / 2; }, 0);
+    ouverts.filter(function (s) { return s.id === choix; }).forEach(function (s) {
       var comps = C.parStat[s.id], nv = M.niveau(C, xp[s.id]);
       var b = el('<section class="bloc branche" style="--c:' + couleur(s.id) + '"><div class="tete"><div><h2>' + esc(tx(s.nom)) + '</h2><div class="sous">' + esc(tx(s.branche)) + __('</div></div><span class="niveau num">niv. ') + nv.niveau + '</span></div><div class="diamant"></div></section>');
       var d = b.querySelector(".diamant");
@@ -5856,14 +5892,16 @@ function demarrerJeu() {
       v.appendChild(b);
     });
     // Les arbres encore fermés : chacun s'ouvre sur le parcours, par une case à ses couleurs.
-    var fermes = C.stats.filter(function (s) { return !M.arbreOuvert(C, P, s.id); });
-    if (fermes.length) {
+    if (choix === "fermes" && fermes.length) {
       var bf = el(__('<section class="bloc"><h2>Branches à découvrir</h2><p class="note">Chaque arbre s\'ouvre sur le parcours : réussis l\'épreuve d\'une case à ses couleurs.</p><div class="fermes"></div></section>'));
       fermes.forEach(function (s) { bf.querySelector(".fermes").appendChild(carteFermee(s)); });
       v.appendChild(bf);
     }
     return v;
   }
+  var CLE_ARBRE_VU = "arbre.arbre-affiche";
+  function arbreAffiche() { try { return localStorage.getItem(CLE_ARBRE_VU) || ""; } catch (e) { return ""; } }
+  function memoriserArbre(id) { try { localStorage.setItem(CLE_ARBRE_VU, id); } catch (e) {} }
   function carteFermee(s) {
     var b = el('<button type="button" class="arbre-ferme" style="--c:' + couleur(s.id) + '"><span class="cadenas" aria-hidden="true">' + ICONE_CADENAS + '</span><span class="txt"><b>' + esc(tx(s.nom)) + "</b><span>" + esc(tx(s.branche)) + "</span>" +
       __('<span class="meta">S\'ouvre sur le parcours, par une case de cet arbre.</span>') + "</span></button>");
