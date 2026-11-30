@@ -1114,6 +1114,9 @@ details.fiche-d[open] summary { margin-bottom: 10px; }
 .carte-f b, .carte-f .an, .carte-f.nouveau::after { transition: opacity .25s; }
 .carte-f[aria-selected="false"] b, .carte-f[aria-selected="false"].nouveau::after { opacity: 0; }
 .carte-f[aria-selected="false"] .an { font-size: 11px; }
+.carte-f .chrono-f { position: absolute; top: 6px; right: 6px; display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; line-height: 1; }
+.carte-f .chrono-f.trouve { color: var(--ok, #1f8a4c); } .carte-f .chrono-f.rate { color: var(--ko, #b3261e); }
+.carte-f.chrono-seul { border-style: dashed; }
 .carte-f.ombre .pastille-f { background: color-mix(in srgb, var(--ink) 25%, transparent); }
 .nav-f { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 4px; }
 .nav-f .btn { min-width: 52px; }
@@ -2071,7 +2074,7 @@ function demarrerJeu() {
   var C = null, P = null, vue = "aujourdhui", quiz = null, feuille = null, ecrire = null;
   // Victor (2026-11-30) : l'île se range en onglets (carte, objectifs, bâtir, habitants, ressources).
   var ongletIle = "carte", vueAvantReglages = null;
-  var friseToutes = false, friseCentre = null, collection = "frise", ongletPerso = "avatar", ongletSucces = "stats", filtreFrise = null, cachePlateau = { cle: null, svg: "" };
+  var friseToutes = false, friseChronoSeul = false, friseCentre = null, collection = "frise", ongletPerso = "avatar", ongletSucces = "stats", filtreFrise = null, cachePlateau = { cle: null, svg: "" };
   var JOUR_MS = 86400000;
   var stockage = { compte: false, db: null, ref: null, minuteur: null, etat: __("Ce navigateur") };
   // Dans l'app Android (Capacitor), les plugins natifs remplacent ce que la page web demande à Claude.
@@ -8906,7 +8909,7 @@ function demarrerJeu() {
 
   function blocFrise() {
     var t = maintenant(), b = el('<div class="bloc"></div>');
-    b.appendChild(el(__('<p class="note">Les dates s\'ajoutent quand ton pion s\'arrête sur une case du plateau, ou quand tu maîtrises une compétence. Au premier tour, la frise suit ton pion : une date attend qu\'il ait atteint son époque.</p>')));
+    b.appendChild(el(__('<p class="note">Les dates s\'ajoutent quand ton pion s\'arrête sur une case du plateau, ou quand tu maîtrises une compétence. Au premier tour, la frise suit ton pion : une date attend qu\'il ait atteint son époque. Tout ce que tu as daté au Chrono s\'y retrouve aussi, marqué ✓ si tu l\'as déjà trouvé.</p>')));
     b.appendChild(legendeEpoques());
     var fl = el(__('<div class="filtres" role="group" aria-label="Filtrer par branche"></div>'));
     [null].concat(C.stats.map(function (s) { return s.id; })).forEach(function (id) {
@@ -8919,22 +8922,34 @@ function demarrerJeu() {
     // Victor (2026-11-01) : les dates d'un arbre éteint ne s'affichent pas, même gagnées dans une autre partie.
     var tous = C.evenements.filter(function (e) { return (!e.stat || statActif(e.stat)) && (!filtreFrise || e.stat === filtreFrise); });
     var nbVues = tous.filter(function (e) { return P.evenements[e.id]; }).length;
+    // Victor (2026-11-30) : les dates croisées au Chrono (frise, livres, savants, objets, savoirs de l'île) s'ajoutent.
+    var vuesC = {}, chrono = M.datesChronoVues(C, P).filter(function (x) { return (!x.stat || statActif(x.stat)) && (!filtreFrise || x.stat === filtreFrise); });
+    chrono.forEach(function (x) { vuesC[x.cle] = x; });
     var tg = el(__('<label class="interrupteur" for="frise-toutes" style="margin:4px 0 8px"><span class="note" style="margin:0">Montrer aussi les dates à découvrir (') + (tous.length - nbVues) + ')</span><input type="checkbox" id="frise-toutes"></label>');
     tg.querySelector("input").checked = friseToutes;
     tg.querySelector("input").onchange = function (ev) { friseToutes = ev.target.checked; friseCentre = null; rendre(); };
     b.appendChild(tg);
+    if (chrono.length) {
+      var tc = el('<label class="interrupteur" for="frise-chrono" style="margin:0 0 8px"><span class="note" style="margin:0">' + __("Seulement les dates du Chrono ({n})", { n: chrono.length }) + '</span><input type="checkbox" id="frise-chrono"></label>');
+      tc.querySelector("input").checked = friseChronoSeul;
+      tc.querySelector("input").onchange = function (ev) { friseChronoSeul = ev.target.checked; friseCentre = null; rendre(); };
+      b.appendChild(tc);
+    } else friseChronoSeul = false;
     // v7 : la frise est un cylindre vu de côté. Le passé à gauche, le futur à droite, la date du centre se lit.
-    var evs = tous.filter(function (e) { return friseToutes || P.evenements[e.id]; })
-      .map(function (e, i) { return { e: e, i: i }; }).sort(function (a, b) { return a.e.annee - b.e.annee || a.i - b.i; }).map(function (x) { return x.e; });
+    // Chaque point : une date de la frise (e), ou une chose datée au Chrono hors frise (x) ; `vu` : sa fiche du Chrono.
+    var evs = tous.map(function (e) { var v = vuesC["frise:" + e.id]; return { cle: "frise:" + e.id, e: e, x: null, vu: v || null, annee: e.annee, epoque: e.epoque, stat: e.stat, ok: !!P.evenements[e.id], t: Math.max(P.evenements[e.id] || -1, v && v.dernier || -1) }; })
+      .concat(chrono.filter(function (x) { return x.sorte !== "frise"; }).map(function (x) { return { cle: x.cle, e: null, x: x, vu: x, annee: x.debut, epoque: epoqueAnnee(x.debut), stat: x.stat, ok: true, t: x.dernier || -1 }; }))
+      .filter(function (p) { return friseChronoSeul ? p.vu : friseToutes || p.ok || p.vu; })
+      .map(function (p, i) { p.i = i; return p; }).sort(function (a, c) { return a.annee - c.annee || a.i - c.i; });
     if (!evs.length) { b.appendChild(el('<p class="meta">' + (tous.length ? (M.modeIle(P) ? __("Aucune date découverte pour l'instant. Maîtrise une compétence.") : __("Aucune date découverte pour l'instant. Fais avancer ton pion ou maîtrise une compétence.")) : __("Aucune date pour cette branche.")) + "</p>")); return b; }
-    var pos = evs.map(function (e) { return e.id; }).indexOf(friseCentre);
+    var pos = evs.map(function (p) { return p.cle; }).indexOf(friseCentre);
     if (pos < 0) {
       var tMax = -1; pos = 0;
-      evs.forEach(function (e, i) { var d = P.evenements[e.id]; if (d != null && d >= tMax) { tMax = d; pos = i; } });
+      evs.forEach(function (p, i) { if (p.t >= 0 && p.t >= tMax) { tMax = p.t; pos = i; } });
     }
     var eres = el(__('<div class="eres" role="group" aria-label="Aller à une époque"></div>')), debutEre = {};
     C.frise.epoques.forEach(function (ep) {
-      var idx = evs.map(function (e) { return e.epoque; }).indexOf(ep.id); if (idx < 0) return;
+      var idx = evs.map(function (p) { return p.epoque; }).indexOf(ep.id); if (idx < 0) return;
       debutEre[ep.id] = idx;
       var nb = tous.filter(function (e) { return e.epoque === ep.id && P.evenements[e.id]; }).length, tot = tous.filter(function (e) { return e.epoque === ep.id; }).length;
       var bt = el('<button type="button" class="ep-' + ep.id + '" data-ere="' + ep.id + '"><b>' + esc(tx(ep.nom)) + '</b><span class="num">' + nb + " / " + tot + "</span></button>");
@@ -8943,11 +8958,12 @@ function demarrerJeu() {
     });
     b.appendChild(eres);
     var cyl = el(__('<div class="cylindre" tabindex="0" role="listbox" aria-label="Frise chronologique : flèches gauche et droite pour tourner, Entrée pour lire"><div class="axe-f" aria-hidden="true"></div><span class="sens g" aria-hidden="true">← passé</span><span class="sens d" aria-hidden="true">futur →</span></div>'));
-    var cartes = evs.map(function (e, i) {
-      var ok = !!P.evenements[e.id], neuf = ok && t - P.evenements[e.id] < JOUR_MS;
-      var visuel = imageEvenement(e, 44, null, !ok) || '<span class="pastille-f" aria-hidden="true">' + esc(statActif(e.stat) ? tx(stat(e.stat).nom).charAt(0) : "·") + "</span>";
-      var c = el('<button type="button" role="option" class="carte-f' + (ok ? "" : " ombre") + (neuf ? " nouveau" : "") + '" data-i="' + i + '" style="--c:' + couleur(e.stat) + '">' + visuel +
-        '<span class="an">' + (ok ? pastilleDate(e.annee, dateDe(e), true) : esc(siecle(e.annee))) + "</span><b>" + (ok ? esc(tx(e.titre)) : "???") + "</b></button>");
+    var cartes = evs.map(function (p, i) {
+      var e = p.e, x = p.x, ok = p.ok, lu = ok || !!p.vu, neuf = e ? ok && t - P.evenements[e.id] < JOUR_MS : x.vus === 1 && t - (x.dernier || 0) < JOUR_MS;
+      var visuel = (e ? imageEvenement(e, 44, null, !lu) : visuelChrono(x, 44)) || '<span class="pastille-f" aria-hidden="true">' + esc(statActif(p.stat) ? tx(stat(p.stat).nom).charAt(0) : "·") + "</span>";
+      var marque = p.vu ? '<span class="chrono-f ' + (p.vu.justes ? "trouve" : "rate") + '" aria-label="' + esc(p.vu.justes ? __("Trouvée au Chrono") : __("Ratée au Chrono")) + '">' + logoChrono(16) + (p.vu.justes ? "✓" : "✗") + "</span>" : "";
+      var c = el('<button type="button" role="option" class="carte-f' + (lu ? "" : " ombre") + (ok ? "" : lu ? " chrono-seul" : "") + (neuf ? " nouveau" : "") + '" data-i="' + i + '" style="--c:' + couleur(p.stat) + '">' + marque + visuel +
+        '<span class="an">' + (lu ? pastilleDate(p.annee, e ? dateDe(e) : dateChrono(x), true) : esc(siecle(p.annee))) + "</span><b>" + (lu ? esc(e ? tx(e.titre) : x.titre) : "???") + "</b></button>");
       cyl.appendChild(c);
       return c;
     });
@@ -8968,15 +8984,19 @@ function demarrerJeu() {
       });
     }
     function maj() {
-      var e = evs[pos], ok = !!P.evenements[e.id], s = stat(e.stat);
-      friseCentre = e.id;
+      var p = evs[pos], e = p.e, x = p.x, ok = p.ok, s = stat(p.stat), vu = p.vu;
+      friseCentre = p.cle;
       nav.querySelector(".num").textContent = (pos + 1) + " / " + evs.length;
       nav.querySelector('[data-d="-1"]').disabled = pos === 0;
       nav.querySelector('[data-d="1"]').disabled = pos === evs.length - 1;
-      eres.querySelectorAll("[data-ere]").forEach(function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-ere") === e.epoque ? "true" : "false"); });
-      detail.innerHTML = '<div class="eyebrow" style="color:' + couleur(e.stat) + '">' + esc(ok ? dateDe(e) : siecle(e.annee)) + esc(avecArbre(s.id)) + "</div><h3>" + (ok ? esc(tx(e.titre)) : __("Date à découvrir")) + "</h3><p>" + esc(ok ? tx(e.phrase) : __("Pour l'ajouter : ") + commentDater(e)) + "</p>" +
-        (ok ? __('<button type="button" class="btn">Lire l\'histoire</button>') : "");
-      var bl = detail.querySelector("button"); if (bl) bl.onclick = function () { ouvrirEvenement(e); };
+      eres.querySelectorAll("[data-ere]").forEach(function (z) { z.setAttribute("aria-pressed", z.getAttribute("data-ere") === p.epoque ? "true" : "false"); });
+      var lu = ok || !!vu, date = e ? (lu ? dateDe(e) : siecle(e.annee)) : dateChrono(x);
+      detail.innerHTML = '<div class="eyebrow" style="color:' + couleur(p.stat) + '">' + esc(date) + esc(s ? avecArbre(s.id) : "") + (x ? " · " + esc(SORTE_CHRONO[x.sorte]) : "") + "</div><h3>" + (lu ? esc(e ? tx(e.titre) : x.titre) : __("Date à découvrir")) + "</h3>" +
+        (e ? "<p>" + esc(lu ? tx(e.phrase) : __("Pour l'ajouter : ") + commentDater(e)) + "</p>" : "") +
+        (vu ? '<p class="meta chrono-bilan-f">' + esc(texteVuChrono(vu)) + "</p>" : "") +
+        (e && !ok && vu ? '<p class="meta">' + esc(__("Pas encore gagnée : ") + commentDater(e)) + "</p>" : "") +
+        (lu ? '<button type="button" class="btn">' + (e ? __("Lire l'histoire") : __("Lire la fiche")) + "</button>" : "");
+      var bl = detail.querySelector("button"); if (bl) bl.onclick = function () { ouvrirPointFrise(p); };
       var ere = eres.querySelector('[aria-pressed="true"]'); if (ere && ere.scrollIntoView && eres.scrollWidth > eres.clientWidth) eres.scrollLeft = ere.offsetLeft - 16;
     }
     function aller(i) { pos = Math.max(0, Math.min(evs.length - 1, i)); cyl.classList.remove("glisse"); placer(pos); maj(); }
@@ -9003,12 +9023,12 @@ function demarrerJeu() {
       if (Date.now() - finGl < 350) return;
       var c = ev.target.closest && ev.target.closest(".carte-f"); if (!c) return;
       var i = +c.getAttribute("data-i");
-      if (i === pos) ouvrirEvenement(evs[i]); else aller(i);
+      if (i === pos) ouvrirPointFrise(evs[i]); else aller(i);
     };
     cyl.onkeydown = function (ev) {
       if (ev.key === "ArrowLeft") { ev.preventDefault(); aller(pos - 1); }
       else if (ev.key === "ArrowRight") { ev.preventDefault(); aller(pos + 1); }
-      else if (ev.key === "Enter") { ev.preventDefault(); ouvrirEvenement(evs[pos]); }
+      else if (ev.key === "Enter") { ev.preventDefault(); ouvrirPointFrise(evs[pos]); }
     };
     b.appendChild(cyl); b.appendChild(nav); b.appendChild(detail);
     placer(pos); maj();
@@ -9024,10 +9044,34 @@ function demarrerJeu() {
     var k = caseDeDate(e), kc = e.condition && e.condition.type === "competence_maitrisee" && C.parId[e.condition.id];
     return (e.icone && svgSprite(e.icone, taille, label, verrou)) || (k && svgSprite(k.icone, taille, label, verrou)) || (kc && kc.embleme && svgSprite(kc.embleme, taille, label, verrou)) || "";
   }
+  // Ce que le Chrono a retenu d'une date : trouvée ou non, combien de fois.
+  function texteVuChrono(v) {
+    var fois = function (n) { return n > 1 ? __("{n} fois", { n: n }) : __("une fois"); };
+    return v.justes ? __("Datée au Chrono : trouvée {j} fois sur {n}.", { j: v.justes, n: v.vus }) + (v.rate ? " " + __("Ratée la dernière fois : elle reviendra.") : "")
+      : __("Croisée au Chrono ({n}), pas encore trouvée : elle reviendra.", { n: fois(v.vus) });
+  }
+  // Un point de la frise ouvre sa fiche : l'histoire d'une date, ou la fiche du livre, du savant, de l'objet, du savoir.
+  function ouvrirPointFrise(p) {
+    if (p.e) return ouvrirEvenement(p.e);
+    var x = p.x, o = x.chose;
+    if (x.sorte === "livre") return ouvrirLivre(o, true);
+    if (x.sorte === "objet") return ouvrirObjet(o);
+    if (x.sorte === "savant") { var pe = personnesConnues().filter(function (q) { return q.p.id === o.id; })[0]; return ouvrirPersonne(pe || { p: o, famille: "savant" }); }
+    if (x.sorte === "savoir" && C.parId[o.savoir]) {
+      feuilleSimple('<div class="vitrine" style="padding:14px">' + badgeComp(C.parId[o.savoir], 96) + '</div><div class="eyebrow" style="color:' + couleur(p.stat) + '">' + esc(dateChrono(x)) + esc(avecArbre(p.stat)) + " · " + esc(SORTE_CHRONO.savoir) + "</div><h2>" + esc(x.titre) + "</h2>" +
+        "<p>" + esc(__("La plus ancienne trace connue du savoir « {s} ».", { s: tx(C.parId[o.savoir].nom) })) + '</p><p class="meta">' + esc(texteVuChrono(x)) + __('</p><p class="meta">Source : ') + esc(o.source) + "</p>", x.titre);
+    }
+  }
   function ouvrirEvenement(e) {
     var ok = !!P.evenements[e.id], s = stat(e.stat), k = caseDeDate(e), img = imageEvenement(e, 96, tx(e.titre));
+    var vu = M.datesChronoVues(C, P).filter(function (x) { return x.cle === "frise:" + e.id; })[0];
     var html = "";
-    if (ok) {
+    if (!ok && vu) {
+      // Victor (2026-11-30) : vue au Chrono (passage d'âge), pas encore gagnée : on la relit, elle reste à gagner.
+      if (img) html += '<div class="vitrine" style="padding:14px">' + img + "</div>";
+      html += '<div class="eyebrow" style="color:' + couleur(s.id) + '">' + esc(dateDe(e)) + esc(avecArbre(s.id)) + "</div><h2>" + esc(tx(e.titre)) + "</h2><p><b>" + esc(tx(e.phrase)) + '</b></p><p class="meta">' + esc(texteVuChrono(vu)) + "</p>" +
+        __("<p class=\"meta\">Pour la gagner sur ta frise : ") + esc(commentDater(e)) + __('</p><p class="meta">Source : ') + esc(e.source) + "</p>";
+    } else if (ok) {
       if (img) html += '<div class="vitrine" style="padding:14px">' + img + "</div>";
       html += '<div class="eyebrow" style="color:' + couleur(s.id) + '">' + esc(dateDe(e)) + esc(avecArbre(s.id)) + (k ? "" : "") + "</div><h2>" + esc(tx(e.titre)) + "</h2><p><b>" + esc(tx(e.phrase)) + "</b></p><p>" + esc(tx(k ? k.histoire : e.detail) || "") + __('</p><p class="meta">Source : ') + esc(e.source) + "</p>";
     } else {

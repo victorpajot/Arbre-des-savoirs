@@ -4467,6 +4467,24 @@
     if (lim != null) out = out.filter(function (x) { return x.debut <= lim; });
     return out;
   }
+  // Victor (2026-11-30) : toute date déjà posée au Chrono (quel que soit le mode : case, offerte, île, passage d'âge)
+  // se retrouve ensuite sur la frise des Collections. On relit chaque fiche du Chrono et on retrouve sa chose datée :
+  // date de la frise, livre, savant, objet ou plus ancienne trace d'un savoir de l'île. Rien ne se débloque ici : une
+  // date de la frise pas encore gagnée y reste à gagner, elle est seulement marquée « vue au Chrono ».
+  function datesChronoVues(contenu, partie) {
+    var F = partie.siecles && partie.siecles.fiches || {}, out = [], par = {};
+    (contenu.evenements || []).forEach(function (e) { par["frise:" + e.id] = { sorte: "frise", o: e, titre: e.titre, debut: e.annee, fin: e.annee, stat: e.stat }; });
+    (contenu.livres || []).forEach(function (l) { par["livre:" + l.id] = { sorte: "livre", o: l, titre: l.titre, debut: l.annee, fin: l.annee, stat: l.stat }; });
+    (contenu.avatar && contenu.avatar.savants || []).forEach(function (s) { var a = lireAnnees(s.annees); if (a) par["savant:" + s.id] = { sorte: "savant", o: s, titre: s.nom, debut: a.debut, fin: a.fin, stat: s.theme }; });
+    (contenu.objets || []).forEach(function (o) { par["objet:" + o.id] = { sorte: "objet", o: o, titre: o.nom, debut: o.annee, fin: o.annee, stat: o.theme }; });
+    (contenu.ile && contenu.ile.chronologie || []).forEach(function (c) { var k = contenu.parId && contenu.parId[c.savoir]; if (k) par["savoir:" + c.savoir] = { sorte: "savoir", o: c, titre: c.titre, debut: c.annee, fin: c.fin != null ? c.fin : c.annee, stat: k.stat }; });
+    Object.keys(F).forEach(function (cle) {
+      var f = F[cle], x = par[cle]; if (!f || !f.vus || !x || x.debut == null) return;
+      out.push({ cle: cle, sorte: x.sorte, id: cle.slice(cle.indexOf(":") + 1), chose: x.o, titre: TX(x.titre), debut: Number(x.debut), fin: Number(x.fin), stat: x.stat || null,
+        source: x.o.source || null, vus: f.vus, justes: f.justes || 0, rate: !!f.rate, dernier: f.dernier || null });
+    });
+    return out.sort(function (a, b) { return a.debut - b.debut; });
+  }
   // Tranche de la préhistoire d'une année (0 : la plus ancienne) ; au-delà de la préhistoire, hors tranches.
   function trancheChrono(T, annee, pre) { if (annee >= pre) return T.length + 2; var n = 0; T.forEach(function (b) { if (annee >= b) n++; }); return n; }
   function texteTranche(T, k, pre) {
@@ -5916,7 +5934,7 @@
     jouerPlateau: jouerPlateau,
     murDeLaHonte: murDeLaHonte,
     reglesChrono: reglesChrono, etatChrono: etatChrono, creneau: creneau, anneeDuCreneau: anneeDuCreneau, texteCreneau: texteCreneau, texteSiecle: texteSiecle,
-    reservoirChrono: reservoirChrono, reservoirPassage: reservoirPassage, texteTranche: texteTranche, trancheChrono: trancheChrono, chronoEnAttente: chronoEnAttente, offreChrono: offreChrono, chronoPossible: chronoPossible, chronoActif: chronoActif, chronoSpontane: chronoSpontane,
+    reservoirChrono: reservoirChrono, reservoirPassage: reservoirPassage, datesChronoVues: datesChronoVues, texteTranche: texteTranche, trancheChrono: trancheChrono, chronoEnAttente: chronoEnAttente, offreChrono: offreChrono, chronoPossible: chronoPossible, chronoActif: chronoActif, chronoSpontane: chronoSpontane,
     lancerChrono: lancerChrono, jeuChrono: jeuChrono, memoireDates: memoireDates, reglesMemoire: reglesMemoire, hoshiVu: hoshiVu, hoshiAttend: hoshiAttend, hoshiLu: hoshiLu, indiceAchete: indiceAchete, acheterIndice: acheterIndice, aiderChrono: aiderChrono, ancresChrono: ancresChrono, majeurAnnee: majeurAnnee, indiceChrono: indiceChrono, anneeQuestion: anneeQuestion, imageMemoire: imageMemoire, imagesAnnee: imagesAnnee, quizMajeur: quizMajeur, terminerQuizMajeur: terminerQuizMajeur, quizMajeurPaye: quizMajeurPaye, anneeChrono: anneeChrono, repondreChrono: repondreChrono, terminerChrono: terminerChrono, statsChrono: statsChrono,
     retenterOubli: retenterOubli,
   };

@@ -1741,6 +1741,15 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
   // Le faux est retenu, il revient en tête au prochain tirage.
   const rate = j.questions[4].cle;
   assert.ok(P.siecles.fiches[rate].rate);
+  // Victor (2026-11-30) : chaque date posée au Chrono se retrouve sur la frise, trouvée ou ratée, sans rien débloquer.
+  { const vues = M.datesChronoVues(C, P), cles = j.questions.map(q => q.cle);
+    assert.deepEqual(vues.map(x => x.cle).sort(), cles.slice().sort(), "les 5 dates de la partie, et rien d'autre");
+    assert.ok(vues.find(x => x.cle === rate).justes === 0 && vues.find(x => x.cle === j.questions[0].cle).justes === 1, "trouvée ou ratée");
+    assert.ok(vues.every((x, i) => i === 0 || vues[i - 1].debut <= x.debut), "rangées dans le temps");
+    assert.ok(vues.every(x => x.chose && x.titre && x.debut != null), "chaque date garde sa chose (fiche à rouvrir)");
+    const Q = JSON.parse(JSON.stringify(P)); Q.siecles.fiches["savoir:ile.feu"] = { niveau: 1, vus: 1, justes: 0, rate: true };
+    if (C.ile && C.ile.chronologie && C.ile.chronologie.some(c => c.savoir === "ile.feu")) assert.ok(M.datesChronoVues(C, Q).some(x => x.cle === "savoir:ile.feu" && x.sorte === "savoir"), "la plus ancienne trace d'un savoir de l'île, vue au passage d'âge");
+    const ev = Object.keys(P.evenements).length; M.datesChronoVues(C, Q); assert.equal(Object.keys(P.evenements).length, ev, "rien ne se débloque"); }
 
   // Échec sur la case : la case est consommée, le pion ne bouge pas.
   P = prep(); P.plateau.speciaux = { [R.cases[0]]: { type: "chrono" } }; P.plateau.idx = i14 - 2; P.plateau.position = rt[i14 - 2]; M.deplacer(C, P, 2, T, "quiz");
