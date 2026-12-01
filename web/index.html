@@ -4230,8 +4230,8 @@ function demarrerJeu() {
     liste.forEach(function (o) {
       // Victor (2026-12-01) : icônes seules, sans texte ; le nom reste pour les lecteurs d'écran et au survol.
       var b = el('<button type="button" aria-label="' + esc(o.nom) + '" title="' + esc(o.nom) + '">' + o.icone + (o.id === "aujourdhui" && dus ? '<span class="badge">' + dus + "</span>" : "") + "</button>");
-      if (o.id === vue) b.setAttribute("aria-current", "page");
-      b.onclick = function () { if (o.id === "ile" && vue === "ile") { if (!quartierVu && !lieuVu) ongletIle = "carte"; quartierVu = lieuVu = null; } vue = o.id; rendre(); window.scrollTo(0, 0); };
+      if (o.id === vue && !(vue === "perso" && ongletPerso === "reglages")) b.setAttribute("aria-current", "page");
+      b.onclick = function () { if (ongletPerso === "reglages") { ongletPerso = "avatar"; vueAvantReglages = null; } if (o.id === "ile" && vue === "ile") { if (!quartierVu && !lieuVu) ongletIle = "carte"; quartierVu = lieuVu = null; } vue = o.id; rendre(); window.scrollTo(0, 0); };
       nav.appendChild(b);
     });
   }
@@ -8557,11 +8557,9 @@ function demarrerJeu() {
     // v10 : le personnage se range en onglets ; l'IA et les ennemis y ont leur place.
     var onglets = [["avatar", __("Avatar")], ["succes", __("Succès")], ["stats", __("Stats")]].concat(M.dramaturgie(C) ? [["ia", M.nomIA(C, P) || __("IA")]] : []).concat(C.ennemis.length ? [["ennemis", __("Ennemis")]] : []);
     if (ongletPerso === "reglages") {
-      // Les réglages, ouverts par la roue : une page à part, avec un chemin de retour.
+      // Les réglages, ouverts par la roue : une page à part. Victor (2026-12-01) : plus de bouton Retour, on en sort par la
+      // barre du bas (Accueil ou une rubrique).
       v.innerHTML = "";
-      var ret = el('<button type="button" class="ile-retour">' + __("← Retour") + "</button>");
-      ret.onclick = function () { var a = vueAvantReglages || ["perso", "avatar"]; vueAvantReglages = null; vue = a[0]; ongletPerso = a[1] === "reglages" ? "avatar" : a[1]; rendre(); window.scrollTo(0, 0); };
-      v.appendChild(ret);
       v.appendChild(el('<div class="entete"><div><div class="eyebrow">' + __("Le jeu") + "</div><h1>" + __("Réglages") + "</h1></div></div>"));
       onglets = [];
     }
@@ -12920,7 +12918,7 @@ function demarrerJeu() {
     // les icônes Île, Arbre, Personnage, Collections montent en haut.
     var bas = document.getElementById("barre-bas"); bas.innerHTML = "";
     { var dusH = M.rappelsDus(C, P, maintenant()).length, roue = el('<div class="barre-haut"><button type="button" class="btn-aujourdhui"' + (vue === "aujourdhui" ? ' aria-current="page"' : "") + ">" + ONGLETS[0].icone + '<span class="mot">' + ONGLETS[0].nom + "</span>" + (dusH ? '<span class="badge">' + dusH + "</span>" : "") + '</button><div class="in" id="onglets-bas"></div><button type="button" class="roue-reglages" aria-label="' + esc(__("Réglages")) + '"' + (vue === "perso" && ongletPerso === "reglages" ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>');
-      roue.querySelector(".btn-aujourdhui").onclick = function () { vue = "aujourdhui"; rendre(); window.scrollTo(0, 0); };
+      roue.querySelector(".btn-aujourdhui").onclick = function () { if (ongletPerso === "reglages") { ongletPerso = "avatar"; vueAvantReglages = null; } vue = "aujourdhui"; rendre(); window.scrollTo(0, 0); };
       roue.querySelector(".roue-reglages").onclick = function () { if (vue === "perso" && ongletPerso === "reglages") return; vueAvantReglages = [vue, ongletPerso]; vue = "perso"; ongletPerso = "reglages"; rendre(); window.scrollTo(0, 0); };
       bas.appendChild(roue); }
     app.appendChild(vue === "ile" ? vueIle() : vue === "arbre" ? vueArbre() : vue === "perso" ? vuePerso() : vue === "collections" ? vueCollections() : vue === "honte" ? vueHonte() : vueAujourdhui());
