@@ -1690,10 +1690,11 @@ html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0p
 .ile-resume-age { font-size: 20px; }
 .ile-resume-barre { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .ile-resume-barre i { display: block; height: 100%; background: #2E8B57; }
 .ile-resume-n { font-size: 14px; color: var(--muted); } .ile-resume-suite { font-size: 17px; line-height: 1.4; } .ile-resume-lien { font-weight: 700; color: var(--accent); font-size: 15px; }
-.ile-onglets { margin: 0 0 12px; }
-.ile-onglets { gap: 2px; }
-.ile-onglets button { font-size: 12px; padding: 0 1px; position: relative; text-overflow: clip; }
-.ile-onglets .pastille-o { margin-left: 2px; min-width: 15px; height: 15px; padding: 0 3px; font-size: 10px; }
+.ile-onglets { display: grid; gap: 4px; margin: 0 0 12px; }
+.ile-onglets button { --c: var(--accent); position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 64px; padding: 7px 1px 6px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: clamp(10.5px, 3vw, 13px); letter-spacing: -.2px; font-weight: 700; cursor: pointer; min-width: 0; }
+.ile-onglets button > span:not(.pastille-o) { white-space: nowrap; }
+.ile-onglets button[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, var(--surface)); box-shadow: inset 0 -3px 0 var(--c); color: var(--c); }
+.ile-onglets .pastille-o { position: absolute; top: 3px; right: 3px; margin: 0; min-width: 17px; height: 17px; padding: 0 4px; font-size: 11px; }
 .pastille-o { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; margin-left: 3px; border-radius: 9px; background: var(--warn); color: #fff; font-size: 11px; font-family: var(--f-mono); vertical-align: 1px; }
 .ile-quete-gain { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0 8px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 17px; line-height: 1.4; }
 
@@ -7081,10 +7082,20 @@ function demarrerJeu() {
     if (OI) {
       var nBatir = (I.ressources ? amenagementsABatir() : 0) + I.quartiers.filter(function (x) { return x.aOuvrir; }).length;
       var nObj = epreuvesAttente().length + (I.ages && I.ages.age.chrono ? 1 : 0);
-      var segI = el('<div class="segments ile-onglets" role="group" aria-label="' + esc(__("Rubrique de l'île")) + '"></div>');
+      // Victor (2026-12-01) : « colore les onglets et rajoute-leur des icônes, un peu comme celles des arbres ». Chaque
+      // rubrique a sa couleur et son symbole blanc sur un carré arrondi, comme les pastilles du sélecteur d'arbre.
+      var ICO_ILE = {
+        carte: ["#1B9AA0", '<path d="M9 14 17 11 27 14 35 11 V30 L27 33 17 30 9 33Z"/><path d="M17 11V30M27 14V33"/>'],
+        objectifs: ["#D4573C", '<circle cx="22" cy="22" r="12"/><circle cx="22" cy="22" r="6"/><circle cx="22" cy="22" r="1.4" fill="#fff"/>'],
+        batir: ["#B07A36", '<path d="M13 33 26 20"/><path d="M22 12 32 22 28 26 18 16Z" fill="#fff"/>'],
+        habitants: ["#4674B0", '<circle cx="16.5" cy="16" r="4"/><path d="M9 33c0-6 3.500-9 7.500-9s7.500 3 7.500 9"/><circle cx="29" cy="18" r="3.200"/><path d="M27.500 25c4 0 7.500 2.500 7.500 8"/>'],
+        ressources: ["#5A9638", '<path d="M11 18 22 12 33 18 V28 L22 34 11 28Z"/><path d="M11 18 22 24 33 18M22 24V34"/>']
+      };
+      function icoIle(id) { var x = ICO_ILE[id]; return '<svg class="icone-arbre" viewBox="0 0 44 44" width="30" height="30" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="12" fill="' + x[0] + '"/><g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + x[1] + "</g></svg>"; }
+      var segI = el('<div class="ile-onglets" role="group" aria-label="' + esc(__("Rubrique de l'île")) + '" style="grid-template-columns:repeat(' + OI.length + ',1fr)"></div>');
       OI.forEach(function (o) {
         var n = o[0] === "batir" ? nBatir : o[0] === "objectifs" ? nObj : 0;
-        var bt = el('<button type="button" aria-pressed="' + (ong === o[0]) + '">' + o[1] + (n ? '<span class="pastille-o">' + n + "</span>" : "") + "</button>");
+        var bt = el('<button type="button" aria-pressed="' + (ong === o[0]) + '" style="--c:' + ICO_ILE[o[0]][0] + '">' + icoIle(o[0]) + "<span>" + o[1] + "</span>" + (n ? '<span class="pastille-o">' + n + "</span>" : "") + "</button>");
         bt.onclick = function () { ongletIle = o[0]; rendre(); window.scrollTo(0, 0); };
         segI.appendChild(bt);
       });
