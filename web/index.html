@@ -8908,7 +8908,7 @@ function demarrerJeu() {
     // v7 : la frise est un cylindre vu de côté. Le passé à gauche, le futur à droite, la date du centre se lit.
     var evs = tous.filter(function (e) { return friseToutes || P.evenements[e.id]; })
       .map(function (e, i) { return { e: e, i: i }; }).sort(function (a, b) { return a.e.annee - b.e.annee || a.i - b.i; }).map(function (x) { return x.e; });
-    if (!evs.length) { b.appendChild(el('<p class="meta">' + (tous.length ? __("Aucune date découverte pour l'instant. Fais avancer ton pion ou maîtrise une compétence.") : __("Aucune date pour cette branche.")) + "</p>")); return b; }
+    if (!evs.length) { b.appendChild(el('<p class="meta">' + (tous.length ? (M.modeIle(P) ? __("Aucune date découverte pour l'instant. Maîtrise une compétence.") : __("Aucune date découverte pour l'instant. Fais avancer ton pion ou maîtrise une compétence.")) : __("Aucune date pour cette branche.")) + "</p>")); return b; }
     var pos = evs.map(function (e) { return e.id; }).indexOf(friseCentre);
     if (pos < 0) {
       var tMax = -1; pos = 0;
@@ -9425,7 +9425,7 @@ function demarrerJeu() {
   function blocChronoAccueil(mode) {
     var cas = mode === "case", n = cas ? P.siecles.case : null;
     var b = el('<div class="bloc chrono-attente"><span class="vitrine">' + logoChrono(64) + '</span><div style="flex:1;min-width:0"><div class="eyebrow">' + (cas ? __("Case ") + cn(n) + __(" · Chrono") : __("L'IA t'attend")) + "</div>" +
-      "<h2>" + (cas ? __("Chrono !") : __("Vérification d'archives")) + '</h2><p class="meta">' + (cas ? __("Cinq événements à dater. ") + M.reglesChrono(C).reussite + __(" justes, et ton pion avance.") : __("Une partie de Chrono offerte : des crédits à gagner, ton pion ne bouge pas. Jusqu'à ce soir.")) +
+      "<h2>" + (cas ? __("Chrono !") : __("Vérification d'archives")) + '</h2><p class="meta">' + (cas ? __("Cinq événements à dater. ") + M.reglesChrono(C).reussite + __(" justes, et ton pion avance.") : (M.modeIle(P) ? __("Une partie de Chrono offerte : des crédits à gagner. Jusqu'à ce soir.") : __("Une partie de Chrono offerte : des crédits à gagner, ton pion ne bouge pas. Jusqu'à ce soir."))) +
       '</p><button type="button" class="btn sc-go">' + __('Dater</button></div></div>'));
     b.querySelector(".btn").onclick = function () { ouvrirChrono(mode); };
     return b;
@@ -10335,7 +10335,7 @@ function demarrerJeu() {
         (siecles.mode === "age" ? '<p class="sc-regle" style="font-size:17px">' + __("{n} dates tirées des savoirs que l'île a acquis jusqu'ici. Remets-les à leur place dans le temps : {r} justes, et l'île passe à : {a}. Raté, tu rejoues tout de suite.", { n: j.questions.length, r: j.reussite, a: "<b>" + esc(tx((M.agesIle(C, P).suivant || { nom: { fr: "" } }).nom)).toLowerCase() + "</b>" }) + "</p>" :
         __('<p class="sc-regle">Cinq événements que tu as déjà croisés. Dis quand ils se sont produits : au siècle d\'abord, plus finement quand tu les connais bien.</p>')) +
         __('<p class="meta" style="margin:0">Juste : ') + R.points.juste + __(" crédits, ") + R.points.rapide + __(" de plus en moins de ") + Math.round(R.rapide_ms / 1000) + __(" s. Proche : ") + R.points.proche + __(". Sans faute : +") + R.points.parfait + "." +
-        (siecles.mode === "age" ? "" : siecles.mode === "case" ? " " + R.reussite + __(" justes sur ") + j.questions.length + __(", et ton pion avance d'une case.") : __(" Ton pion ne bouge pas.")) + '</p><div class="arbitre" style="width:100%"></div></div>');
+        (siecles.mode === "age" ? "" : siecles.mode === "case" ? " " + R.reussite + __(" justes sur ") + j.questions.length + __(", et ton pion avance d'une case.") : M.modeIle(P) ? "" : __(" Ton pion ne bouge pas.")) + '</p><div class="arbitre" style="width:100%"></div></div>');
       var m = comite(siecles.replique, true); if (m) sc.querySelector(".arbitre").appendChild(m);
       inn.appendChild(sc);
       if (M.hoshiAttend(C, P)) inn.appendChild(blocHoshi(function () { if (siecles) rendreChrono(); }));
@@ -12674,15 +12674,16 @@ function demarrerJeu() {
       if (r.issue === "maitrisee") { titre = __("Compétence maîtrisée"); texte = __("Premier rappel ") + dansJours(r.prochainRappel) + "."; gain = '<span class="gain plus">+' + r.xp + __(" XP ") + esc(tx(s.nom)) + "</span>"; }
       else { titre = __("Pas encore"); texte = __("Il faut ") + besoin + __(" bonnes réponses sur ") + r.total + __(". Les explications t'aideront pour le prochain essai."); }
     } else {
-      if (r.revision && r.issue === "reussi") { titre = __("Révision réussie"); texte = __("Le souvenir tient. Prochain rappel le ") + dateCourte(r.prochainRappel) + ", " + dansJours(r.prochainRappel) + __(". Ton pion est libre."); gain = '<span class="gain plus">+' + r.xp + __(" XP ") + esc(tx(s.nom)) + "</span>"; }
+      if (r.revision && r.issue === "reussi") { titre = __("Révision réussie"); texte = __("Le souvenir tient. Prochain rappel le ") + dateCourte(r.prochainRappel) + ", " + dansJours(r.prochainRappel) + (M.modeIle(P) ? "." : __(". Ton pion est libre.")); gain = '<span class="gain plus">+' + r.xp + __(" XP ") + esc(tx(s.nom)) + "</span>"; }
       else if (r.palais) { titre = __("Sauvé par le palais de mémoire"); texte = __("Rappel raté, mais tu gardes la compétence : son rappel est dû dès maintenant. Retente-le vite."); }
-      else if (r.anticipe && r.issue === "echec") { titre = __("Rappel raté"); texte = __("Tu gardes la compétence, mais son rappel est dû dès maintenant. Ton pion reste sur sa case."); }
+      else if (r.anticipe && r.issue === "echec") { titre = __("Rappel raté"); texte = M.modeIle(P) ? __("Tu gardes la compétence, mais son rappel est dû dès maintenant.") : __("Tu gardes la compétence, mais son rappel est dû dès maintenant. Ton pion reste sur sa case."); }
       else if (r.issue === "revision_ratee") { titre = __("Révision ratée"); texte = __("Tu gardes la compétence, mais son rappel est dû dès maintenant. Réussis-le vite pour ne pas la perdre."); }
       else if (r.issue === "reussi") { titre = __("Rappel réussi"); texte = __("Prochain rappel le ") + dateCourte(r.prochainRappel) + ", " + dansJours(r.prochainRappel) + "."; gain = '<span class="gain plus">+' + r.xp + __(" XP ") + esc(tx(s.nom)) + "</span>"; }
       else { titre = __("Compétence perdue"); texte = __("Il fallait ") + C.regles.rappels.bonnes_reponses_min + __(" bonnes réponses. Repasse le quiz complet pour la regagner."); gain = '<span class="gain moins">−' + r.xpPerdue + __(" XP ") + esc(tx(s.nom)) + "</span>"; }
     }
     // Victor (2026-10-31) : rappels imposés et séries de révisions.
-    if (quiz.mode === "rappel" && r.horsCase && r.issue === "reussi" && quiz.jouer) texte += __(" Ton pion reste sur sa case : elle garde son quiz.");
+    // Victor (2026-12-01) : « ici on parle de cases et de pion alors qu'on joue sur l'île ». Sur l'île, ni pion ni case.
+    if (quiz.mode === "rappel" && r.horsCase && r.issue === "reussi" && quiz.jouer && !M.modeIle(P)) texte += __(" Ton pion reste sur sa case : elle garde son quiz.");
     if (r.serie) texte += " " + (r.serie.credits ? __("Série terminée : ") + r.serie.total + __(" rappels réussis, prime de ") + r.serie.credits + __(" crédits !") :
       r.serie.rate ? (r.serie.reste ? __("Série interrompue : la prime saute, mais tu peux reprendre avec ") + (r.serie.reste > 1 ? r.serie.reste + __(" rappels restants.") : __("le rappel restant.")) : __("Série interrompue : pas de prime cette fois.")) : __("Série : ") + r.serie.faits + __(" sur ") + r.serie.total + __(". Encore ") + r.serie.reste + __(" pour la prime de ") + r.serie.prime + __(" crédits."));
     // v6 : trois temps, une chose à la fois. 1. le verdict et l'IA, 2. les récompenses une par une, 3. le pion qui avance.

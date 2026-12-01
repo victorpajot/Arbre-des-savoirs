@@ -5165,7 +5165,8 @@
   // ait atteint son époque. Au début du parcours, on ne débloque donc que de l'antique.
   function dateAtteinte(contenu, partie, ev) {
     var P = contenu.plateau, pl = partie.plateau;
-    if (!P || !pl || pl.tours > 0 || ev.annee == null) return true;
+    // Victor (2026-12-01) : sur l'île, pas de pion : aucune date n'attend qu'il atteigne son époque.
+    if (!P || !pl || pl.tours > 0 || ev.annee == null || modeIle(partie)) return true;
     var a = anneeAtteinte(contenu, pl);
     var e = a != null && (P.epoques || []).filter(function (x) { return (x.debut == null || x.debut <= a) && (x.fin == null || a <= x.fin); })[0];
     return !e || e.fin == null || Number(ev.annee) <= e.fin;
