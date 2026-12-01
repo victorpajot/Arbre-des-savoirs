@@ -26,7 +26,7 @@
   --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --r: 14px;
-  --tab-h: 57px; --bas-h: 57px;
+  --tab-h: 0px; --bas-h: 57px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -1682,7 +1682,17 @@ svg.grille .interro { transition: opacity .3s; }
 .barre-haut { display: flex; justify-content: flex-end; margin: -6px 0 -2px; min-height: 0; }
 .roue-reglages { border: 0; background: transparent; color: var(--muted); width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 10px; }
 .roue-reglages[aria-current="page"] { color: var(--accent); }
-.barre-haut { align-items: center; gap: 6px; margin: 0 auto; max-width: 560px; }
+.barre-haut { align-items: center; gap: 4px; margin: 0 auto; max-width: 560px; }
+/* Victor (2026-12-01) : une seule ligne en bas : Accueil rétréci, les icônes des rubriques, la roue. */
+nav.onglets { display: none; }
+.barre-haut .btn-aujourdhui { flex: none; padding: 0 12px; gap: 6px; font-size: 16px; }
+.barre-haut .in { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.barre-haut .in button { position: relative; border: 0; background: transparent; color: var(--muted); height: 44px; min-width: 0; padding: 0; display: grid; place-items: center; border-radius: 12px; cursor: pointer; }
+.barre-haut .in button svg { width: 26px; height: 26px; }
+.barre-haut .in button + button::before { content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 1px; background: var(--line); }
+.barre-haut .in button[aria-current="page"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.barre-haut .in button[aria-current="page"]::before, .barre-haut .in button[aria-current="page"] + button::before { display: none; }
+@media (max-width: 379px) { .barre-haut .btn-aujourdhui .mot { display: none; } .barre-haut .btn-aujourdhui { padding: 0 10px; } }
 .barre-bas:empty { display: none; }
 html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0px)); scroll-padding-bottom: calc(var(--bas-h) + 8px + env(safe-area-inset-bottom, 0px)); }
 .barre-bas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--line);
@@ -2006,7 +2016,7 @@ body:has(#couche .voile) .app .ile-scene *, body:has(.explorer) .app .ile-scene 
 </style>
 
 <div class="app" id="app"><div class="vue"><div class="entete"><h1>Arbre des savoirs</h1></div><div class="bloc"><p class="vide">Chargement des compétences…</p></div></div></div>
-<nav class="onglets" aria-label="Sections"><div class="in" id="onglets"></div></nav>
+<nav class="onglets" aria-label="Sections" hidden><div class="in" id="onglets"></div></nav>
 <div class="barre-bas" id="barre-bas"></div>
 <div id="couche"></div>
 
@@ -2257,6 +2267,35 @@ function demarrerJeu() {
       '<g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M22 36 V20 M22 26 L14 18 M22 23 L30 15"/></g>' +
       '<g fill="#fff"><circle cx="22" cy="12" r="4.2"/><circle cx="12.5" cy="16.5" r="3.6"/><circle cx="31.5" cy="13.5" r="3.6"/></g>' +
       '<path d="M15 37 H29" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  }
+  // Victor (2026-12-01) : « dans Personnage et Collections, illustre les onglets comme dans l'île ». Même tuile que les
+  // rubriques de l'île : carré arrondi à la couleur de la rubrique, symbole blanc, nom dessous (classe ile-onglets).
+  var ICO_RUBRIQUES = {
+    avatar: ["#4674B0", '<circle cx="22" cy="16" r="5.5"/><path d="M11 34c0-7 5-11 11-11s11 4 11 11"/>'],
+    succes: ["#C9962B", '<path d="M15 11h14v7a7 7 0 0 1-14 0z"/><path d="M15 13h-4v2a4 4 0 0 0 4 4M29 13h4v2a4 4 0 0 1-4 4M22 25v5M16 33h12"/>'],
+    stats: ["#2E8B57", '<path d="M12 33V25M19 33V17M26 33V21M33 33V11"/>'],
+    ia: ["#8E44AD", '<path d="M12 12c6-3 14-3 20 0v9c0 7-4 12-10 12s-10-5-10-12z"/><path d="M16 19h4M24 19h4M18 27c2.500 1.800 5.500 1.800 8 0"/>'],
+    ennemis: ["#C0392B", '<path d="M13 13 31 31M31 13 13 31M10 27l7 7M34 27l-7 7"/>'],
+    frise: ["#1B9AA0", '<path d="M8 22h28"/><circle cx="14" cy="22" r="2.600" fill="#fff"/><circle cx="22" cy="22" r="2.600" fill="#fff"/><circle cx="30" cy="22" r="2.600" fill="#fff"/><path d="M14 13v5M22 26v5M30 13v5"/>'],
+    personnages: ["#4674B0", '<circle cx="16.500" cy="16" r="4"/><path d="M9 33c0-6 3.500-9 7.500-9s7.500 3 7.500 9"/><circle cx="29" cy="18" r="3.200"/><path d="M27.500 25c4 0 7.500 2.500 7.500 8"/>'],
+    livres: ["#B07A36", '<path d="M22 14c-4-3-9-3-12-2v20c3-1 8-1 12 2 4-3 9-3 12-2V12c-3-1-8-1-12 2zM22 14v20"/>'],
+    objets: ["#D4573C", '<path d="M18 10h8M19 10v4c-5 2-7 6-6 11s4 8 9 8 8-3 9-8-1-9-6-11v-4"/>'],
+    atomes: ["#1565C0", '<ellipse cx="22" cy="22" rx="13" ry="5"/><ellipse cx="22" cy="22" rx="13" ry="5" transform="rotate(60 22 22)"/><ellipse cx="22" cy="22" rx="13" ry="5" transform="rotate(-60 22 22)"/><circle cx="22" cy="22" r="2" fill="#fff"/>'],
+    boutique: ["#5A9638", '<path d="M12 17h20l-2 16H14z"/><path d="M17 17v-3a5 5 0 0 1 10 0v3"/>']
+  };
+  function tuileRubrique(couleur, dessin) {
+    return '<svg class="icone-arbre" viewBox="0 0 44 44" width="30" height="30" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="12" fill="' + couleur + '"/><g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + dessin + "</g></svg>";
+  }
+  // liste : [[id, nom], ...] ; plus de cinq rubriques : deux rangées de trois, pour garder les noms entiers.
+  function ongletsIllustres(liste, actif, label, choisir) {
+    var g = el('<div class="ile-onglets" role="group" aria-label="' + esc(label) + '" style="grid-template-columns:repeat(' + (liste.length > 5 ? Math.ceil(liste.length / 2) : liste.length) + ',1fr)"></div>');
+    liste.forEach(function (o) {
+      var ic = ICO_RUBRIQUES[o[0]] || ["#6B7280", '<circle cx="22" cy="22" r="8"/>'];
+      var bt = el('<button type="button" aria-pressed="' + (actif === o[0]) + '" style="--c:' + ic[0] + '">' + tuileRubrique(ic[0], ic[1]) + "<span>" + esc(o[1]) + "</span></button>");
+      bt.onclick = function () { choisir(o[0]); };
+      g.appendChild(bt);
+    });
+    return g;
   }
   function svgSprite(id, taille, label, verrou) {
     var g = grilleSprite(id); if (!g) return "";
@@ -4180,7 +4219,8 @@ function demarrerJeu() {
   // --- Rendu commun ---------------------------------------------------------
   function rendreOnglets() {
     var dus = M.rappelsDus(C, P, maintenant()).length;
-    var nav = document.getElementById("onglets"); nav.innerHTML = "";
+    // Victor (2026-12-01) : une seule ligne, tout en bas : les icônes se glissent entre Accueil et la roue (#onglets-bas).
+    var nav = document.getElementById("onglets-bas") || document.getElementById("onglets"); nav.innerHTML = "";
     // L'onglet de l'île n'existe qu'avec son pack de jeu.
     // Victor (2026-11-30) : « Aujourd'hui » quitte la barre du bas et monte à côté de la roue des réglages (barre-haut).
     // Même jour : le bouton fait toute la barre et s'appelle « Accueil », avec une maison.
@@ -8525,12 +8565,7 @@ function demarrerJeu() {
       onglets = [];
     }
     if (ongletPerso !== "reglages" && !onglets.some(function (o) { return o[0] === ongletPerso; })) ongletPerso = "avatar";
-    var seg = el('<div class="segments' + (onglets.length > 5 ? " deux-rangs" : "") + __('" role="group" aria-label="Rubrique du personnage"></div>'));
-    onglets.forEach(function (o) {
-      var bt = el('<button type="button" aria-pressed="' + (ongletPerso === o[0]) + '">' + o[1] + "</button>");
-      bt.onclick = function () { ongletPerso = o[0]; rendre(); };
-      seg.appendChild(bt);
-    });
+    var seg = ongletsIllustres(onglets, ongletPerso, __("Rubrique du personnage"), function (id) { ongletPerso = id; rendre(); });
     if (onglets.length) v.appendChild(seg);
     if (ongletPerso === "succes" || ongletPerso === "stats") { blocsSucces(v, ongletPerso === "succes" ? "succes" : "jeu"); return v; }
     if (ongletPerso === "avatar") { v.appendChild(blocAvatar()); var bpv = blocPouvoirs(); if (bpv) v.appendChild(bpv); if (P.kit) v.appendChild(el(__('<div class="bloc"><h2>Équipement</h2><div class="article"><span class="vis">') + paquet("#B5651D", false, "⌖") + __('</span><span class="txt"><b>Kit du chasseur</b><span>Quand tu places un atome sur le tableau, tes atomes déjà capturés s\'affichent.</span><span class="stock">acheté le ') + esc(dateCourte(P.kit)) + "</span></span></div></div>")); }
@@ -8796,12 +8831,8 @@ function demarrerJeu() {
     if (collection === "boutique" && !M.boutique(C)) collection = "objets";
     var cpt = comptes[collection];
     v.appendChild(el(__('<div class="entete"><div><div class="eyebrow">Histoire des sciences</div><h1>Collections</h1></div><div class="num" style="font-size:20px;font-weight:700">') + (cpt ? cpt[0] + " / " + cpt[1] : P.credits.solde + __(" crédits")) + "</div></div>"));
-    var seg = el(__('<div class="segments" role="group" aria-label="Collection"></div>'));
-    [["frise", __("Frise")], ["personnages", __("Personnages")], ["livres", __("Livres")], ["objets", __("Objets")]].concat(C.atomes ? [["atomes", __("Atomes")]] : []).concat(M.boutique(C) ? [["boutique", __("Boutique")]] : []).forEach(function (c) {
-      var bt = el('<button type="button" aria-pressed="' + (collection === c[0]) + '">' + c[1] + "</button>");
-      bt.onclick = function () { collection = c[0]; rendre(); };
-      seg.appendChild(bt);
-    });
+    var seg = ongletsIllustres([["frise", __("Frise")], ["personnages", __("Personnages")], ["livres", __("Livres")], ["objets", __("Objets")]].concat(C.atomes ? [["atomes", __("Atomes")]] : []).concat(M.boutique(C) ? [["boutique", __("Boutique")]] : []),
+      collection, __("Collection"), function (id) { collection = id; rendre(); });
     v.appendChild(seg);
     v.appendChild(collection === "frise" ? blocFrise() : collection === "livres" ? blocBibliotheque() : collection === "personnages" ? blocPersonnages() : collection === "atomes" ? blocTableau() : collection === "boutique" ? blocBoutique() : blocCabinet());
     return v;
@@ -12886,7 +12917,7 @@ function demarrerJeu() {
     // Victor (2026-11-30, « Inversons la barre du haut et celle du bas ») : Accueil et la roue passent en bas, fixes ;
     // les icônes Île, Arbre, Personnage, Collections montent en haut.
     var bas = document.getElementById("barre-bas"); bas.innerHTML = "";
-    if (vue !== "honte") { var dusH = M.rappelsDus(C, P, maintenant()).length, roue = el('<div class="barre-haut"><button type="button" class="btn-aujourdhui"' + (vue === "aujourdhui" ? ' aria-current="page"' : "") + ">" + ONGLETS[0].icone + "<span>" + ONGLETS[0].nom + "</span>" + (dusH ? '<span class="badge">' + dusH + "</span>" : "") + '</button><button type="button" class="roue-reglages" aria-label="' + esc(__("Réglages")) + '"' + (vue === "perso" && ongletPerso === "reglages" ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>');
+    { var dusH = M.rappelsDus(C, P, maintenant()).length, roue = el('<div class="barre-haut"><button type="button" class="btn-aujourdhui"' + (vue === "aujourdhui" ? ' aria-current="page"' : "") + ">" + ONGLETS[0].icone + '<span class="mot">' + ONGLETS[0].nom + "</span>" + (dusH ? '<span class="badge">' + dusH + "</span>" : "") + '</button><div class="in" id="onglets-bas"></div><button type="button" class="roue-reglages" aria-label="' + esc(__("Réglages")) + '"' + (vue === "perso" && ongletPerso === "reglages" ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>');
       roue.querySelector(".btn-aujourdhui").onclick = function () { vue = "aujourdhui"; rendre(); window.scrollTo(0, 0); };
       roue.querySelector(".roue-reglages").onclick = function () { if (vue === "perso" && ongletPerso === "reglages") return; vueAvantReglages = [vue, ongletPerso]; vue = "perso"; ongletPerso = "reglages"; rendre(); window.scrollTo(0, 0); };
       bas.appendChild(roue); }
