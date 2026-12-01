@@ -1051,6 +1051,39 @@
     if (!partie.masterclass || partie.masterclass.id !== id) return false;
     delete partie.masterclass; return true;
   }
+  // Victor (2026-12-01) : la courbe de l'oubli au bilan. Chaque compétence garde l'historique de ses rappels depuis sa
+  // dernière maîtrise (e.histo : {t, fin, ok}) ; `fin` = échéance fixée à ce moment-là (null si perdue). Pour une partie
+  // plus ancienne, on le reconstitue depuis le journal avec les intervalles des règles.
+  var MAX_HISTO = 12;
+  function histoRappels(contenu, partie, id) {
+    var e = partie.competences[id]; if (!e) return [];
+    if (e.histo) return e.histo;
+    var iv = contenu.regles.rappels.intervalles_jours, h = [], fin = null, pal = 0, debut = e.maitriseDepuis;
+    if (debut == null) return (e.histo = []);
+    partie.journal.forEach(function (j) {
+      if (j.comp !== id || j.t < debut) return;
+      if (j.type === "quiz" && j.xp > 0) { pal = 0; fin = ajouterJours(j.t, iv[0]); h = [{ t: j.t, fin: fin, ok: 1 }]; }
+      else if (j.type === "rappel" && h.length) {
+        if (j.xp <= 0) { h.push({ t: j.t, fin: fin, ok: 0 }); return; }
+        if (j.source === "revision") fin = ajouterJours(j.t, iv[Math.min(pal, iv.length - 1)]);
+        else if (debutJour(j.t) >= debutJour(fin)) { pal++; fin = ajouterJours(j.t, iv[Math.min(pal, iv.length - 1)]); }
+        h.push({ t: j.t, fin: fin, ok: 1 });
+      }
+    });
+    // Journal trop court : on part de la dernière échéance connue, comme si le dernier rappel était à l'heure.
+    if (!h.length && e.prochainRappel != null) h = [{ t: ajouterJours(e.prochainRappel, -iv[Math.min(e.palier || 0, iv.length - 1)]), fin: e.prochainRappel, ok: 1 }];
+    return (e.histo = h.slice(-MAX_HISTO));
+  }
+  function noterHisto(e, t, ok) {
+    (e.histo || (e.histo = [])).push({ t: t, fin: e.prochainRappel, ok: ok ? 1 : 0 });
+    if (e.histo.length > MAX_HISTO) e.histo.splice(0, e.histo.length - MAX_HISTO);
+  }
+  // Données du graphique : les rappels connus, l'instant présent et la prochaine échéance.
+  function courbeOubli(contenu, partie, id, t) {
+    var e = partie.competences[id]; if (!e || !e.histo || !e.histo.length) return null;
+    return { histo: e.histo.map(function (x) { return { t: x.t, fin: x.fin, ok: x.ok }; }), t: t, prochain: e.prochainRappel, perdue: !e.maitrise };
+  }
+
   function terminerQuiz(contenu, partie, id, resultats, t, infos) {
     var r = contenu.regles, c = partie.compteurs, k = contenu.parId[id];
     var photo = photoIle(contenu, partie, id, t);
@@ -1086,6 +1119,7 @@
       e.prochainRappel = ajouterJours(t, r.rappels.intervalles_jours[0]);
       e.xp = xp;
       e.horsOrdre = !k.prerequis.every(function (p) { return debloque(contenu, partie, p); });
+      e.histo = []; noterHisto(e, t, true);
     } else {
       partie.compteurs.quizRates++;
     }
@@ -1109,7 +1143,7 @@
     var apres = verifierRecompenses(contenu, partie, t), rec = fusionRec(avant, apres);
     if (rec.masque) contextes.splice(contextes.length - 1, 0, "masque");
     var fa = reussi ? null : tenterFarce(contenu, partie, t, infos && infos.alea, k.stat);
-    return { issue: reussi ? "maitrisee" : "echec", bonnes: bonnes, total: total, xp: xp, prochainRappel: e.prochainRappel,
+    return { issue: reussi ? "maitrisee" : "echec", bonnes: bonnes, total: total, xp: xp, prochainRappel: e.prochainRappel, courbe: reussi ? courbeOubli(contenu, partie, id, t) : null,
       nouveauxSucces: rec.succes, nouveauxObjets: rec.objets, nouveauxAccessoires: rec.accessoires, nouveauxSavants: rec.savants,
       nouveauxEvenements: rec.evenements, nouveauxLivres: rec.livres, masque: rec.masque, plateau: dep, contextes: contextes, farce: fa, jouer: jouer, agacement: ag, credits: rec.credits,
       avantPlateau: avant, apresPlateau: apres, ile: changementIle(contenu, partie, id, t, photo, reussi), gloire: suivreGloire(contenu, partie, id, t, reussi ? "acquis" : "rate", bonnes, total), theme: contenu.parId[id] ? contenu.parId[id].stat : null };
@@ -1145,6 +1179,7 @@
     // Victor (2026-11-11) : pendant une série, on ne retourne pas sur le parcours : le pion ne bouge pas, même pour le rappel de sa case.
     if (partie.serie && partie.serie.ids[0] === id) horsCase = true;
     else if (partie.serieRompue) partie.serieRompue = null;
+    histoRappels(contenu, partie, id);
     retenirQuestions(e, resultats.map(function (x) { return x.id; }));
     marquerJour(partie, t);
     var nuit = compterSession(partie, resultats, t);
@@ -1175,6 +1210,7 @@
       partie.compteurs.serieRappels = 0;
     }
     noter(partie, t, { type: "rappel", comp: id, bonnes: bonnes, total: total, xp: reussi ? xp : -xpPerdue, source: revision ? "revision" : "rappel" });
+    noterHisto(e, t, reussi);
     epinglerOublis(partie, id, resultats, t, revision ? "revision" : "rappel");
     partie.maj = t;
     var contextes = [];
@@ -1210,7 +1246,7 @@
     var apres = verifierRecompenses(contenu, partie, t), rec = fusionRec(avant, apres);
     if (rec.masque) contextes.splice(contextes.length - 1, 0, "masque");
     var fa = reussi || revision || anticipe ? null : tenterFarce(contenu, partie, t, infos && infos.alea, contenu.parId[id] && contenu.parId[id].stat);
-    return { revision: revision, issue: reussi ? "reussi" : revision ? "revision_ratee" : anticipe || palais ? "echec" : "perdue", anticipe: anticipe, palais: palais, horsCase: horsCase, serie: serie, bonnes: bonnes, total: total, xp: xp, xpPerdue: xpPerdue, prochainRappel: e.prochainRappel,
+    return { revision: revision, issue: reussi ? "reussi" : revision ? "revision_ratee" : anticipe || palais ? "echec" : "perdue", anticipe: anticipe, palais: palais, horsCase: horsCase, serie: serie, bonnes: bonnes, total: total, xp: xp, xpPerdue: xpPerdue, prochainRappel: e.prochainRappel, courbe: courbeOubli(contenu, partie, id, t),
       retard: retard, nouveauxSucces: rec.succes, nouveauxObjets: rec.objets, nouveauxAccessoires: rec.accessoires, nouveauxSavants: rec.savants,
       nouveauxEvenements: rec.evenements, nouveauxLivres: rec.livres, masque: rec.masque, plateau: dep, contextes: contextes, farce: fa, jouer: jouer, agacement: ag, credits: rec.credits,
       avantPlateau: avant, apresPlateau: apres, ile: changementIle(contenu, partie, id, t, photo, reussi, true), gloire: suivreGloire(contenu, partie, id, t, reussi || revision || anticipe || palais ? null : "perdue", bonnes, total), theme: contenu.parId[id] ? contenu.parId[id].stat : null };
@@ -5849,7 +5885,7 @@
     caseDecouverte: caseDecouverte, voirToutesCases: voirToutesCases,
     caseOubliee: caseOubliee,
     epreuvePerdue: epreuvePerdue,
-    terminerRappel: terminerRappel,
+    terminerRappel: terminerRappel, courbeOubli: courbeOubli, histoRappels: histoRappels,
     rappelsDus: rappelsDus,
     prochainsRappels: prochainsRappels,
     disponibles: disponibles,

@@ -230,6 +230,26 @@ body.texte-grand .retour p, body.texte-grand .comite p { font-size: 19px; }
 .retour.ko { border-left-color: var(--bad); }
 .retour b { font-size: 16px; }
 .bilan { text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; padding-top: 20px; }
+/* Victor (2026-12-01) : la courbe de l'oubli au bilan d'un rappel. Dessin fixe, sans animation. */
+.courbe-oubli { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 10px 10px; text-align: left; }
+.courbe-oubli .co-titre { font-size: 16px; font-weight: 700; margin: 0 4px 6px; }
+.courbe-oubli svg { display: block; width: 100%; height: auto; }
+.courbe-oubli svg text { font-family: inherit; font-size: 15px; fill: var(--muted); }
+.courbe-oubli svg .co-ici { fill: var(--ink); font-weight: 700; }
+.courbe-oubli svg .co-axe { stroke: var(--line); stroke-width: 1.5; }
+.courbe-oubli svg .co-seuil { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.courbe-oubli svg .co-sans { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 2 4; fill: none; opacity: .8; }
+.courbe-oubli svg .co-trait { fill: none; stroke: var(--c); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.courbe-oubli svg .co-avenir { stroke-dasharray: 6 6; }
+.courbe-oubli svg .co-pt { fill: var(--c); stroke: var(--surface); stroke-width: 2; }
+.courbe-oubli svg .co-pt.rate { fill: var(--bad); }
+.courbe-oubli svg .co-pt.creux { fill: var(--surface); stroke: var(--c); stroke-width: 3; }
+.courbe-oubli .co-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; color: var(--muted); margin: 8px 4px 0; }
+.courbe-oubli .co-legende i { display: inline-block; width: 18px; height: 0; vertical-align: middle; margin-right: 6px; border-top: 3px solid var(--c); }
+.courbe-oubli .co-legende i.pt { border-top-style: dashed; }
+.courbe-oubli .co-legende i.se { border-top: 2px dashed var(--warn); }
+.courbe-oubli .co-legende i.sa { border-top: 2px dotted var(--muted); }
+.courbe-oubli p { font-size: 15px; color: var(--muted); margin: 8px 4px 0; line-height: 1.4; }
 .bilan .grand { font-family: var(--f-display); font-size: 34px; font-weight: 800; }
 .bilan .score { font-family: var(--f-mono); font-size: 18px; color: var(--muted); }
 .gain { font-family: var(--f-mono); font-weight: 700; }
@@ -12664,6 +12684,83 @@ function demarrerJeu() {
     c.appendChild(el(grille));
     return c;
   }
+  // Victor (2026-12-01) : « où l'on se situe dans la courbe de l'oubli ». Le souvenir retombe après chaque rappel réussi
+  // et touche le seuil le jour de l'échéance que le jeu a fixée : la pente suit les vrais intervalles (1, 3, 7… jours).
+  // Modèle d'illustration (exponentielle), sans pourcentage affiché : seules les dates sont réelles.
+  var SEUIL_COURBE = 0.4;
+  function blocCourbeOubli(c, coul) {
+    if (!c || !c.histo || !c.histo.length) return null;
+    var sansDate = c.perdue || c.prochain == null;
+    var J = 864e5, W = 340, b = sansDate ? 32 : 54, H = 146 + b, g = 14, d = 14, h = 30, pw = W - g - d, ph = H - h - b;
+    // Tout se compte en jours : un rappel fait le jour de son échéance touche le seuil, un rappel en retard passe dessous.
+    function jr(tt) { if (tt == null) return null; var x = new Date(tt); x.setHours(0, 0, 0, 0); return x.getTime(); }
+    var ev = c.histo.map(function (x) { return { t: jr(x.t), fin: jr(x.fin), ok: x.ok }; }), now = jr(c.t);
+    c = { histo: ev, t: now, prochain: jr(c.prochain), perdue: c.perdue };
+    if (!ev.some(function (x) { return x.ok; })) return null;
+    var fin = c.perdue || c.prochain == null ? now : Math.max(c.prochain, now);
+    function borneFin(t0) { return t0 + Math.max((fin - t0) * 1.1, J * 0.6); }
+    // Fenêtre : au plus les 5 derniers rappels réussis, et le premier segment assez large pour se lire.
+    var ids = ev.map(function (x, i) { return x.ok ? i : -1; }).filter(function (i) { return i >= 0; }).slice(-5), deb = ids[0];
+    for (var a = 0; a < ids.length; a++) {
+      var t0 = ev[ids[a]].t, t1 = a + 1 < ids.length ? ev[ids[a + 1]].t : now;
+      deb = ids[a]; if ((t1 - t0) / (borneFin(t0) - t0) * pw >= 24 || a === ids.length - 1) break;
+    }
+    var tA = ev[deb].t, tB = borneFin(tA);
+    function X(tt) { return g + (tt - tA) / (tB - tA) * pw; }
+    function Y(v) { return h + (1 - v) * ph; }
+    function seg(tt) { var s = ev[deb]; for (var i = deb; i < ev.length; i++) if (ev[i].ok && ev[i].t <= tt) s = ev[i]; return s; }
+    function R(s, tt) { var du = s.fin != null && s.fin > s.t ? s.fin - s.t : J; return Math.exp(Math.log(SEUIL_COURBE) * Math.max(0, tt - s.t) / du); }
+    function trace(u, v, s) {
+      var pts = [], n = 60;
+      for (var i = 0; i <= n; i++) { var tt = u + (v - u) * i / n; pts.push(X(tt).toFixed(1) + "," + Y(R(s || seg(tt), tt)).toFixed(1)); }
+      return pts.join(" ");
+    }
+    function f(n) { return n.toFixed(1); }
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(__("Ta courbe de l'oubli")) + '">';
+    svg += '<line class="co-axe" x1="' + g + '" y1="' + Y(0) + '" x2="' + (W - d) + '" y2="' + Y(0) + '"/>';
+    svg += '<line class="co-seuil" x1="' + g + '" y1="' + f(Y(SEUIL_COURBE)) + '" x2="' + (W - d) + '" y2="' + f(Y(SEUIL_COURBE)) + '"/>';
+    // Sans aucun rappel : la première pente, prolongée.
+    svg += '<polyline class="co-sans" points="' + trace(tA, tB, ev[deb]) + '"/>';
+    // Le passé, trait plein : chaque rappel réussi fait remonter le souvenir.
+    var bornes = []; for (var i = deb; i < ev.length; i++) if (ev[i].ok) bornes.push(ev[i]);
+    bornes.forEach(function (s, i) {
+      if (i > 0) svg += '<line class="co-trait" x1="' + f(X(s.t)) + '" y1="' + f(Y(R(bornes[i - 1], s.t))) + '" x2="' + f(X(s.t)) + '" y2="' + f(Y(1)) + '"/>';
+      var v = i + 1 < bornes.length ? bornes[i + 1].t : now;
+      if (v > s.t) svg += '<polyline class="co-trait" points="' + trace(s.t, v, s) + '"/>';
+    });
+    var der = bornes[bornes.length - 1];
+    // L'avenir, en pointillés, jusqu'à l'échéance.
+    if (!c.perdue && c.prochain != null && c.prochain > now) svg += '<polyline class="co-trait co-avenir" points="' + trace(now, c.prochain, der) + '"/>';
+    // Rappels passés : un point au pied de chaque remontée ; les ratés en rouge.
+    for (var j = deb + 1; j < ev.length; j++) {
+      var x = ev[j]; if (x.t >= now) continue;
+      svg += '<circle class="co-pt' + (x.ok ? "" : " rate") + '" cx="' + f(X(x.t)) + '" cy="' + f(Y(R(seg(x.t - 1), x.t))) + '" r="4.5"/>';
+    }
+    // Durées sous l'axe : chaque intervalle s'allonge.
+    bornes.forEach(function (s, i) {
+      var v = i + 1 < bornes.length ? bornes[i + 1].t : (c.perdue || c.prochain == null ? now : Math.max(c.prochain, now));
+      var n = Math.round((v - s.t) / J), x1 = X(s.t), x2 = X(v);
+      if (n >= 1 && x2 - x1 >= 34) svg += '<text x="' + f((x1 + x2) / 2) + '" y="' + (Y(0) + 20) + '" text-anchor="middle">' + n + " j</text>";
+    });
+    // Toi, maintenant. Rappel perdu : le point tombe sous le seuil, en rouge.
+    var xN = X(now), yN = Y(c.perdue ? Math.min(SEUIL_COURBE * 0.85, R(der, now)) : R(seg(now), now));
+    svg += '<circle class="co-pt' + (c.perdue ? " rate" : "") + '" cx="' + f(xN) + '" cy="' + f(yN) + '" r="7"/>';
+    var ancre = xN > W - 60 ? "end" : xN < 60 ? "start" : "middle";
+    svg += '<text class="co-ici" x="' + f(xN + (ancre === "start" ? -4 : ancre === "end" ? 4 : 0)) + '" y="' + f(c.perdue ? yN + 26 : yN - 13) + '" text-anchor="' + ancre + '">' + esc(c.perdue ? __("Oubliée") : __("Toi")) + "</text>";
+    // Prochain rappel : repère sur le seuil et date sous l'axe.
+    if (!c.perdue && c.prochain != null) {
+      var xP = X(Math.max(c.prochain, now));
+      if (c.prochain > now) svg += '<circle class="co-pt creux" cx="' + f(xP) + '" cy="' + f(Y(SEUIL_COURBE)) + '" r="5.5"/>';
+      svg += '<text class="co-ici" x="' + f(xP) + '" y="' + (Y(0) + 44) + '" text-anchor="' + (xP > W - 60 ? "end" : "middle") + '">' + esc(c.prochain > now ? __("rappel le ") + dateCourte(c.prochain) : __("rappel dû maintenant")) + "</text>";
+    }
+    svg += "</svg>";
+    var texte = c.perdue ? __("Ebbinghaus (1885) : on oublie vite au début, puis plus lentement. Au moment du rappel, ton souvenir était passé sous le seuil. Le quiz complet le fera repartir d'en haut.")
+      : bornes.length < 2 && ev.length - deb < 2 ? __("Ebbinghaus (1885) : on oublie vite au début, puis plus lentement. Le rappel tombe quand ta courbe touche le seuil ; chaque rappel réussi la fait remonter, et la pente suivante est plus douce.")
+      : __("Ebbinghaus (1885) : on oublie vite au début, puis plus lentement. Chaque rappel réussi te remet en haut, et la pente suivante est plus douce : le prochain rappel tombe quand la courbe touche le seuil.");
+    return el('<div class="courbe-oubli" style="--c:' + coul + '"><div class="co-titre">' + esc(__("Ta courbe de l'oubli")) + "</div>" + svg +
+      '<div class="co-legende"><span><i></i>' + esc(__("ton souvenir")) + "</span>" + (c.perdue ? "" : '<span><i class="pt"></i>' + esc(__("à venir")) + "</span>") +
+      '<span><i class="se"></i>' + esc(__("seuil du rappel")) + '</span><span><i class="sa"></i>' + esc(__("sans rappel")) + "</span></div><p>" + esc(texte) + "</p></div>");
+  }
   function bilan() {
     var r = quiz.fin, k = C.parId[quiz.id], s = stat(k.stat);
     var titre, texte, gain = "";
@@ -12708,6 +12805,7 @@ function demarrerJeu() {
       z.appendChild(el('<div class="bilan"><div class="eyebrow" style="color:' + couleur(k.stat) + '">' + esc(tx(k.nom)) + '</div><div class="grand">' + titre + '</div><div class="score">' + r.bonnes + " / " + r.total + "</div>" + gain + "<p>" + esc(texte) + "</p></div>"));
       var mot = comite(r.replique); if (mot) z.appendChild(mot);
       ligneAgacement(z, r.agacement);
+      var co = r.courbe && blocCourbeOubli(r.courbe, couleur(k.stat)); if (co) z.appendChild(co);
       // v15 : quiz lancé sur une case d'arbre fermé, réussi : l'arbre s'ouvre.
       if (quiz.arbreFerme && M.arbreOuvert(C, P, k.stat)) z.appendChild(el('<div class="case-dicte" style="--c:' + couleur(k.stat) + __('"><span><b>Arbre ') + esc(tx(stat(k.stat).nom)) + __(" ouvert !</b><br>Ses compétences sont jouables, et ses cases du plateau lanceront ses quiz.</span></div>")));
     } else if (nom.indexOf("recompense:") === 0) {

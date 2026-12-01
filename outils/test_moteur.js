@@ -49,6 +49,8 @@ assert.equal(M.rappelsDus(C, P, t).length, 0);
 t += jour; assert.equal(M.rappelsDus(C, P, t).length, 1);
 r = M.terminerRappel(C, P, "math.origines", res("math.origines", 3, 2), t);
 assert.equal(r.issue, "reussi"); assert.equal(M.joursEntre(t, r.prochainRappel), 3);
+// Victor (2026-12-01) : la courbe de l'oubli du bilan suit l'historique réel (maîtrise, puis rappel à 3 jours).
+assert.deepEqual(r.courbe.histo.map(x => x.ok), [1, 1]); assert.equal(r.courbe.histo[1].fin, r.prochainRappel); assert.equal(r.courbe.perdue, false);
 assert.equal(M.xpParStat(C, P).logique, 75);
 // Maîtriser proportions, puis perdre arithmétique : proportions est gelée, algèbre (rang 4) reste verrouillée
 r = M.terminerQuiz(C, P, "math.egypte", res("math.egypte", 5, 4), t);
@@ -58,6 +60,7 @@ assert.equal(M.statut(C, P, "math.geometrie", t).etat, "disponible");
 t += 3 * jour;
 r = M.terminerRappel(C, P, "math.origines", res("math.origines", 3, 1), t);
 assert.equal(r.issue, "perdue"); assert.equal(r.xpPerdue, 75);
+assert.deepEqual(r.courbe.histo.map(x => x.ok), [1, 1, 0]); assert.equal(r.courbe.perdue, true); assert.equal(r.courbe.prochain, null);
 assert.ok(succesPuis(r, C, P, t).includes("lucide"));
 assert.equal(M.statut(C, P, "math.origines", t).etat, "disponible");
 assert.equal(M.statut(C, P, "math.egypte", t).gelee, true);
@@ -2996,3 +2999,18 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
   assert.equal(M.varierQuestion(CV, PV, q), q);
   console.log("OK : variantes de QCM (leurres, aucune, réponse à taper, envers, pourquoi)");
 }
+
+// Victor (2026-12-01) : une partie d'avant l'historique des rappels le retrouve dans le journal, avec les intervalles des règles.
+{
+  const t0 = new Date(2026, 9, 24, 9, 0).getTime(), P = M.nouvellePartie(t0);
+  M.terminerQuiz(C, P, "math.origines", res2(C, P, "math.origines", 5, 5), t0);
+  M.terminerRappel(C, P, "math.origines", res2(C, P, "math.origines", 3, 3), t0 + jour);
+  M.terminerRappel(C, P, "math.origines", res2(C, P, "math.origines", 3, 3), t0 + 4 * jour);
+  const vrai = P.competences["math.origines"].histo.map(x => [x.t, x.fin, x.ok]);
+  delete P.competences["math.origines"].histo;
+  assert.deepEqual(M.histoRappels(C, P, "math.origines").map(x => [x.t, x.fin, x.ok]), vrai);
+  const r = M.terminerRappel(C, P, "math.origines", res2(C, P, "math.origines", 3, 3), t0 + 11 * jour);
+  assert.equal(r.courbe.histo.length, 4); assert.equal(M.joursEntre(t0 + 11 * jour, r.courbe.prochain), 14);
+  console.log("OK : courbe de l'oubli (historique des rappels, reprise depuis le journal)");
+}
+function res2(C, P, id, n, ok) { return M.tirerQuestions(C, P, id, n).map((q, i) => ({ id: q.id, correct: i < ok })); }
