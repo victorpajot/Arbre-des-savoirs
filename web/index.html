@@ -6537,6 +6537,93 @@ function demarrerJeu() {
     // Une légère perspective (Victor, 2026-11-29) : ce qui est au fond de la carte (en haut) est un peu plus petit et
     // pris dans une brume claire ; ce qui est devant (en bas) est plus grand, sur une mer plus sombre.
     function loin(y) { return 0.6 + 0.84 * y / H; }
+    // Victor (2026-12-03) : « l'île doit changer entre chaque âge », jusqu'à « un âge futuriste et une île complètement
+    // modifiée ». AG est le rang de l'âge (0 survivants … 5 royaume, puis 6 découvertes, 7 machines, 8 atome, 9 réseaux,
+    // 10 demain) ; `I.ageVu` le force (aperçus, site). Sans âges (mode Parcours), AG est nul et rien ne change.
+    // Ce qui change : la part d'arbres, les cultures, le revêtement des routes, les ouvrages de chaque époque (ils
+    // restent debout aux âges suivants : rien de ce qui a été bâti ne disparaît), et la lumière.
+    var AG = I.ageVu != null ? I.ageVu : window.ILE_AGE_VU != null ? window.ILE_AGE_VU : I.ages ? I.ages.courant : null, ag = AG == null ? 3 : AG;
+    var ARBRES_AGE = [1, 1, 0.9, 0.76, 0.62, 0.5, 0.42, 0.28, 0.3, 0.4, 0.72][Math.min(10, ag)];
+    function gardeAge(g) { return AG == null || (g >>> 3) % 100 < ARBRES_AGE * 100; }
+    function PAYSAGE_AGE() {
+      if (AG == null) return;
+      function R(x, y, w, h, c, extra) { return '<rect x="' + fx(x) + '" y="' + fx(y) + '" width="' + fx(w) + '" height="' + fx(h) + '" fill="' + c + '"' + (extra || "") + "/>"; }
+      function ombre(x, y, rx) { return '<ellipse cx="' + fx(x + rx * 0.25) + '" cy="' + fx(y + 1) + '" rx="' + fx(rx) + '" ry="' + fx(rx * 0.3) + '" fill="rgba(40,45,25,.28)"/>'; }
+      function ouvrage(x, y, dessin) { var k = loin(y) * 1.55; plan.push([y, '<g class="ile-age" transform="translate(' + fx(x) + " " + fx(y) + ") scale(" + k.toFixed(2) + ')">' + dessin + "</g>"]); degages.push([x, y]); }
+      // Les cultures : des parcelles en lanières sur le plateau, de plus en plus nombreuses, puis remembrées en grands
+      // rectangles, puis rendues à la forêt quand la nourriture pousse en tours.
+      var NCH = [0, 0, 5, 10, 16, 22, 26, 28, 22, 18, 6][Math.min(10, AG)], grand = AG >= 8;
+      for (var ch = 0, posees = 0; ch < 90 && posees < NCH; ch++) { var gc = graine("culture" + ch), cx = 235 + gc % 330, cy = 300 + (gc >>> 9) % 520;
+        if (!libre(cx, cy, 16) || dansOvale(cx, cy, MARAIS) || dansOvale(cx, cy, [BOIS[0], BOIS[1], BOIS[2] + 20, BOIS[3] + 20]) || !surTerre(cx, cy, 0.8)) continue;
+        var cw = (grand ? 34 : 20) + (gc >>> 4) % 12, chh = (grand ? 20 : 13) + (gc >>> 7) % 7, rot = grand ? ((gc >>> 12) % 2 ? 8 : -6) : ((gc >>> 12) % 50) - 25, teinte = [["#E9C24A", "#C79A2E"], ["#B7C24A", "#8FA33A"], ["#D9A85C", "#B5803E"], ["#9CCB5A", "#74A83F"]][(gc >>> 2) % 4], lig = "";
+        for (var l = 2.5; l < chh - 1; l += grand ? 3.4 : 2.6) lig += '<path d="M' + fx(-cw / 2 + 1.5) + " " + fx(-chh / 2 + l) + "h" + fx(cw - 3) + '" stroke="' + teinte[1] + '" stroke-width="' + (grand ? 1.2 : 0.9) + '"/>';
+        sol += '<g transform="translate(' + fx(cx) + " " + fx(cy) + ") rotate(" + rot + ") scale(" + loin(cy).toFixed(2) + ')"><rect x="' + fx(-cw / 2) + '" y="' + fx(-chh / 2) + '" width="' + cw + '" height="' + chh + '" rx="' + (AG >= 10 ? chh / 2 : 2) + '" fill="' + teinte[0] + '" stroke="' + (AG >= 5 && AG < 8 ? "#5E8A34" : teinte[1]) + '" stroke-width="' + (AG >= 5 && AG < 8 ? 1.6 : 0.6) + '"/>' + lig + "</g>";
+        posees++; }
+      // Le sanctuaire (village) : un cercle de piliers en T sur la butte, celui que l'épreuve a dressé.
+      if (AG >= 2) { var pl2 = ombre(0, 0, 15); [[-11, -1], [-6, -6], [6, -6], [11, -1], [0, 2]].forEach(function (c, i) { pl2 += R(c[0] - 1.2, c[1] - 9, 2.4, 9, i % 2 ? "#A9A294" : "#8E887B") + R(c[0] - 3, c[1] - 10.6, 6, 2.2, "#C9C1AE"); }); ouvrage(330, 702, pl2); }
+      // Le grenier à étages (cité des scribes) : des terrasses de brique crue.
+      if (AG >= 3) ouvrage(300, 556, ombre(0, 0, 16) + R(-13, -6, 26, 6, "#C99A5B") + R(-9, -11, 18, 5, "#D9AC6B") + R(-5, -15, 10, 4, "#E6BE7E") + R(-1.2, -6, 2.4, 6, "#7A5230") + R(-13, -6, 26, 1.2, "#A87A40") + R(-9, -11, 18, 1, "#B98848"));
+      // Le temple à colonnes (cité des philosophes).
+      if (AG >= 4) { var tp = ombre(0, 0, 17) + R(-14, -3, 28, 3, "#D8D2C4") + R(-12, -5, 24, 2, "#EDE8DC"); for (var co = 0; co < 6; co++) tp += R(-11 + co * 4.2, -15, 2, 10, co % 2 ? "#F6F2E8" : "#E2DCCD"); tp += R(-13, -17, 26, 2.2, "#EDE8DC") + '<path d="M-14 -17L0 -24L14 -17Z" fill="#F6F2E8" stroke="#C9C1AE" stroke-width=".6"/>'; ouvrage(458, 694, tp); }
+      // Le château et les moulins à vent (royaume).
+      if (AG >= 5) {
+        var cha = ombre(0, 0, 20) + R(-13, -13, 26, 13, "#A8A294") + R(-13, -13, 26, 2, "#C4BEB0") + R(-17, -19, 7, 19, "#8E887B") + R(10, -19, 7, 19, "#8E887B") + R(-3.5, -24, 7, 24, "#9A9486");
+        [[-17, -21], [-12.6, -21], [10, -21], [14.4, -21], [-3.5, -26], [1.1, -26]].forEach(function (c) { cha += R(c[0], c[1], 2.6, 2.4, "#C4BEB0"); });
+        cha += '<path d="M-2.2 0V-6Q0 -9 2.2 -6V0Z" fill="#4A3A2A"/>' + R(-0.4, -33, 0.8, 7, "#5A4A3A") + '<path d="M.4 -33l6 1.6l-6 1.8Z" fill="#C9483A"/>';
+        ouvrage(462, 548, cha);
+        [[252, 384, 20], [338, 412, 65]].forEach(function (m) { var a = m[2], mo = ombre(0, 0, 8) + '<path d="M-4 0L-2.6 -13H2.6L4 0Z" fill="#E9E1CF" stroke="#B5AD9A" stroke-width=".5"/><path d="M-3.4 -13L0 -17.5L3.4 -13Z" fill="#9A5B3A"/>' + R(-0.9, -4, 1.8, 4, "#6A4A2E");
+          for (var ai = 0; ai < 4; ai++) mo += '<g transform="translate(0 -14) rotate(' + (a + ai * 90) + ')"><path d="M0 0V-11" stroke="#6A4A2E" stroke-width=".9"/><rect x=".4" y="-11" width="3" height="8" fill="#F7F1E2" stroke="#B5AD9A" stroke-width=".4"/></g>';
+          ouvrage(m[0], m[1], mo); });
+      }
+      // L'observatoire à coupole (temps des découvertes), sa lunette pointée vers le ciel.
+      if (AG >= 6) ouvrage(304, 300, ombre(0, 0, 12) + R(-8, -9, 16, 9, "#E6DFCF") + R(-8, -9, 16, 1.4, "#C9C1AE") + '<path d="M-8 -9A8 8 0 0 1 8 -9Z" fill="#7FA6B5"/><path d="M-1 -9A8 8 0 0 1 1.6 -16.800L3 -9Z" fill="#35505C"/><path d="M1 -14l8 -7" stroke="#B98A3A" stroke-width="1.8" stroke-linecap="round"/>' + R(-1.4, -5, 2.8, 5, "#6A4A2E"));
+      // Les usines et le chemin de fer (âge des machines) : briques, cheminées, fumées, et un rail du port aux fours.
+      if (AG >= 7) {
+        var lp = idx.port != null ? lieux[idx.port] : [520, 470], rail = courbe([[lp[0] - 14, lp[1] + 16], [478, 418], [432, 366], [372, 372], [318, 420], [300, 470]]);
+        if (AG < 10) sol += '<path d="' + rail + '" stroke="#5A4A3A" stroke-width="3.6" fill="none" stroke-dasharray="1.2 2.6"/><path d="' + rail + '" stroke="#3A3A40" stroke-width="1.1" fill="none"/>';
+        [[444, 322, 0], [352, 318, 1], [498, 560, 2], [560, 540, 3], [330, 760, 4]].forEach(function (u) { var us = ombre(0, 0, 17) + R(-13, -9, 26, 9, AG >= 10 ? "#8FB8A8" : "#A8553C") + '<path d="M-13 -9l4.300 -4v4l4.300 -4v4l4.300 -4v4l4.300 -4v4h8.800" fill="' + (AG >= 10 ? "#6E9C8C" : "#8A3F2C") + '"/>' + R(6, -22, 3.6, 13, AG >= 10 ? "#C9D8D2" : "#7A4634") + R(1, -18, 3, 9, AG >= 10 ? "#C9D8D2" : "#8A5040") + [-9, -4, 1].map(function (wx) { return R(wx, -6, 2.6, 2.6, "#F3D98A"); }).join("");
+          if (AG < 9) us += '<circle cx="9" cy="-26" r="3.4" fill="#8F8C88" opacity=".75"/><circle cx="12.500" cy="-31" r="4.400" fill="#A19E9A" opacity=".6"/><circle cx="17" cy="-37" r="5.400" fill="#B5B2AE" opacity=".45"/><circle cx="3.500" cy="-22" r="2.600" fill="#8F8C88" opacity=".6"/>';
+          ouvrage(u[0], u[1], us); });
+      }
+      // Les pylônes et le château d'eau (âge de l'atome) : le courant traverse le plateau.
+      if (AG >= 8 && AG < 10) {
+        var py = [[232, 604], [290, 590], [344, 602], [430, 584], [486, 520]], fil = "M" + py.map(function (q) { return fx(q[0]) + " " + fx(q[1] - 17 * loin(q[1])); }).join("L");
+        plan.push([py[4][1] + 1, '<path d="' + fil + '" stroke="#4A4F58" stroke-width=".7" fill="none" opacity=".8"/>']);
+        py.forEach(function (q) { ouvrage(q[0], q[1], ombre(0, 0, 5) + '<path d="M-3 0L-.8 -18H.8L3 0M-2.200 -6H2.200M-1.500 -12H1.500M-5 -15H5M-4 -11H4" stroke="#5E646E" stroke-width=".9" fill="none"/>'); });
+        ouvrage(520, 668, ombre(0, 0, 8) + R(-1.2, -14, 2.4, 14, "#B8BEC6") + '<ellipse cx="0" cy="-16" rx="7" ry="4" fill="#D5DAE0"/><ellipse cx="0" cy="-17.500" rx="7" ry="2.600" fill="#EEF1F4"/>');
+      }
+      // Les éoliennes, l'antenne et le champ de panneaux (âge des réseaux).
+      if (AG >= 9) {
+        [[176, 556, 10], [160, 668, 50], [190, 730, 85], [250, 180, 30]].forEach(function (e) { var eo = ombre(0, 0, 5) + '<path d="M-.9 0L-.5 -26H.5L.9 0Z" fill="#F2F4F6" stroke="#B8BEC6" stroke-width=".3"/>';
+          for (var b = 0; b < 3; b++) eo += '<path d="M0 -26L1.300 -37L-.6 -26Z" fill="#FFFFFF" stroke="#B8BEC6" stroke-width=".3" transform="rotate(' + (e[2] + b * 120) + ' 0 -26)"/>';
+          ouvrage(e[0], e[1], eo + '<circle cx="0" cy="-26" r="1.200" fill="#C9CED6"/>'); });
+        ouvrage(506, 716, ombre(0, 0, 5) + '<path d="M-3 0L0 -24L3 0M-2.300 -6H2.300M-1.500 -12H1.500M-.8 -18H.8" stroke="#C9483A" stroke-width=".9" fill="none"/><circle cx="0" cy="-24" r="1.300" fill="#F3D98A"/>');
+        var pan = ""; for (var pi = 0; pi < 12; pi++) pan += '<path d="M' + (-16 + (pi % 4) * 8.4) + " " + (-9 + Math.floor(pi / 4) * 6) + 'h7l-1.400 4h-7Z" fill="#2B4E7E" stroke="#8FB3E0" stroke-width=".4"/>';
+        ouvrage(486, 824, pan);
+      }
+      // Demain : des tours-jardins, des dômes de verre sur les quartiers, un ascenseur vers le ciel, des plateformes en
+      // mer. Ce n'est plus une époque connue : rien ici n'est un fait, c'est un horizon.
+      if (AG >= 10) {
+        [[430, 470, 30], [470, 640, 38], [336, 520, 26], [300, 660, 34], [440, 800, 28], [260, 330, 32], [520, 300, 24], [250, 760, 26]].forEach(function (t, i) { var th = t[2], tr = ombre(0, 0, 9) + '<path d="M-4.600 0V-' + th + 'Q0 -' + (th + 6) + " 4.600 -" + th + 'V0Z" fill="#DDF3F0" stroke="#7FC8C0" stroke-width=".5"/>';
+          for (var e2 = 4; e2 < th; e2 += 5) tr += '<path d="M-5.600 -' + e2 + 'h11.200" stroke="#3FA65A" stroke-width="2" stroke-linecap="round"/><circle cx="' + (i % 2 ? -5.4 : 5.4) + '" cy="-' + (e2 + 1) + '" r="1.600" fill="#58C06A"/>';
+          ouvrage(t[0], t[1], tr); });
+        fondesI.forEach(function (i) { if (I.quartiers[i].comptoir) return; var l = lieux[i]; plan.push([l[1] + 30, '<g class="ile-age" pointer-events="none"><path d="M' + fx(l[0] - 34) + " " + fx(l[1] + 14) + "A34 30 0 0 1 " + fx(l[0] + 34) + " " + fx(l[1] + 14) + '" fill="#BFF4FF" fill-opacity=".16" stroke="#E8FDFF" stroke-width="1" stroke-opacity=".8"/><path d="M' + fx(l[0] - 20) + " " + fx(l[1] - 8) + 'q8 -9 20 -9" stroke="#FFFFFF" stroke-width="1.2" fill="none" opacity=".7"/></g>']); });
+        plan.push([296, '<g class="ile-age" pointer-events="none"><path d="M304 286V36" stroke="#DFFBFF" stroke-width="1.200" opacity=".85"/><path d="M304 286V36" stroke="#7DF9FF" stroke-width="3.600" opacity=".18"/>' + R(301.5, 150, 5, 8, "#F2FBFF") + '<ellipse cx="304" cy="38" rx="16" ry="3.400" fill="none" stroke="#DFFBFF" stroke-width="1.200"/></g>']);
+        [[646, 690], [652, 372], [84, 900]].forEach(function (pf) { if (surTerre(pf[0], pf[1], 1.06)) return; o += '<g transform="translate(' + pf[0] + " " + pf[1] + ')"><path d="M-17 0l8.500 -8h17l8.500 8l-8.500 8h-17Z" fill="#0F6E86" opacity=".5" transform="translate(2 5)"/><path d="M-17 0l8.500 -8h17l8.500 8l-8.500 8h-17Z" fill="#E6FAF7" stroke="#7FC8C0" stroke-width=".8"/><path d="M-9 -3h18M-11 1h22M-9 5h18" stroke="#2B4E7E" stroke-width="1.800"/><circle cx="0" cy="0" r="2.600" fill="#58C06A"/></g>'; });
+      }
+      // La lumière de l'époque : la suie des machines ternit l'île, puis elle se lave ; demain, tout verdit et bleuit.
+      if (AG === 7 || AG === 8) sol += '<path d="' + contourIle(0.95) + '" fill="#6E6A5E" opacity="' + (AG === 7 ? ".26" : ".12") + '"/>';
+      if (AG >= 10) {
+        sol += '<path d="' + contourIle(0.95) + '" fill="#48D6A0" opacity=".42"/>';
+        // Des vergers en rangs et des bassins ronds : plus rien n'y pousse au hasard.
+        for (var vg = 0; vg < 60; vg++) { var gv = graine("verger" + vg), vx = 120 + gv % 480, vy = 200 + (gv >>> 9) % 800;
+          if (!libre(vx, vy, 18) || dansOvale(vx, vy, MARAIS) || dansOvale(vx, vy, [BOIS[0], BOIS[1], BOIS[2] + 16, BOIS[3] + 16])) continue;
+          if (vg % 5 === 0) { sol += '<circle cx="' + vx + '" cy="' + vy + '" r="' + fx(9 * loin(vy)) + '" fill="#1FBBC2" stroke="#E8FDFF" stroke-width="1.4"/><circle cx="' + fx(vx - 2) + '" cy="' + fx(vy - 2) + '" r="' + fx(4 * loin(vy)) + '" fill="#8CF7FF" opacity=".6"/>'; continue; }
+          for (var vr = 0; vr < 9; vr++) sol += '<circle cx="' + fx(vx + (vr % 3 - 1) * 8 * loin(vy)) + '" cy="' + fx(vy + (Math.floor(vr / 3) - 1) * 6 * loin(vy)) + '" r="' + fx(2.6 * loin(vy)) + '" fill="' + (vr % 2 ? "#1E8F52" : "#2BA862") + '"/>'; }
+        // Une digue qui luit tout autour de l'île.
+        o += '<path d="' + contourIle(1.075) + '" fill="none" stroke="#8CF7FF" stroke-width="1.6" opacity=".7" stroke-dasharray="14 5"/>';
+      }
+    }
     // Un buisson rond peint au sol (haies, ajoncs, fourrés) : une ombre, une masse sombre, un reflet, parfois des fleurs.
     function buisson(x, y, r, g, fleur) {
       r *= loin(y);
@@ -6545,6 +6632,7 @@ function demarrerJeu() {
     // La mer, les hauts-fonds, la plage, la terre.
     o += '<defs><linearGradient id="ile-mer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8E9B7"/><stop offset=".1" stop-color="#70DCBC"/><stop offset=".3" stop-color="#2EC5B7"/><stop offset=".66" stop-color="#0A9CA9"/><stop offset="1" stop-color="#015D83"/></linearGradient><linearGradient id="ile-loin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".5"/><stop offset=".45" stop-color="#FFE9A8" stop-opacity="0"/><stop offset=".7" stop-color="#643720" stop-opacity="0"/><stop offset="1" stop-color="#643720" stop-opacity=".1"/></linearGradient></defs>' + DEFS_ILE;
     o += '<rect width="' + W + '" height="' + H + '" fill="url(#ile-mer)"/>';
+    if (AG >= 10) o += '<rect width="' + W + '" height="' + H + '" fill="#2A1F7A" opacity=".42"/>';
     // L'horizon : un ciel jaune pâle, et la côte du continent au loin.
     o += '<rect width="' + W + '" height="34" fill="#FFEDB0"/><rect y="20" width="' + W + '" height="14" fill="#FFDF91" opacity=".8"/><path d="M0 34V27q60 -7 130 -3t150 -4q90 -8 170 2t150 -3q70 -5 120 1V34Z" fill="#D2B797" opacity=".75"/><rect y="33" width="' + W + '" height="2.4" fill="#FFF7DA" opacity=".8"/>';
     for (var r = 0; r < 80; r++) { var gx = (graine("v" + r) % (W - 20)) + 6, gy = (graine("w" + r) % (H - 20)) + 8; if (gy > 50 && !surTerre(gx + 8, gy, 1.14)) o += '<path d="M' + gx + " " + gy + 'q4 -3 8 0t8 0" stroke="#E8FBE5" stroke-width="1.3" fill="none" opacity=".5" stroke-linecap="round"/>'; }
@@ -6565,7 +6653,7 @@ function demarrerJeu() {
     [[230, 262, 74, 50], [204, 632, 66, 44], [330, 700, 50, 30]].forEach(function (b, i) {
       sol += '<path d="' + tache(b[0] + 4, b[1] + 18 * loin(b[1]), b[2], b[3], "bto" + i) + '" fill="#B3952B" opacity=".85"/><path d="' + tache(b[0], b[1], b[2], b[3], "bt" + i) + '" fill="#F8E060" opacity=".95"/><path d="' + tache(b[0] - 4, b[1] - 4, b[2] * 0.66, b[3] * 0.62, "bt2" + i) + '" fill="#FFE877" opacity=".9"/><path d="' + tache(b[0] - 7, b[1] - 7, b[2] * 0.34, b[3] * 0.3, "bt3" + i) + '" fill="#FFEF97" opacity=".9"/>'; });
     // Les murets de pierre sèche du plateau : des parcelles irrégulières, entre le bourg, les champs et les fours.
-    for (var mu = 0; mu < 46; mu++) { var gm0 = graine("muret" + mu), mx0 = 250 + gm0 % 250, my0 = 330 + (gm0 >>> 9) % 370, ml = 22 + (gm0 >>> 4) % 30, ma = ((gm0 >>> 7) % 4) * 0.785 + ((gm0 >>> 12) % 10) / 30;
+    for (var mu = 0; mu < (AG != null && AG < 2 ? 0 : 46); mu++) { var gm0 = graine("muret" + mu), mx0 = 250 + gm0 % 250, my0 = 330 + (gm0 >>> 9) % 370, ml = 22 + (gm0 >>> 4) % 30, ma = ((gm0 >>> 7) % 4) * 0.785 + ((gm0 >>> 12) % 10) / 30;
       if (!surTerre(mx0, my0, 0.8)) continue;
       var mx1 = mx0 + Math.cos(ma) * ml, my1 = my0 + Math.sin(ma) * ml * 0.7;
       sol += '<path d="M' + fx(mx0) + " " + fx(my0) + "L" + fx(mx1) + " " + fx(my1) + '" stroke="#8E8A7C" stroke-width="2.2" stroke-linecap="round" opacity=".35"/><path d="M' + fx(mx0) + " " + fx(my0 - 0.8) + "L" + fx(mx1) + " " + fx(my1 - 0.8) + '" stroke="#DED5BA" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3.2 1" opacity=".9"/>';
@@ -6609,7 +6697,11 @@ function demarrerJeu() {
     // Des sentiers plus minces quittent les routes vers la côte, les pierres levées, l'étang.
     if (fondesI.length > 1) [[[262, 548], [232, 560], [180, 548], [140, 560]], [[566, 742], [540, 700], [548, 640]], [[LAC[0] + 40, LAC[1] - 16], [300, 900], [330, 830], [372, 770]], [[318, 352], [340, 372], [380, 366]]].forEach(function (st) { sentiers.push(courbe(st)); });
     sentiers.forEach(function (d) { sol += '<path d="' + d + '" stroke="#FFF2C8" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-dasharray="5 3" opacity=".85"/>'; });
-    routes.forEach(function (d) { sol += '<path d="' + d + '" stroke="#C9963A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><path d="' + d + '" stroke="#FFF2C8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'; });
+    // Le revêtement suit l'âge : terre battue, puis pavés, macadam, bitume à bande claire, et enfin des voies qui luisent.
+    var RT = AG == null || AG < 4 ? ["#C9963A", 5, ".55", "#FFF2C8", 3, ""] : AG < 7 ? ["#8F8672", 5.6, ".7", "#EFE7D2", 3.6, ' stroke-dasharray="2.8 .7"'] : AG < 8 ? ["#7B735F", 6, ".75", "#D9D2C2", 4, ""] : AG < 10 ? ["#2F343C", 6.2, ".85", "#565D69", 4.6, ""] : ["#0E3A4A", 6.4, ".9", "#1E6C7E", 4.4, ""];
+    routes.forEach(function (d) { sol += '<path d="' + d + '" stroke="' + RT[0] + '" stroke-width="' + RT[1] + '" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="' + RT[2] + '"/><path d="' + d + '" stroke="' + RT[3] + '" stroke-width="' + RT[4] + '" fill="none" stroke-linecap="' + (RT[5] ? "butt" : "round") + '" stroke-linejoin="round"' + RT[5] + "/>" +
+      (AG >= 8 ? '<path d="' + d + '" stroke="' + (AG >= 10 ? "#8CF7FF" : "#F4E9A8") + '" stroke-width="' + (AG >= 10 ? 1.3 : 0.8) + '" fill="none"' + (AG >= 10 ? "" : ' stroke-dasharray="4 4"') + "/>" : ""); });
+    PAYSAGE_AGE();
     // Les hameaux : une clairière, des maisons qui se multiplient avec les installations en marche, et les plus belles
     // installations du quartier. Le plan garde tout ce qui est debout, pour le dessiner du fond vers l'avant.
     // Sur la carte aussi, autant de personnages que d'habitants, répartis entre les quartiers.
@@ -6725,7 +6817,7 @@ function demarrerJeu() {
     function debout(g) { return (g >>> 14) % 100 < kf * 100; }
     function souche(x, y) { return '<ellipse cx="' + fx(x + 0.6) + '" cy="' + fx(y + 0.6) + '" rx="2.4" ry="1" fill="rgba(30,45,30,.2)"/><rect x="' + fx(x - 1.4) + '" y="' + fx(y - 1.8) + '" width="2.8" height="2.2" fill="#996131"/><ellipse cx="' + fx(x) + '" cy="' + fx(y - 1.8) + '" rx="1.4" ry=".6" fill="#E8BC7B"/>'; }
     if (Mil) {
-      var nbF = Math.round(420 * Math.min(2.2, Mil.buissons / Mil.ref.buissons)), nbT = Math.round(520 * Math.min(1.6, Mil.prairie / Mil.ref.prairie) / 1.6);
+      var nbF = Math.round(420 * Math.min(2.2, Mil.buissons / Mil.ref.buissons) * (AG == null ? 1 : 0.35 + 0.65 * ARBRES_AGE)), nbT = Math.round(520 * Math.min(1.6, Mil.prairie / Mil.ref.prairie) / 1.6);
       for (var ft = 0; ft < 520; ft++) { var gt = graine("touffe" + ft), hx0 = 48 + gt % (W - 96), hy0 = 100 + (gt >>> 9) % (H - 200);
         if (ft >= nbT || !libre(hx0, hy0, 2) || dansOvale(hx0, hy0, MARAIS) || (kf > 0.5 && dansOvale(hx0, hy0, BOIS))) continue;
         sol += '<path d="M' + fx(hx0 - 2) + " " + fx(hy0) + "l-.8 -3.4M" + fx(hx0) + " " + fx(hy0) + "v-4.4M" + fx(hx0 + 2) + " " + fx(hy0) + 'l.9 -3.2" stroke="' + (ft % 3 ? "#FFE883" : "#CAB837") + '" stroke-width="1" stroke-linecap="round" fill="none"/>'; }
@@ -6739,13 +6831,14 @@ function demarrerJeu() {
     for (var s = 0; s < 440; s++) { var gs = graine("arb" + s), sx = 48 + gs % (W - 96), sy = 100 + (gs >>> 9) % (H - 200);
       if (!libre(sx, sy, 2) || dansOvale(sx, sy, MARAIS)) continue;
       if (s % 4 === 0) { sol += svgFleurs(sx, sy, gs); continue; }
+      if (!gardeAge(gs)) continue;
       if (!debout(gs)) { if (s % 2) sol += souche(sx, sy); continue; }
       plan.push([sy, gs % 7 === 0 ? svgSapin(sx, sy, (13 + gs % 4) * loin(sy), gs) : svgFeuillu(sx, sy - 5, (5 + (gs >>> 4) % 2.4) * loin(sy), gs)]); }
     // Des bosquets : des arbres serrés par petits groupes, comme sur les îles où le vent ne laisse pousser qu'à l'abri.
     for (var bq = 0; bq < 34; bq++) { var gq = graine("bosquet" + bq), qx = 70 + gq % (W - 140), qy = 130 + (gq >>> 9) % (H - 260);
       if (!libre(qx, qy, 14) || dansOvale(qx, qy, MARAIS) || dansOvale(qx, qy, BOIS)) continue;
       for (var qa = 0, qn = 4 + (gq >>> 5) % 5; qa < qn; qa++) { var ga = graine("bq" + bq + "-" + qa), ax = qx + (ga % 31) - 15, ay = qy + ((ga >>> 6) % 19) - 9;
-        if (!libre(ax, ay, 2)) continue;
+        if (!libre(ax, ay, 2) || !gardeAge(ga)) continue;
         if (!debout(ga)) { sol += souche(ax, ay); continue; }
         plan.push([ay, ga % 6 === 0 ? svgSapin(ax, ay, (13 + ga % 4) * loin(ay), ga) : svgFeuillu(ax, ay - 5, (5.4 + (ga >>> 4) % 2.6) * loin(ay), ga)]); }
       sol += buisson(qx - 12, qy + 8, 4, gq) + buisson(qx + 13, qy + 7, 3.4, gq + 1); }
