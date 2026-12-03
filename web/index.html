@@ -8807,7 +8807,16 @@ function demarrerJeu() {
         if (!dl) return montrer();
         return dl.save({ filename: nom, data: data }).then(function () { toast(__("Sauvegarde exportée")); }, function (e) { if (!e || e.code !== "declined") montrer(); });
       }).catch(montrer);
-    } else montrer();
+    } else if (!telecharger(nom, data)) montrer();
+  }
+  // Navigateur ordinaire (le jeu hébergé hors de claude.ai et hors de l'appli) : un vrai fichier à télécharger.
+  function telecharger(nom, data) {
+    try {
+      var url = URL.createObjectURL(new Blob([data], { type: "application/json" })), a = document.createElement("a");
+      a.href = url; a.download = nom; a.style.display = "none"; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast(__("Sauvegarde exportée")); return true;
+    } catch (e) { return false; }
   }
   function ajouterCollage(z) {
     var bloc = el(__('<div style="display:flex;flex-direction:column;gap:8px"><p class="note">Ou colle ici une sauvegarde à importer :</p><textarea id="t-import"></textarea><button type="button" class="btn sec">Importer ce texte</button></div>'));
