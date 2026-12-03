@@ -1886,6 +1886,9 @@ html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0p
 .prologue p { font-size: 19px; line-height: 1.55; margin: 0 0 18px; }
 .prologue .prol-toi p:first-of-type { font-size: 30px; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
 .prologue .btn { width: 100%; max-width: 560px; margin: 12px auto 0; }
+.cpt-nom { display: block; margin: 14px 0; font-size: 17px; } .cpt-nom span { display: block; margin-bottom: 6px; font-weight: 700; } .cpt-nom i { font-weight: 400; font-style: normal; opacity: .75; }
+.cpt-nom input { width: 100%; box-sizing: border-box; font: inherit; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: inherit; }
+.prologue .cpt-nom input { background: #171A33; border-color: #5A5E86; color: #F2ECD8; }
 .prologue .pr-note { font-size: 17px; color: #C9CCE2; } .prologue .btn.pr-non { background: none; border: 1px solid #5A5E86; color: #F2ECD8; }
 @keyframes pr-entree { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .prologue .pr-corps { animation: none; } }
@@ -4150,8 +4153,10 @@ function demarrerJeu() {
   // fois : dans l'ouverture, juste après « Signe là » (ouvrirPrologue) ; à défaut (ouverture passée, partie d'avant),
   // en entrant en jeu une fois la première épreuve jouée (demanderCompteur), pour ne rien prendre au sursis d'Ananké.
   // Si le joueur accepte, et une fois sa première épreuve jouée, un seul message part vers le
-  // site : « web » ou « android ». Ni nom, ni matricule, ni identifiant, ni progression. Le serveur ne garde qu'un nombre
+  // site : « web » ou « android ». Ni matricule, ni identifiant, ni progression. Le serveur ne garde qu'un nombre
   // par jour (dépôt du site, worker/compteur.js).
+  // Victor (2026-12-03) : le joueur peut laisser son nom ou un pseudo, c'est facultatif (P.options.compteurNom). S'il en
+  // laisse un, il part avec le signal, sur une deuxième ligne, et seul Victor le lit ; sinon le signal reste anonyme.
   // La réponse suit la partie (P.options.compteur) et l'appareil (CLE_COMPTEUR), l'envoi aussi (P.compte) : une partie
   // exportée puis importée ailleurs, ou une deuxième partie sur le même appareil, ne compte pas deux fois.
   // Hors des adresses officielles du jeu (essais en local, artifact), rien n'est demandé ni envoyé.
@@ -4166,23 +4171,31 @@ function demarrerJeu() {
   function signalerJoueur() {
     if (signalParti || provisoire || !P || !compteurPossible() || accordCompteur() !== true || dejaCompte() || !aJoue()) return;
     signalParti = true; var partie = P;
-    fetch(URL_COMPTEUR, { method: "POST", body: NATIF ? "android" : "web", credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" })
+    var nom = nomCompteur();
+    fetch(URL_COMPTEUR, { method: "POST", body: (NATIF ? "android" : "web") + (nom ? "\n" + nom : ""), credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" })
       .then(function (r) {
         if (!r.ok) return;
         var jour = M.cleJour(Date.now()); noterCompteur("compte", jour); partie.compte = jour;
         if (partie === P) sauver();
       }).catch(function () {}).then(function () { signalParti = false; });
   }
-  function repondreCompteur(oui) { P.options = P.options || {}; P.options.compteur = !!oui; noterCompteur("reponse", !!oui); sauver(); }
+  // Le nom laissé par le joueur, s'il en a laissé un : 40 caractères au plus, sur une seule ligne.
+  function nomPropre(n) { return Array.from(String(n || "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim()).slice(0, 40).join("").trim(); }
+  function nomCompteur() { var o = P && P.options; return nomPropre(o && typeof o.compteurNom === "string" ? o.compteurNom : compteurLocal().nom); }
+  function noterNomCompteur(n) { n = nomPropre(n); P.options = P.options || {}; P.options.compteurNom = n; noterCompteur("nom", n); }
+  var CHAMP_NOM_COMPTEUR = function () {
+    return '<label class="cpt-nom"><span>' + __("Ton nom ou un pseudo") + " <i>" + __("(facultatif)") + '</i></span><input type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(nomCompteur()) + '"></label>';
+  };
+  function repondreCompteur(oui, nom) { P.options = P.options || {}; P.options.compteur = !!oui; noterCompteur("reponse", !!oui); if (oui && nom != null) noterNomCompteur(nom); sauver(); }
   // La question, une seule fois : fermer la feuille sans répondre vaut un non (rien ne part), et le réglage reste là.
   function demanderCompteur() {
     if (provisoire || titre || quiz || feuille || !P || !compteurPossible() || accordCompteur() !== null || dejaCompte() || !aJoue() || document.querySelector(".prologue, .age-cadre, .gameover")) return;
     feuilleSimple('<div class="eyebrow">' + __("Dossier d'inscription") + "</div><h2>" + __("Peut-on te compter parmi les joueurs ?") + "</h2>" +
       "<p>" + __("Si tu acceptes, le jeu enverra un seul signal, après ta première épreuve : « un joueur de plus », avec la date et « web » ou « Android ».") + "</p>" +
-      '<p class="note">' + __("Rien d'autre : ni nom, ni identifiant, ni cookie, ni ta progression. Le créateur du jeu veut seulement savoir combien de personnes jouent. Tu peux changer d'avis dans Personnage › Réglages.") + "</p>" +
+      CHAMP_NOM_COMPTEUR() + '<p class="note">' + __("Rien d'autre : ni identifiant, ni cookie, ni ta progression. Le créateur du jeu veut seulement savoir combien de personnes jouent. Ton nom est facultatif : si tu le laisses, lui seul le lira. Tu peux changer d'avis dans Personnage › Réglages.") + "</p>" +
       '<button type="button" class="btn large" data-a="oui">' + __("D'accord, compte-moi") + "</button>",
       __("Peut-on te compter parmi les joueurs ?"),
-      { oui: function () { repondreCompteur(true); fermerFeuille(); toast(__("Merci. Un seul signal partira, après ta première épreuve.")); },
+      { oui: function () { var ch = document.querySelector(".cpt-nom input"); repondreCompteur(true, ch ? ch.value : null); fermerFeuille(); toast(__("Merci. Un seul signal partira, après ta première épreuve.")); },
         apres: function () { if (accordCompteur() === null) repondreCompteur(false); } },
       __("Non merci"));
   }
@@ -8654,10 +8667,17 @@ function demarrerJeu() {
     // Le compteur anonyme de joueurs : la réponse donnée à l'entrée en jeu se change ici.
     if (compteurPossible()) {
       var cpt = el('<label class="interrupteur" for="opt-compteur" style="border-top:1px solid var(--line);padding-top:12px"><span><b>' + __("Me compter parmi les joueurs") + '</b><br><span class="note">' +
-        (dejaCompte() ? __("Ton signal anonyme est déjà parti : rien d'autre ne sera envoyé.") : __("Un seul signal anonyme, après ta première épreuve : ni nom, ni identifiant, ni cookie.")) + '</span></span><input type="checkbox" id="opt-compteur"></label>');
+        (dejaCompte() ? (nomCompteur() ? __("Ton signal est déjà parti, avec ce nom : ") + esc(nomCompteur()) + __(". Rien d'autre ne sera envoyé.") : __("Ton signal anonyme est déjà parti : rien d'autre ne sera envoyé.")) :
+          __("Un seul signal, après ta première épreuve : ni identifiant, ni cookie. Ton nom est facultatif.")) + '</span></span><input type="checkbox" id="opt-compteur"></label>');
       var cc = cpt.querySelector("input"); cc.checked = accordCompteur() === true;
       cc.onchange = function () { repondreCompteur(cc.checked); toast(cc.checked ? __("Merci. Un seul signal partira, après ta première épreuve.") : __("Entendu : rien ne sera envoyé.")); };
       opt.appendChild(cpt);
+      // Le nom, facultatif, tant que le signal n'est pas parti : après, il ne servirait plus à rien.
+      if (!dejaCompte()) {
+        var cn = el(CHAMP_NOM_COMPTEUR()), ci = cn.querySelector("input");
+        ci.onchange = function () { noterNomCompteur(ci.value); ci.value = nomCompteur(); sauver(); toast(nomCompteur() ? __("Nom noté : il partira avec ton signal, si tu acceptes d'être compté.") : __("Nom retiré : ton signal restera anonyme.")); };
+        opt.appendChild(cn);
+      }
     }
     if (NATIF) {
       var r = routine() || { active: false, heure: "08:00" };
@@ -8775,7 +8795,7 @@ function demarrerJeu() {
       __('<p><b>Le code</b> est libre, sous licence <a href="https://www.gnu.org/licenses/gpl-3.0.fr.html" target="_blank" rel="noopener">GPL 3.0</a> : tu peux le reprendre à condition de publier le tien sous la même licence.</p>') +
       __('<p><b>Le contenu</b> (questions, textes, fiches, pixel art) est sous licence <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> : libre de copie, de traduction et d\'adaptation en citant l\'auteur, sans usage commercial et sous la même licence.</p>') +
       __("<p><b>Les citations</b> de savants et les extraits de livres restent à leurs auteurs ou sont dans le domaine public ; ils sont cités brièvement, avec leur source. Le nom «&nbsp;Arbre des savoirs&nbsp;», Alyca et l'icône ne sont pas sous licence libre.</p>") +
-      __("<p><b>Vie privée</b> : aucun cookie, aucun suivi. Si tu l'acceptes, le jeu envoie un seul signal anonyme, pour que son créateur sache combien de personnes jouent.</p>") +
+      __("<p><b>Vie privée</b> : aucun cookie, aucun suivi. Si tu l'acceptes, le jeu envoie un seul signal, pour que son créateur sache combien de personnes jouent. Il est anonyme, sauf si tu choisis d'y laisser ton nom.</p>") +
       __("<p><b>Polices</b> : Atkinson Hyperlegible (Braille Institute), Bricolage Grotesque, JetBrains Mono, sous licence SIL OFL 1.1.") + (NATIF ? __(" Appli construite avec Capacitor (licence MIT).") : "") + "</p>" +
       __('<p class="note">Code source, licences complètes et règles de contribution : <a href="') + depot + '" target="_blank" rel="noopener">' + depot.replace("https://", "") + "</a></p></div>");
   }
@@ -13521,11 +13541,11 @@ function demarrerJeu() {
         (dernier ? "" : '<button type="button" class="pr-passer">' + __("Passer") + "</button>") + '</div><div class="pr-corps prol-' + e.qui + '">' + (e.qui === "mentor" && pr.portrait && C.avatar ? '<div class="pr-portrait">' + svgSavant(pr.portrait, 110) + "</div>" : e.qui === "ananke" && svgEconome("neutre", 96) ? '<div class="pr-portrait pr-ananke">' + svgEconome("neutre", 96) + "</div>" : e.qui === "ia" && C.ia && C.ia.masques && C.ia.masques.length ? '<div class="pr-portrait pr-alyca">' + svgMasque(parId(C.ia.masques, "rien") || C.ia.masques[0], "neutre", 110) + "</div>" : "") + (qui ? '<div class="pr-qui ' + e.qui + '">' + qui + "</div>" : "") +
         e.texte.map(function (t) { var x = esc(tx(t).replace(/\{matricule\}/g, pr.matricule)); return "<p>" + (dit ? "«\u00a0" + x + "\u00a0»" : x) + "</p>"; }).join("") +
         (e.qui === "compteur" ? "<p>" + __("Peut-on te compter parmi les joueurs ?") + "</p><p>" + __("Si tu acceptes, le jeu enverra un seul signal, après ta première épreuve : « un joueur de plus », avec la date et « web » ou « Android ».") +
-          '</p><p class="pr-note">' + __("Rien d'autre : ni nom, ni identifiant, ni cookie, ni ta progression. Le créateur du jeu veut seulement savoir combien de personnes jouent. Tu peux changer d'avis dans Personnage › Réglages.") + "</p>" : "") +
+          "</p>" + CHAMP_NOM_COMPTEUR() + '<p class="pr-note">' + __("Rien d'autre : ni identifiant, ni cookie, ni ta progression. Le créateur du jeu veut seulement savoir combien de personnes jouent. Ton nom est facultatif : si tu le laisses, lui seul le lira. Tu peux changer d'avis dans Personnage › Réglages.") + "</p>" : "") +
         '</div><button type="button" class="btn large">' + (e.qui === "compteur" ? __("D'accord, compte-moi") : dernier ? (M.modeIle(P) ? __("Entrer sur l'île") : __("Commencer le parcours")) : __("Suite")) + "</button>" +
         (e.qui === "compteur" ? '<button type="button" class="btn sec large pr-non">' + __("Non merci") + "</button>" : "");
       var avancer = function () { if (dernier) clore(); else { n++; montrer(); v.scrollTop = 0; } };
-      v.querySelector(".btn").onclick = function () { if (e.qui === "compteur") repondreCompteur(true); avancer(); };
+      v.querySelector(".btn").onclick = function () { if (e.qui === "compteur") { var ch = v.querySelector(".cpt-nom input"); repondreCompteur(true, ch ? ch.value : null); } avancer(); };
       var non = v.querySelector(".pr-non"); if (non) non.onclick = function () { repondreCompteur(false); avancer(); };
       var ps = v.querySelector(".pr-passer"); if (ps) ps.onclick = clore;
     }
