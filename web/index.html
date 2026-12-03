@@ -8100,7 +8100,7 @@ function demarrerJeu() {
   // détail vit dans Île › Objectifs.
   function blocAgeResume(I) {
     var G = I.ages; if (!G || !M.modeIle(P)) return null;
-    var a = G.age, t = maintenant(), montre = a.avenir ? G.ages[G.courant - 1] : a;
+    var a = G.age, t = maintenant(), montre = a.avenir && !a.fin ? G.ages[G.courant - 1] : a;
     var liste = (montre ? montre.besoins : []).filter(function (b) { return !b.optionnel; }), faits = liste.filter(function (b) { return b.couvert; }).length;
     var aFaire = M.trierBesoins(M.urgencesIle(C, P, t), liste.filter(function (b) { return !b.couvert; }));
     var qa = queteActive(), suite = qa ? "🔍 " + __("Quête : ") + "<b>" + esc(tx(qa.nom)) + "</b>" + gainCourt(qa.id)
@@ -8114,13 +8114,15 @@ function demarrerJeu() {
   }
   function blocAgeIle(I, replie) {
     var G = I.ages; if (!G || !M.modeIle(P)) return null;
-    var a = G.age, t = maintenant(), montre = a.avenir ? G.ages[G.courant - 1] : a;
+    var a = G.age, t = maintenant(), montre = a.avenir && !a.fin ? G.ages[G.courant - 1] : a;
     // Victor (2026-11-12) : « L'âge de l'île » puis « Le village » ne se lisait pas. Une frise dit où en est l'île
     // (campement, village, cité), puis une seule question : de quoi a-t-elle besoin, et qu'est-ce qui est fait.
     var h = '<h2 class="ile-h2">' + __("Où en est l'île") + '</h2><div class="carte ile-vie"><ol class="ile-frise' + (G.ages.length > 5 ? " serre" : "") + '">' + G.ages.map(function (x, i) {
       var ici = i === G.courant, fait = i < G.courant;
       return '<li class="' + (ici ? "ici" : fait ? "fait" : "apres") + '" title="' + esc(tx(x.nom)) + '"><i>' + (fait ? "✓" : i + 1) + "</i><span>" + esc(tx(x.nom)) + (ici ? "<small>" + __("tu es ici") + "</small>" : "") + "</span></li>"; }).join("") + "</ol>";
-    if (a.avenir) h += '<p class="ile-vie-note">' + __("Cet âge reste à écrire. En attendant, fais durer l'île : ménage la forêt et les poissons, et tiens tes rappels.") + "</p>";
+    // Victor (2026-12-03) : les âges vont jusqu'à « Demain », le dernier, qui n'a rien à faire apprendre.
+    if (a.fin) h += '<p class="ile-vie-note">' + (a.description ? esc(tx(a.description)) + " " : "") + __("L'île a traversé tous ses âges. Il reste à la faire durer : ménage la forêt et les poissons, et tiens tes rappels.") + "</p>";
+    else if (a.avenir) h += '<p class="ile-vie-note">' + __("Cet âge reste à écrire. En attendant, fais durer l'île : ménage la forêt et les poissons, et tiens tes rappels.") + "</p>";
     // Les besoins laissés de côté dans les âges d'avant restent à l'affiche : on peut toujours les rattraper.
     var liste = (montre ? montre.besoins : []).slice();
     G.ages.forEach(function (x, i) { if (i < G.courant && x !== montre) x.negliges.forEach(function (b) { liste.push(b); }); });

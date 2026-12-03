@@ -2881,7 +2881,7 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
       // À la cité, tout est là. Les ids de zones et de récits ne se marchent pas dessus.
       Qm.ageIle = 3; assert.deepEqual(etat(), { ornee: true, mesopotamie: true, mythologies: true, celtes: false, grecque: false, vedique: true, nordique: false, mesoamerique: false });
       // Victor (2026-11-18, carte « Couper la cité en deux âges ») : les scribes, puis les philosophes, puis le royaume.
-      assert.deepEqual(CA.ile.ages.map((a) => a.id), ["survivants", "campement", "village", "cite", "polis", "royaume"]); CA.ile.ages.forEach((a, i) => assert.equal(a.rang, i));
+      assert.deepEqual(CA.ile.ages.map((a) => a.id), ["survivants", "campement", "village", "cite", "polis", "royaume", "decouvertes", "machines", "atome", "reseaux", "demain"]); CA.ile.ages.forEach((a, i) => assert.equal(a.rang, i));
       assert.equal(M.statut(CA, Qm, "cite.loi", t0).etat, "disponible"); assert.equal(M.statut(CA, Qm, "cite.monnaie", t0).etat, "verrouillee", "la monnaie attend les philosophes");
       assert.equal(M.statut(CA, Qm, "phys.archimede", t0).etat, "verrouillee"); assert.equal(CA.ile.amenagements.filter((x) => x.id === "tribune")[0].age, 4);
       { const Qp = JSON.parse(JSON.stringify(Qm)); Qp.ageIle = 4; const ep = Object.fromEntries(M.grottesIle(CA, Qp).map((g) => [g.id, g.presente]));

@@ -5159,7 +5159,9 @@
      },
      "savoirs": [
       "phys.archimede",
-      "phys.aristote"
+      "phys.aristote",
+      "phys.alexandrie",
+      "phys.mohistes"
      ]
     },
     {
@@ -5171,7 +5173,11 @@
       "fr": "La maladie n'est plus une punition : on observe, on compare, on cherche d'où elle vient."
      },
      "savoirs": [
-      "sci.hippocrate"
+      "sci.hippocrate",
+      "sci.alexandrie",
+      "sci.galien",
+      "sci.sushruta",
+      "sci.chine"
      ]
     },
     {
@@ -5183,7 +5189,12 @@
       "fr": "La cité veut connaître la taille de ce qui l'entoure, jusqu'au ciel."
      },
      "savoirs": [
-      "astro.mesurer"
+      "astro.mesurer",
+      "math.geometrie",
+      "math.archimede",
+      "math.chine",
+      "astro.ptolemee",
+      "astro.chine"
      ]
     },
     {
@@ -5196,7 +5207,9 @@
      },
      "savoirs": [
       "mnemo.simonide",
-      "mnemo.platon"
+      "mnemo.platon",
+      "mnemo.lieux",
+      "mnemo.prodiges"
      ]
     },
     {
@@ -5211,7 +5224,12 @@
       "coll.tirage",
       "coll.ostracisme",
       "rhet.sophistes",
-      "rhet.orateurs"
+      "rhet.orateurs",
+      "rhet.persuasion",
+      "rhet.chine",
+      "rhet.ciceron",
+      "rhet.inde",
+      "rhet.quintilien"
      ],
      "optionnel": true,
      "risque": "troubles",
@@ -5236,7 +5254,18 @@
       "philo.socrate",
       "philo.asie",
       "psy.bouddha",
-      "psy.theophraste"
+      "psy.theophraste",
+      "philo.aristote",
+      "philo.hellenistiques",
+      "philo.rome",
+      "psy.epictete",
+      "chim.elements",
+      "chim.alexandrie",
+      "chim.chine",
+      "elec.torpille",
+      "elec.ambre",
+      "mus.intervalles",
+      "mus.cloches"
      ],
      "optionnel": true,
      "risque": "oubli",
@@ -5256,10 +5285,748 @@
     "fr": "Le royaume"
    },
    "description": {
-    "fr": "Des routes, des écoles, des machines et des cartes : cet âge arrive bientôt."
+    "fr": "Des routes, des écoles, des hôpitaux et des cartes : le savoir voyage, se traduit et se recopie."
+   },
+   "besoins": [
+    {
+     "id": "calculer",
+     "nom": {
+      "fr": "Compter par écrit"
+     },
+     "texte": {
+      "fr": "Les marchands et les collecteurs d'impôts ont besoin de chiffres qui se posent et se vérifient."
+     },
+     "savoirs": [
+      "math.inde",
+      "math.algebre",
+      "math.arithmetique"
+     ]
+    },
+    {
+     "id": "voir",
+     "nom": {
+      "fr": "Voir clair"
+     },
+     "texte": {
+      "fr": "Comprendre la lumière, c'est rendre la vue à ceux qui ne peuvent plus lire."
+     },
+     "savoirs": [
+      "phys.optique",
+      "phys.impetus",
+      "phys.lunettes",
+      "biais.optique"
+     ]
+    },
+    {
+     "id": "soigner",
+     "nom": {
+      "fr": "Soigner le corps et l'âme"
+     },
+     "texte": {
+      "fr": "Le royaume veut des médecins qui comparent leurs malades et notent ce qui marche."
+     },
+     "savoirs": [
+      "sci.islam",
+      "psy.balkhi"
+     ]
+    },
+    {
+     "id": "orienter",
+     "nom": {
+      "fr": "S'orienter"
+     },
+     "texte": {
+      "fr": "Les routes s'allongent : il faut une aiguille pour le cap et des tables pour le ciel."
+     },
+     "savoirs": [
+      "elec.boussole",
+      "elec.maricourt",
+      "astro.inde",
+      "astro.islam",
+      "astro.maya"
+     ]
+    },
+    {
+     "id": "distiller",
+     "nom": {
+      "fr": "Séparer et distiller"
+     },
+     "texte": {
+      "fr": "Au laboratoire, on pèse, on chauffe et on recueille ce qui s'évapore."
+     },
+     "savoirs": [
+      "chim.jabir",
+      "chim.distiller"
+     ]
+    },
+    {
+     "id": "enseigner",
+     "nom": {
+      "fr": "Tenir école"
+     },
+     "texte": {
+      "fr": "Un savoir qui ne s'enseigne pas meurt avec celui qui le porte."
+     },
+     "savoirs": [
+      "rhet.chaire",
+      "rhet.arabe",
+      "philo.islam",
+      "philo.scolastique",
+      "mnemo.moines",
+      "mnemo.lulle"
+     ]
+    },
+    {
+     "id": "noter",
+     "nom": {
+      "fr": "Noter et transmettre"
+     },
+     "texte": {
+      "fr": "Les chants et les récits tiennent mieux quand on sait les noter, ou quand quelqu'un a pour métier de les garder."
+     },
+     "savoirs": [
+      "mus.boece",
+      "mus.notation",
+      "mus.polyphonie",
+      "mus.gammes",
+      "rhet.griots"
+     ],
+     "optionnel": true,
+     "risque": "oubli",
+     "alerte": {
+      "fr": "Un royaume qui ne note rien et ne confie sa mémoire à personne la perd d'une génération à l'autre."
+     }
+    },
+    {
+     "id": "conseil",
+     "nom": {
+      "fr": "Tenir conseil"
+     },
+     "texte": {
+      "fr": "Quand le malheur frappe, la foule cherche un coupable. Il faut des assemblées et des têtes froides."
+     },
+     "savoirs": [
+      "coll.conseils",
+      "biais.boucs",
+      "biais.idoles"
+     ],
+     "optionnel": true,
+     "risque": "troubles",
+     "alerte": {
+      "fr": "Sans conseil ni esprit critique, la peur désigne des coupables, et la rue s'en charge."
+     }
+    }
+   ],
+   "plafond": 600,
+   "jusqua": 1500,
+   "peuple": 250
+  },
+  {
+   "id": "decouvertes",
+   "rang": 6,
+   "nom": {
+    "fr": "Le temps des découvertes"
+   },
+   "description": {
+    "fr": "On imprime, on pointe des lunettes vers le ciel et on préfère l'expérience à la parole des Anciens."
+   },
+   "besoins": [
+    {
+     "id": "imprimer",
+     "nom": {
+      "fr": "Imprimer"
+     },
+     "texte": {
+      "fr": "Un livre recopié à la main reste rare. Imprimé, il passe de main en main."
+     },
+     "savoirs": [
+      "rhet.imprimerie",
+      "mus.imprimerie",
+      "mnemo.palais",
+      "mnemo.majeur"
+     ]
+    },
+    {
+     "id": "lunette",
+     "nom": {
+      "fr": "Observer le ciel"
+     },
+     "texte": {
+      "fr": "Qui tourne autour de qui ? Il faut des mesures patientes, puis des verres."
+     },
+     "savoirs": [
+      "astro.copernic",
+      "astro.tycho",
+      "astro.observer",
+      "astro.orbites"
+     ]
+    },
+    {
+     "id": "mouvement",
+     "nom": {
+      "fr": "Comprendre le mouvement"
+     },
+     "texte": {
+      "fr": "Chute, pendule, pression de l'air : on mesure au lieu de croire."
+     },
+     "savoirs": [
+      "phys.galilee",
+      "phys.fluides",
+      "phys.huygens",
+      "phys.forces"
+     ]
+    },
+    {
+     "id": "vivant",
+     "nom": {
+      "fr": "Ouvrir et classer le vivant"
+     },
+     "texte": {
+      "fr": "On regarde dans les corps, puis dans une goutte d'eau, et on donne un nom à tout ce qui vit."
+     },
+     "savoirs": [
+      "sci.corps",
+      "sci.harvey",
+      "sci.cellule",
+      "sci.generation",
+      "sci.linne",
+      "sci.vaccins"
+     ]
+    },
+    {
+     "id": "calcul",
+     "nom": {
+      "fr": "Calculer plus loin"
+     },
+     "texte": {
+      "fr": "Intérêts, paris, tables et machines à roues : le calcul sert les marchands, les marins et les joueurs."
+     },
+     "savoirs": [
+      "math.proportions",
+      "math.cardan",
+      "math.probabilites",
+      "math.logarithmes",
+      "math.calcul",
+      "math.graphes",
+      "math.statistiques",
+      "inf.pascaline",
+      "inf.binaire",
+      "coll.hasard",
+      "coll.grandsnombres",
+      "coll.concours"
+     ]
+    },
+    {
+     "id": "experience",
+     "nom": {
+      "fr": "Expérimenter"
+     },
+     "texte": {
+      "fr": "Au fourneau comme devant l'aimant, on ne recopie plus : on essaie, et on montre."
+     },
+     "savoirs": [
+      "chim.paracelse",
+      "chim.boyle",
+      "elec.gilbert",
+      "elec.leyde",
+      "elec.franklin"
+     ]
+    },
+    {
+     "id": "controverse",
+     "nom": {
+      "fr": "Débattre sans se battre"
+     },
+     "texte": {
+      "fr": "Les imprimés multiplient les querelles. Il faut savoir reconnaître un mauvais argument et une folie collective."
+     },
+     "savoirs": [
+      "rhet.classique",
+      "rhet.figures",
+      "rhet.sophismes",
+      "biais.bulles"
+     ],
+     "optionnel": true,
+     "risque": "troubles",
+     "alerte": {
+      "fr": "Quand tout le monde lit et que personne ne sait argumenter, les querelles finissent dans la rue."
+     }
+    },
+    {
+     "id": "esprit",
+     "nom": {
+      "fr": "Cultiver l'esprit"
+     },
+     "texte": {
+      "fr": "Penser par soi-même, s'observer, accorder les instruments : l'île se donne du temps pour cela."
+     },
+     "savoirs": [
+      "philo.renaissance",
+      "philo.classique",
+      "philo.lumieres",
+      "psy.montaigne",
+      "psy.descartes",
+      "mus.temperament",
+      "mus.opera",
+      "mus.accords"
+     ],
+     "optionnel": true,
+     "risque": "oubli",
+     "alerte": {
+      "fr": "Une île qui ne pense plus par elle-même répète ce qu'elle sait sans le comprendre, puis l'oublie."
+     }
+    }
+   ],
+   "plafond": 900,
+   "jusqua": 1750,
+   "peuple": 400
+  },
+  {
+   "id": "machines",
+   "rang": 7,
+   "nom": {
+    "fr": "L'âge des machines"
+   },
+   "description": {
+    "fr": "La vapeur, le fer et le courant font le travail des bras. L'île se couvre de fumées et de rails."
+   },
+   "besoins": [
+    {
+     "id": "mesurer",
+     "nom": {
+      "fr": "Mesurer pareil partout"
+     },
+     "texte": {
+      "fr": "Des unités communes, pour la terre comme pour le ciel et la lumière."
+     },
+     "savoirs": [
+      "phys.unites",
+      "phys.lumiere",
+      "astro.systeme",
+      "astro.etoiles",
+      "mus.mesure"
+     ]
+    },
+    {
+     "id": "chaleur",
+     "nom": {
+      "fr": "Dompter la chaleur"
+     },
+     "texte": {
+      "fr": "Une machine qui brûle du charbon doit rendre le plus de travail possible."
+     },
+     "savoirs": [
+      "phys.energie",
+      "phys.ondes",
+      "phys.thermo"
+     ]
+    },
+    {
+     "id": "courant",
+     "nom": {
+      "fr": "Produire le courant"
+     },
+     "texte": {
+      "fr": "De l'étincelle de salon à la centrale : il faut une source, des lois et des fils."
+     },
+     "savoirs": [
+      "elec.coulomb",
+      "elec.pile",
+      "elec.magnetisme",
+      "elec.ohm",
+      "elec.circuits",
+      "elec.puissance",
+      "elec.energies"
+     ]
+    },
+    {
+     "id": "distance",
+     "nom": {
+      "fr": "Parler à distance"
+     },
+     "texte": {
+      "fr": "Un message doit aller plus vite qu'un cheval, et une voix doit pouvoir se garder."
+     },
+     "savoirs": [
+      "elec.telegraphe",
+      "elec.em",
+      "elec.radio",
+      "mus.son",
+      "mus.harmoniques",
+      "mus.enregistrement"
+     ]
+    },
+    {
+     "id": "matiere",
+     "nom": {
+      "fr": "Peser la matière"
+     },
+     "texte": {
+      "fr": "Tout peser avant et après : la chimie devient une science, puis une industrie."
+     },
+     "savoirs": [
+      "chim.etats",
+      "chim.reactions",
+      "chim.lavoisier",
+      "sci.atomes",
+      "chim.organique",
+      "chim.industrie"
+     ]
+    },
+    {
+     "id": "sante",
+     "nom": {
+      "fr": "Comprendre le vivant"
+     },
+     "texte": {
+      "fr": "Compter les malades pour trouver les causes, et comprendre d'où viennent les espèces."
+     },
+     "savoirs": [
+      "sci.methode",
+      "sci.evolution",
+      "sci.genetique",
+      "sci.immunite",
+      "sci.ecologie"
+     ]
+    },
+    {
+     "id": "programmer",
+     "nom": {
+      "fr": "Faire obéir les machines"
+     },
+     "texte": {
+      "fr": "Un métier qui lit ses ordres sur des cartes, et des mathématiques qui mettent la pensée en règles."
+     },
+     "savoirs": [
+      "inf.jacquard",
+      "inf.babbage",
+      "inf.lovelace",
+      "math.revolutions",
+      "math.logique",
+      "math.infini"
+     ]
+    },
+    {
+     "id": "parole",
+     "nom": {
+      "fr": "Donner la parole"
+     },
+     "texte": {
+      "fr": "Les usines entassent les gens dans les villes. Ils veulent voter, écrire et être entendus."
+     },
+     "savoirs": [
+      "rhet.tribuns",
+      "coll.encyclopedie",
+      "coll.vote",
+      "coll.marche",
+      "biais.groupe",
+      "philo.moderne",
+      "philo.ethique",
+      "philo.politique"
+     ],
+     "optionnel": true,
+     "risque": "troubles",
+     "alerte": {
+      "fr": "Une île d'usines où personne n'a la parole finit par la prendre de force."
+     }
+    },
+    {
+     "id": "psyche",
+     "nom": {
+      "fr": "Étudier l'esprit"
+     },
+     "texte": {
+      "fr": "On ôte des chaînes, on mesure des sensations, on chronomètre la pensée et l'oubli."
+     },
+     "savoirs": [
+      "psy.pinel",
+      "psy.cerveau",
+      "psy.darwin",
+      "psy.wundt",
+      "psy.memoire",
+      "mnemo.oubli"
+     ],
+     "optionnel": true,
+     "risque": "oubli",
+     "alerte": {
+      "fr": "Une île qui ne sait pas comment on oublie laisse filer ce qu'elle a appris."
+     }
+    }
+   ],
+   "plafond": 1300,
+   "jusqua": 1900,
+   "peuple": 600
+  },
+  {
+   "id": "atome",
+   "rang": 8,
+   "nom": {
+    "fr": "L'âge de l'atome"
+   },
+   "description": {
+    "fr": "L'île ouvre l'atome, calcule avec des machines et lève les yeux vers l'espace."
+   },
+   "besoins": [
+    {
+     "id": "noyau",
+     "nom": {
+      "fr": "Ouvrir l'atome"
+     },
+     "texte": {
+      "fr": "La matière et la lumière ne se comportent pas comme on le croyait. Il faut de nouvelles lois, et de grandes machines."
+     },
+     "savoirs": [
+      "phys.relativite",
+      "phys.quantique",
+      "phys.grandescience",
+      "chim.acides",
+      "chim.noyau",
+      "chim.liaisons",
+      "chim.quotidien"
+     ]
+    },
+    {
+     "id": "ordinateur",
+     "nom": {
+      "fr": "Faire calculer les machines"
+     },
+     "texte": {
+      "fr": "Des interrupteurs qui font de la logique, un programme rangé en mémoire, des mots à la place des chiffres."
+     },
+     "savoirs": [
+      "math.calculabilite",
+      "inf.shannon",
+      "inf.programme",
+      "inf.hopper",
+      "elec.supra",
+      "elec.electronique"
+     ]
+    },
+    {
+     "id": "espace",
+     "nom": {
+      "fr": "Quitter la Terre"
+     },
+     "texte": {
+      "fr": "L'Univers s'agrandit d'un coup, et l'on y envoie des machines, puis des gens."
+     },
+     "savoirs": [
+      "astro.galaxies",
+      "astro.espace",
+      "astro.sombre"
+     ]
+    },
+    {
+     "id": "comportement",
+     "nom": {
+      "fr": "Comprendre les comportements"
+     },
+     "texte": {
+      "fr": "Pourquoi apprend-on, pourquoi obéit-on, pourquoi remet-on à demain ? On le teste."
+     },
+     "savoirs": [
+      "psy.pavlov",
+      "psy.freud",
+      "psy.binet",
+      "psy.developpement",
+      "psy.motivation",
+      "psy.influence",
+      "psy.personnalite",
+      "psy.bienetre"
+     ]
+    },
+    {
+     "id": "memoire",
+     "nom": {
+      "fr": "Savoir comment on retient"
+     },
+     "texte": {
+      "fr": "La mémoire reconstruit, se trompe et a ses limites. Les connaître aide à apprendre."
+     },
+     "savoirs": [
+      "mnemo.espacee",
+      "mnemo.prodigieuse",
+      "mnemo.multiples",
+      "mnemo.chiffre",
+      "biais.memoire",
+      "biais.disponibilite",
+      "biais.confirmation",
+      "biais.statistiques"
+     ]
+    },
+    {
+     "id": "propagande",
+     "nom": {
+      "fr": "Résister à la propagande"
+     },
+     "texte": {
+      "fr": "La radio et l'écran parlent à tout le monde en même temps. Il faut savoir qui parle, et comment un groupe se laisse entraîner."
+     },
+     "savoirs": [
+      "rhet.propagande",
+      "rhet.discours",
+      "rhet.narration",
+      "rhet.argument",
+      "coll.sociogramme",
+      "coll.chef",
+      "coll.camps",
+      "coll.stigmergie",
+      "coll.delphi",
+      "coll.reseaux"
+     ],
+     "optionnel": true,
+     "risque": "troubles",
+     "alerte": {
+      "fr": "Une île qui avale tout ce qu'on lui répète se laisse dresser contre elle-même."
+     }
+    },
+    {
+     "id": "ouverture",
+     "nom": {
+      "fr": "Garder l'esprit ouvert"
+     },
+     "texte": {
+      "fr": "De nouvelles musiques, de nouvelles questions sur la conscience et sur ce qui fait une science."
+     },
+     "savoirs": [
+      "mus.atonalite",
+      "mus.electronique",
+      "mus.perception",
+      "philo.esprit",
+      "philo.sciences"
+     ],
+     "optionnel": true,
+     "risque": "oubli",
+     "alerte": {
+      "fr": "Une île sûre d'avoir tout compris cesse de vérifier ce qu'elle sait, et le perd par morceaux."
+     }
+    }
+   ],
+   "plafond": 1800,
+   "jusqua": 1970,
+   "peuple": 900
+  },
+  {
+   "id": "reseaux",
+   "rang": 9,
+   "nom": {
+    "fr": "L'âge des réseaux"
+   },
+   "description": {
+    "fr": "Tout se met en nombres et tout se relie : les machines, les savoirs et les gens."
+   },
+   "besoins": [
+    {
+     "id": "numerique",
+     "nom": {
+      "fr": "Tout mettre en nombres"
+     },
+     "texte": {
+      "fr": "Le son, l'image et le calcul passent par les mêmes circuits."
+     },
+     "savoirs": [
+      "elec.numerique",
+      "mus.numerique"
+     ]
+    },
+    {
+     "id": "biotech",
+     "nom": {
+      "fr": "Lire et réparer la matière vivante"
+     },
+     "texte": {
+      "fr": "On lit le vivant lettre à lettre, et l'on surveille ce que la chimie fait à l'air."
+     },
+     "savoirs": [
+      "sci.biotech",
+      "chim.aujourdhui"
+     ]
+    },
+    {
+     "id": "mondes",
+     "nom": {
+      "fr": "Chercher d'autres mondes"
+     },
+     "texte": {
+      "fr": "Des planètes autour d'autres étoiles, et des objets qu'on avait d'abord prédits sur le papier."
+     },
+     "savoirs": [
+      "astro.exoplanetes",
+      "astro.pluton",
+      "astro.trousnoirs"
+     ]
+    },
+    {
+     "id": "foule",
+     "nom": {
+      "fr": "Travailler à des milliers"
+     },
+     "texte": {
+      "fr": "Coopérer sans chef, prévoir à plusieurs, écrire ensemble : cela s'apprend."
+     },
+     "savoirs": [
+      "coll.cooperer",
+      "coll.prevoir",
+      "coll.web",
+      "coll.facteurc"
+     ]
+    },
+    {
+     "id": "apprendre",
+     "nom": {
+      "fr": "Apprendre à apprendre"
+     },
+     "texte": {
+      "fr": "Comprendre, se tester, dormir : on sait enfin ce qui fait tenir un souvenir."
+     },
+     "savoirs": [
+      "mnemo.comprendre",
+      "mnemo.contexte",
+      "mnemo.tester",
+      "mnemo.championnats",
+      "mnemo.champions",
+      "mnemo.sommeil"
+     ]
+    },
+    {
+     "id": "trier",
+     "nom": {
+      "fr": "Trier le vrai du faux"
+     },
+     "texte": {
+      "fr": "Jamais autant d'informations n'ont circulé. Jamais il n'a été aussi facile de se tromper avec assurance."
+     },
+     "savoirs": [
+      "biais.decision",
+      "biais.baratin",
+      "biais.surconfiance",
+      "biais.outils",
+      "biais.savane",
+      "biais.alarme",
+      "biais.tribu",
+      "biais.famine"
+     ],
+     "optionnel": true,
+     "risque": "troubles",
+     "alerte": {
+      "fr": "Une île reliée de partout et qui ne trie rien se déchire sur des rumeurs."
+     }
+    }
+   ],
+   "plafond": 2500,
+   "peuple": 1300
+  },
+  {
+   "id": "demain",
+   "rang": 10,
+   "nom": {
+    "fr": "Demain"
+   },
+   "description": {
+    "fr": "Ce que l'île deviendra n'est écrit nulle part : ici, rien à apprendre par cœur, seulement une île à faire durer."
    },
    "besoins": [],
-   "jusqua": 1500
+   "fin": true
   }
  ],
  "nature": [

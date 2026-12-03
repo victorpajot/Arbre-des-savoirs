@@ -2262,7 +2262,7 @@
       }
       var complet = tenu && !ep && !attente && !chronoA;
       if (ouvert) courant = i;
-      var o = { id: a.id, peuple: peuple, grotte: grotteA ? { zone: grotteA.zone.id, id: grotteA.grotte.id, nom: grotteA.grotte.nom } : null, savoirsTenus: savoirsTenus, epreuve: tenu ? ep : null, rang: a.rang, plafond: a.plafond == null ? null : a.plafond, nom: a.nom, description: a.description || null, besoins: besoins, requis: requis.length, couverts: requis.filter(function (b) { return b.couvert; }).length, complet: complet, pret: tenu && !ep && attente, chrono: chronoA, negliges: negliges, avenir: avenir, ouvert: ouvert };
+      var o = { id: a.id, peuple: peuple, grotte: grotteA ? { zone: grotteA.zone.id, id: grotteA.grotte.id, nom: grotteA.grotte.nom } : null, savoirsTenus: savoirsTenus, epreuve: tenu ? ep : null, rang: a.rang, plafond: a.plafond == null ? null : a.plafond, nom: a.nom, description: a.description || null, besoins: besoins, requis: requis.length, couverts: requis.filter(function (b) { return b.couvert; }).length, complet: complet, pret: tenu && !ep && attente, chrono: chronoA, negliges: negliges, avenir: avenir, fin: !!a.fin, ouvert: ouvert };
       ouvert = ouvert && complet;
       return o;
     });
