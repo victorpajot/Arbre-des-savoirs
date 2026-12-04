@@ -2223,7 +2223,7 @@ function demarrerJeu() {
   }
   function dansJours(t) {
     var n = M.joursEntre(maintenant(), t);
-    if (n <= 0) return __("aujourd'hui"); if (n === 1) return "demain"; return __("dans ") + n + __(" jours");
+    if (n <= 0) return __("aujourd'hui"); if (n === 1) return __("demain"); return __("dans ") + n + __(" jours");
   }
   function retard(t) { var n = M.joursEntre(t, maintenant()); return n <= 0 ? __("dû aujourd'hui") : __("en retard de ") + n + " j"; }
   function toast(msg) {
@@ -13168,7 +13168,7 @@ function demarrerJeu() {
     bornes.forEach(function (s, i) {
       var v = i + 1 < bornes.length ? bornes[i + 1].t : (c.perdue || c.prochain == null ? now : Math.max(c.prochain, now));
       var n = Math.round((v - s.t) / J), x1 = X(s.t), x2 = X(v);
-      if (n >= 1 && x2 - x1 >= 34) svg += '<text x="' + f((x1 + x2) / 2) + '" y="' + (Y(0) + 20) + '" text-anchor="middle">' + n + " j</text>";
+      if (n >= 1 && x2 - x1 >= 34) svg += '<text x="' + f((x1 + x2) / 2) + '" y="' + (Y(0) + 20) + '" text-anchor="middle">' + n + __(" j") + "</text>";
     });
     // Toi, maintenant. Rappel perdu : le point tombe sous le seuil, en rouge.
     var xN = X(now), yN = Y(c.perdue ? Math.min(SEUIL_COURBE * 0.85, R(der, now)) : R(seg(now), now));
