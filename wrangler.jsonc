@@ -5,6 +5,11 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "preview_urls": true,
+  // Adresse publique du jeu : jouer.alphalyca.com (domaine acheté chez Cloudflare le 2026-12-03, qui crée le DNS et
+  // le certificat au déploiement). L'adresse en workers.dev reste active pour les parties déjà commencées dessus.
+  "routes": [
+    { "pattern": "jouer.alphalyca.com", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./mobile/www"
   }
