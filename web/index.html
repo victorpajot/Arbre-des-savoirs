@@ -6488,8 +6488,13 @@ function demarrerJeu() {
       (dessus ? '<path d="' + p([[g, t], [g + dx, t - dy], [d + dx, t - dy], [d, t]]) + '" fill="' + dessus + '"/>' : "");
   }
   function svgMaison(x, sol, s, toit, g, etage) {
-    var w = s * 0.92, h = s * (etage ? 0.92 : 0.5), dx = s * 0.34, dy = s * 0.2, rh = s * 0.4, ov = s * 0.08, t = sol - h, gx = x - w / 2, d = x + w / 2, o = "";
-    var mur = g % 2 ? "#FFF2D8" : "#FDE8C3", murO = g % 2 ? "#D9C29C" : "#D2B98E";
+    // Victor (2026-12-04) : « plusieurs versions des maisons ». Trois formes tirées de la graine : la maison simple, la
+    // longère basse au toit d'ardoise, la chaumière au grand toit de chaume ; et quatre teintes de mur.
+    var forme = (g >>> 4) % 3, teinte = (g >>> 6) % 4;
+    if (forme === 1) toit = ["#5E6E82", "#6A7A8E", "#4E5E72"][g % 3]; else if (forme === 2 && !etage) toit = ["#C9A45A", "#B8924A", "#D4B26A"][g % 3];
+    var w = s * (forme === 1 ? 1.18 : 0.92), h = s * (etage ? 0.92 : forme === 1 ? 0.42 : 0.5), dx = s * (forme === 1 ? 0.28 : 0.34), dy = dx * 0.59, rh = s * (forme === 2 ? 0.56 : forme === 1 ? 0.32 : 0.4), ov = s * (forme === 2 ? 0.13 : 0.08), o = "";
+    var mur = ["#FFF2D8", "#FDE8C3", "#EDE6DA", "#F9DCCB"][teinte], murO = ["#D9C29C", "#D2B98E", "#BDB4A4", "#D1AC98"][teinte];
+    var t = sol - h, gx = x - w / 2, d = x + w / 2;
     x -= dx / 2; gx -= dx / 2; d -= dx / 2;
     o += '<ellipse cx="' + fx(x + dx * 0.8) + '" cy="' + fx(sol - dy * 0.3) + '" rx="' + fx(s * 0.72) + '" ry="' + fx(s * 0.2) + '" fill="rgba(30,45,30,.24)"/>';
     o += volume(x, sol, w, h, dx, dy, mur, murO, null);
@@ -6509,9 +6514,12 @@ function demarrerJeu() {
   function svgImmeuble(x, sol, s, niveau, g) {
     if (!niveau) return svgMaison(x, sol, s, ["#FF6F23", "#FF882D", "#F85A0F"][g % 3], g);
     if (niveau === 1) return svgMaison(x, sol, s, ["#FF6F23", "#C9583A", "#8A5A6A"][g % 3], g, true);
-    var w = s * [0, 0, 0.82, 1, 0.72, 0.72][niveau], h = s * [0, 0, 1.4, 1.75, 2.4, 2.4][niveau] * (1 + (g % 5) * 0.05), et = [0, 0, 3, 4, 6, 6][niveau], dx = s * 0.36, dy = s * 0.21;
-    var face = [0, 0, g % 2 ? "#C2603F" : "#CF7450", g % 2 ? "#E2E4E1" : "#D5D8D4", g % 2 ? "#9CCBEA" : "#8CBEE2", "#E6F7F4"][niveau];
-    var cote = [0, 0, g % 2 ? "#8E4029" : "#9A4E33", g % 2 ? "#A9ADAA" : "#9EA29F", g % 2 ? "#5E93BD" : "#5486B2", "#A9D6CF"][niveau];
+    // Trois silhouettes par niveau (Victor, 2026-12-04 : « plusieurs versions des immeubles ») : 0 la forme de base,
+    // 1 large et basse, 2 étroite et haute, coiffée d'un étage en retrait.
+    var sil = (g >>> 4) % 3, teinte = (g >>> 6) % 3;
+    var w = s * [0, 0, 0.82, 1, 0.72, 0.72][niveau] * [1, 1.3, 0.82][sil], h = s * [0, 0, 1.4, 1.75, 2.4, 2.4][niveau] * (1 + (g % 5) * 0.05) * [1, 0.72, 1.12][sil], et = Math.max(2, Math.round([0, 0, 3, 4, 6, 6][niveau] * [1, 0.7, 1.1][sil])), dx = s * 0.36, dy = s * 0.21;
+    var face = [0, 0, ["#C2603F", "#CF7450", "#D9B98A"][teinte], ["#E2E4E1", "#D5D8D4", "#EADFCB"][teinte], ["#9CCBEA", "#8CBEE2", "#8FD3C4"][teinte], ["#E6F7F4", "#F4F6E6", "#E6EEF9"][teinte]][niveau];
+    var cote = [0, 0, ["#8E4029", "#9A4E33", "#A88A5E"][teinte], ["#A9ADAA", "#9EA29F", "#B5A98F"][teinte], ["#5E93BD", "#5486B2", "#56A090"][teinte], ["#A9D6CF", "#C3C9A6", "#A9BBD9"][teinte]][niveau];
     var haut = [0, 0, "#7A3324", "#F1F2F0", "#E4F4FF", "#58C06A"][niveau], vitre = [0, 0, "#FFE9A8", "#6F98A8", "#EAF7FF", "#3FA65A"][niveau], vitreO = [0, 0, "#D9B45E", "#4E707E", "#B5D9F2", "#2E8548"][niveau];
     x -= dx / 2; var gx = x - w / 2, d = x + w / 2, t = sol - h;
     var o = '<ellipse cx="' + fx(x + dx) + '" cy="' + fx(sol - dy * 0.3) + '" rx="' + fx(w * 0.6 + dx * 0.9) + '" ry="' + fx(s * 0.22) + '" fill="rgba(30,45,30,.26)"/>' + volume(x, sol, w, h, dx, dy, face, cote, haut);
@@ -6527,6 +6535,10 @@ function demarrerJeu() {
       } }
     // Ce qui dépasse du toit : cheminée de brique, local technique, antenne, jardin suspendu.
     var cx = x + dx / 2, cy = t - dy / 2;
+    // L'étage en retrait des silhouettes hautes : un second volume, plus étroit, posé sur la terrasse.
+    if (sil === 2 && niveau >= 3) { var rw = w * 0.62, rhh = s * 0.5, rdx = dx * 0.6, rdy = dy * 0.6; o += volume(cx - rdx / 2, cy + rdy / 2, rw, rhh, rdx, rdy, face, cote, haut) + '<rect x="' + fx(cx - rdx / 2 - rw / 2 + 0.4) + '" y="' + fx(cy + rdy / 2 - rhh * 0.7) + '" width="' + fx(rw - 0.8) + '" height="' + fx(rhh * 0.3) + '" fill="' + vitre + '"/>'; cy -= rhh; }
+    // La silhouette large de brique porte un toit en sheds, celle de béton une rangée de capteurs.
+    if (sil === 1 && niveau === 2) { for (var sh = 0; sh < 3; sh++) o += '<path d="M' + fx(gx + w * sh / 3) + " " + fx(t) + "l" + fx(w / 3 * 0.35) + " " + fx(-s * 0.2) + "l" + fx(w / 3 * 0.65) + " " + fx(s * 0.2) + 'Z" fill="#9FC4CF" stroke="#7A3324" stroke-width=".4"/>'; return o; }
     if (niveau === 2) o += volume(cx + w * 0.12, cy, s * 0.16, s * 0.34, s * 0.07, s * 0.04, "#8A4634", "#6A3324", "#4A2A1E");
     else if (niveau === 3) o += volume(cx - w * 0.12, cy, w * 0.3, s * 0.2, s * 0.1, s * 0.06, "#C4C8CC", "#9EA2A6", "#DADDE0");
     else if (niveau === 4) o += '<path d="M' + fx(cx) + " " + fx(cy) + "v" + fx(-s * 0.7) + '" stroke="#8E908B" stroke-width="' + fx(Math.max(0.5, s * 0.06)) + '"/><circle cx="' + fx(cx) + '" cy="' + fx(cy - s * 0.7) + '" r="' + fx(s * 0.07) + '" fill="#D9402E"/>';
