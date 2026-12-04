@@ -504,10 +504,13 @@
   // garde sa place, brouillé, et revient quand on le regagne. Sans `contenu.ia.griot` (pack éteint), rien.
   var GRIOT_GRANDS = { age: 1, quartier: 1, epreuve: 1, arbre: 1, tour: 1, donjon: 1 };
   function griot(contenu) { return (contenu && contenu.ia && contenu.ia.griot) || null; }
+  // Victor (2026-12-04) : « que les chants riment et soient plus mémorisables ». Un savoir peut avoir son quatrain rimé
+  // (griot.chants[id], vers séparés par « / »), écrit avec les seuls faits de sa description et de sa fiche.
+  function chantSavoir(contenu, id) { var G = griot(contenu); return (G && G.chants && G.chants[id]) || null; }
   function jalonsGriot(contenu, partie) {
     var out = [], ile = contenu.ile || {}, ileOn = partie.mode === "ile" && ile.ages;
     (contenu.competences || []).forEach(function (k) {
-      if (estMaitrisee(partie, k.id)) out.push({ cle: "savoir:" + k.id, sorte: "savoir", vars: { savoir: k.nom }, fait: k.description || null });
+      if (estMaitrisee(partie, k.id)) out.push({ cle: "savoir:" + k.id, sorte: "savoir", vars: { savoir: k.nom }, fait: k.description || null, vers: chantSavoir(contenu, k.id) });
     });
     (contenu.stats || []).forEach(function (s) {
       if (arbreReussi(contenu, partie, s.id)) out.push({ cle: "arbre:" + s.id, sorte: "arbre", vars: { arbre: s.nom }, fait: s.description || null });
@@ -544,7 +547,7 @@
   }
   function coupletGriot(contenu, partie, j) {
     var G = griot(contenu), L = (G.couplets || {})[j.sorte] || [], ch = (partie.griot && partie.griot.chantes[j.cle]) || {};
-    return { cle: j.cle, sorte: j.sorte, grand: !!GRIOT_GRANDS[j.sorte], gabarit: L.length ? L[hacher(j.cle + "|" + (partie.cree || 0)) % L.length] : null, vars: j.vars, fait: j.fait, t: ch.t || null, groupe: ch.groupe || null, perdu: !!j.perdu };
+    return { cle: j.cle, sorte: j.sorte, grand: !!GRIOT_GRANDS[j.sorte], gabarit: L.length ? L[hacher(j.cle + "|" + (partie.cree || 0)) % L.length] : null, vars: j.vars, fait: j.fait, vers: j.vers || null, t: ch.t || null, groupe: ch.groupe || null, perdu: !!j.perdu };
   }
   // La chanson entière, rangée en chants (un par âge ou par tour), dans l'ordre où les couplets sont entrés.
   function chansonGriot(contenu, partie) {
@@ -555,7 +558,7 @@
     Object.keys(ch).forEach(function (c) {
       if (par[c]) return;
       var m = /^savoir:(.+)$/.exec(c), k = m && contenu.parId[m[1]];
-      if (k) { par[c] = { cle: c, sorte: "savoir", vars: { savoir: k.nom }, fait: k.description || null, perdu: true }; return; }
+      if (k) { par[c] = { cle: c, sorte: "savoir", vars: { savoir: k.nom }, fait: k.description || null, vers: chantSavoir(contenu, k.id), perdu: true }; return; }
       var a = /^arbre:(.+)$/.exec(c), s = a && (contenu.stats || []).filter(function (x) { return x.id === a[1]; })[0];
       if (s) par[c] = { cle: c, sorte: "arbre", vars: { arbre: s.nom }, fait: s.description || null, perdu: true };
     });

@@ -3046,3 +3046,17 @@ function res2(C, P, id, n, ok) { return M.tirerQuestions(C, P, id, n).map((q, i)
   assert.equal(M.chansonGriot(M.indexerContenu(d("regles.json"), d("skills.json"), d("questions.json"), d("succes.json"), {}), PG), null, "sans le pack, pas de chanson");
   console.log("OK : le griot et sa chanson");
 }
+
+// Victor (2026-12-04) : les quatrains rimés du griot n'inventent rien : chaque nombre écrit en chiffres vient de la
+// description ou de la fiche du savoir.
+{
+  const IA = dBrut("ia.json"), SK = dBrut("skills.json").competences, par = Object.fromEntries(SK.map(k => [k.id, k]));
+  const chants = (IA.griot && IA.griot.chants) || {};
+  Object.entries(chants).forEach(([id, v]) => {
+    const k = par[id]; assert.ok(k, "quatrain d'un savoir inconnu : " + id);
+    const ref = JSON.stringify([k.description, k.fiche && k.fiche.essentiel, k.nom]).replace(/ | /g, " ");
+    (v.fr.match(/\d[\d ]*/g) || []).map(n => n.trim()).forEach(n => assert.ok(ref.includes(n), id + " : « " + n + " » absent de la description et de la fiche"));
+    assert.equal(v.fr.split(" / ").length, 4, id + " : un quatrain, quatre vers");
+  });
+  console.log("OK : quatrains du griot (" + Object.keys(chants).length + "), rien d'inventé en chiffres");
+}

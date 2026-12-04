@@ -453,7 +453,8 @@ body.plateau-plein { overflow: hidden; }
 .griot-couplet .vers { font-size: 17px; font-weight: 700; margin: 0; }
 .griot-couplet .fait { font-size: 17px; margin: 4px 0 0; color: var(--muted); }
 .griot-couplet.perdu { border-left-color: var(--line); }
-.griot-couplet.perdu .vers { filter: blur(2.5px); opacity: 0.55; user-select: none; }
+.griot-couplet .quatrain { font-size: 17px; line-height: 1.55; margin: 6px 0 0; font-style: italic; }
+.griot-couplet.perdu .vers, .griot-couplet.perdu .quatrain { filter: blur(2.5px); opacity: 0.55; user-select: none; }
 .griot-couplet.perdu .fait { font-style: italic; }
 .griot-refrain { font-size: 17px; font-style: italic; text-align: center; color: #C2621B; margin: 2px 0; }
 .griot-fiche summary { font-size: 17px; font-weight: 700; cursor: pointer; }
@@ -3981,10 +3982,12 @@ function demarrerJeu() {
     return s.replace(/\{(\w+)\}/g, function (m, k) { var v = vars[k]; return v == null ? m : typeof v === "object" ? tx(v) : String(v); });
   }
   function griotPortrait(taille) { var G = M.griot(C); return G && G.portrait && C.avatar ? svgSavant(G.portrait, taille) : ""; }
+  // Les vers d'un texte « ligne / ligne » : un vers par ligne.
+  function htmlVers(s) { return s.split(" / ").map(esc).join("<br>"); }
   function htmlCouplet(c, neuf) {
-    var G = M.griot(C);
-    if (c.perdu) return '<div class="griot-couplet perdu"><p class="vers">' + esc(griotTexte(c.gabarit, c.vars)) + '</p><p class="fait">' + esc(griotTexte(G.oubli)) + "</p></div>";
-    return '<div class="griot-couplet' + (c.grand ? " grand" : "") + (neuf ? " neuf" : "") + '"><p class="vers">' + esc(griotTexte(c.gabarit, c.vars)) + "</p>" + (c.fait ? '<p class="fait">' + esc(tx(c.fait)) + "</p>" : "") + "</div>";
+    var G = M.griot(C), tete = '<p class="vers">' + htmlVers(griotTexte(c.gabarit, c.vars)) + "</p>";
+    if (c.perdu) return '<div class="griot-couplet perdu">' + tete + (c.vers ? '<p class="quatrain">' + htmlVers(tx(c.vers)) + "</p>" : "") + '<p class="fait">' + htmlVers(griotTexte(G.oubli)) + "</p></div>";
+    return '<div class="griot-couplet' + (c.grand ? " grand" : "") + (neuf ? " neuf" : "") + '">' + tete + (c.vers ? '<p class="quatrain">' + htmlVers(tx(c.vers)) + "</p>" : c.fait ? '<p class="fait">' + esc(tx(c.fait)) + "</p>" : "") + "</div>";
   }
   function sceneGriot() {
     var G = M.griot(C); if (!G) return false;
@@ -4005,7 +4008,7 @@ function demarrerJeu() {
   function htmlChanson() {
     var G = M.griot(C), S = M.chansonGriot(C, P);
     if (!S || !S.total) return '<p class="note">' + esc(griotTexte(G.vide)) + "</p>";
-    var refrain = '<p class="griot-refrain">' + esc(griotTexte(G.refrain)) + "</p>";
+    var refrain = '<p class="griot-refrain">' + htmlVers(griotTexte(G.refrain)) + "</p>";
     return S.chants.map(function (ch, i) {
       var titre = ch.age ? tx(ch.age) : __("Tour {n}", { n: ch.tour });
       return '<div class="griot-chant"><div class="eyebrow">' + __("Chant {n}", { n: i + 1 }) + " · " + esc(titre) + "</div>" + ch.couplets.map(function (c) { return htmlCouplet(c); }).join("") + refrain + "</div>";
