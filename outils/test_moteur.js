@@ -3060,3 +3060,25 @@ function res2(C, P, id, n, ok) { return M.tirerQuestions(C, P, id, n).map((q, i)
   });
   console.log("OK : quatrains du griot (" + Object.keys(chants).length + "), rien d'inventé en chiffres");
 }
+
+// Victor (2026-12-04) : le griot donne au joueur un surnom non genré, celui de son arbre le plus fourni ; il change
+// quand un autre arbre passe devant, et le griot l'annonce.
+{
+  const CG = M.indexerContenu(d("regles.json"), d("skills.json"), d("questions.json"), d("succes.json"), { commentaires: d("commentaires.json"), ia: d("ia.json") });
+  const t0 = new Date(2026, 11, 4, 14, 0).getTime(), PG = M.nouvellePartie(t0), G = M.griot(CG);
+  Object.values(G.surnoms).forEach(s => assert.ok(/^[^ ]+(-[^ ]+)+$/.test(s.fr), "surnom composé invariable : " + s.fr));
+  CG.stats.forEach(s => assert.ok(G.surnoms[s.id], "un surnom pour l'arbre " + s.id));
+  assert.equal(M.surnomGriot(CG, PG), null, "pas de surnom avant le premier savoir");
+  const gagner = id => M.terminerQuiz(CG, PG, id, res2(CG, PG, id, 5, 5), t0);
+  gagner("math.origines");
+  let r = M.chanterGriot(CG, PG, t0 + 1);
+  assert.equal(PG.griot.surnom, "logique"); assert.equal(r.surnom.fr, G.surnoms.logique.fr);
+  gagner("phys.machines");
+  r = M.chanterGriot(CG, PG, t0 + 2);
+  assert.equal(PG.griot.surnom, "logique", "à égalité, le surnom en place reste"); assert.ok(!r || !r.changeSurnom);
+  const mec = CG.parStat.mecanique.filter(k => M.statut(CG, PG, k.id, t0).etat === "disponible" && k.id !== "phys.machines")[0];
+  gagner(mec.id);
+  r = M.chanterGriot(CG, PG, t0 + 3);
+  assert.equal(PG.griot.surnom, "mecanique"); assert.equal(r.changeSurnom.ancien.fr, G.surnoms.logique.fr);
+  console.log("OK : surnom du griot, non genré, qui suit l'arbre le plus fourni");
+}

@@ -444,6 +444,7 @@ body.plateau-plein { overflow: hidden; }
 .griot-tete { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .griot-tete .pix { flex: none; }
 .griot-dit { font-size: 17px; line-height: 1.5; font-style: italic; }
+.griot-dit.griot-surnom { font-style: normal; font-weight: 700; background: color-mix(in srgb, #F2C14E 18%, var(--surface)); border-radius: 10px; padding: 8px 12px; }
 .griot-chanson { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
 .griot-chant { display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
 .griot-couplet { border-left: 4px solid #C2621B; padding: 4px 0 4px 12px; }
@@ -3978,7 +3979,8 @@ function demarrerJeu() {
   // première fois, il se présente et reprend tout ce qui précède. La chanson s'ouvre dans Collections et Personnage.
   function griotTexte(o, vars) {
     var G = M.griot(C), s = tx(o);
-    vars = Object.assign({ griot: G ? G.nom : "", nom: M.matricule(P) }, vars || {});
+    var sn = G && M.surnomGriot(C, P), mat = M.matricule(P);
+    vars = Object.assign({ griot: G ? G.nom : "", nom: sn ? tx(sn.nom) : mat, matricule: mat }, vars || {});
     return s.replace(/\{(\w+)\}/g, function (m, k) { var v = vars[k]; return v == null ? m : typeof v === "object" ? tx(v) : String(v); });
   }
   function griotPortrait(taille) { var G = M.griot(C); return G && G.portrait && C.avatar ? svgSavant(G.portrait, taille) : ""; }
@@ -3993,13 +3995,14 @@ function demarrerJeu() {
     var G = M.griot(C); if (!G) return false;
     var r = M.chanterGriot(C, P, maintenant()); if (!r) return false;
     sauver();
-    if (!r.premiere && !r.grands.length) return false;
+    if (!r.premiere && !r.grands.length && !r.changeSurnom) return false;
     var tete = '<div class="griot-tete">' + griotPortrait(96) + '<div><div class="eyebrow">' + esc(tx(G.titre)) + "</div><h2>" + esc(G.nom) + "</h2></div></div>";
     var corps;
     if (r.premiere) corps = G.presentation.map(function (p) { return '<p class="griot-dit">« ' + esc(griotTexte(p, { total: r.total })) + " »</p>"; }).join("");
     else {
       var fel = G.felicitations[(P.journal.length + r.total) % G.felicitations.length];
-      corps = '<p class="griot-dit">« ' + esc(griotTexte(fel)) + ' »</p><div class="griot-chanson">' + r.grands.map(function (c) { return htmlCouplet(c, true); }).join("") + "</div>" +
+      corps = (r.changeSurnom && G.surnom_nouveau ? '<p class="griot-dit griot-surnom">« ' + esc(griotTexte(G.surnom_nouveau, { ancien: r.changeSurnom.ancien, arbre: r.changeSurnom.arbre })) + ' »</p>' : "") +
+        (r.grands.length ? '<p class="griot-dit">« ' + esc(griotTexte(fel)) + ' »</p>' : "") + '<div class="griot-chanson">' + r.grands.map(function (c) { return htmlCouplet(c, true); }).join("") + "</div>" +
         (r.savoirs.length ? '<p class="griot-dit">« ' + esc(griotTexte(r.savoirs.length > 1 ? G.savoirs_depuis : G.savoir_depuis, { n: r.savoirs.length })) + " »</p>" : "");
     }
     feuilleSimple(tete + corps + '<button type="button" class="btn large" data-a="chanson">' + __("Écouter toute la chanson") + "</button>", G.nom, { chanson: function () { ouvrirChanson(); } }, __("Merci, {griot}", { griot: G.nom }));
@@ -4027,7 +4030,7 @@ function demarrerJeu() {
   }
   function blocChanson() {
     var G = M.griot(C), b = el('<div class="bloc"><div class="griot-tete">' + griotPortrait(72) + '<div><div class="eyebrow">' + esc(tx(G.titre)) + "</div><h2>" + __("La chanson de {griot}", { griot: G.nom }) + '</h2></div></div><p class="note">' +
-      __("Chaque étape que tu franchis devient un couplet. Relis-la pour te souvenir du chemin.") + '</p><div class="griot-chanson">' + htmlChanson() + "</div>" + htmlFicheGriot() + "</div>");
+      __("Chaque étape que tu franchis devient un couplet. Relis-la pour te souvenir du chemin.") + (M.surnomGriot(C, P) ? " " + __("Pour {griot}, tu es {surnom}.", { griot: esc(G.nom), surnom: "<b>" + esc(tx(M.surnomGriot(C, P).nom)) + "</b>" }) : "") + '</p><div class="griot-chanson">' + htmlChanson() + "</div>" + htmlFicheGriot() + "</div>");
     return b;
   }
   var DEJA_OFFERT = {};
