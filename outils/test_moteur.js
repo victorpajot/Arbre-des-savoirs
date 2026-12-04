@@ -3023,3 +3023,26 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
   console.log("OK : courbe de l'oubli (historique des rappels, reprise depuis le journal)");
 }
 function res2(C, P, id, n, ok) { return M.tirerQuestions(C, P, id, n).map((q, i) => ({ id: q.id, correct: i < ok })); }
+
+// Victor (2026-12-04) : le griot, fan du joueur, chante chaque étape ; un savoir perdu brouille son couplet.
+{
+  const CG = M.indexerContenu(d("regles.json"), d("skills.json"), d("questions.json"), d("succes.json"), { commentaires: d("commentaires.json"), ia: d("ia.json") });
+  const t0 = new Date(2026, 11, 4, 9, 0).getTime(), PG = M.nouvellePartie(t0);
+  assert.ok(M.griot(CG) && M.griot(CG).nom, "le pack griot donne un nom");
+  assert.equal(M.chanterGriot(CG, PG, t0), null, "rien à chanter avant le premier savoir");
+  assert.equal(PG.griot, undefined);
+  M.terminerQuiz(CG, PG, "math.origines", res2(CG, PG, "math.origines", 5, 5), t0);
+  const r1 = M.chanterGriot(CG, PG, t0 + 1);
+  assert.ok(r1.premiere && r1.total === 1, "première apparition : il se présente et reprend tout");
+  assert.equal(M.chanterGriot(CG, PG, t0 + 2), null, "rien de neuf, il se tait");
+  PG.plateau.tours = 1;
+  const r2 = M.chanterGriot(CG, PG, t0 + 3);
+  assert.equal(r2.grands.length, 1); assert.equal(r2.grands[0].cle, "tour:1"); assert.ok(r2.grands[0].gabarit.fr.includes("{tour}"));
+  const S = M.chansonGriot(CG, PG);
+  assert.equal(S.total, 2); assert.equal(S.chants.length, 1, "un seul chant : tout est entré au tour 1");
+  PG.competences["math.origines"].maitrise = false;
+  const S2 = M.chansonGriot(CG, PG);
+  assert.equal(S2.total, 2); assert.equal(S2.perdus, 1, "le savoir oublié reste, brouillé");
+  assert.equal(M.chansonGriot(M.indexerContenu(d("regles.json"), d("skills.json"), d("questions.json"), d("succes.json"), {}), PG), null, "sans le pack, pas de chanson");
+  console.log("OK : le griot et sa chanson");
+}

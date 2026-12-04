@@ -498,6 +498,80 @@
     var mode = partie.mode === "ile" ? "ile" : "parcours";
     return { mentor: pr.mentor, portrait: pr.portrait || null, matricule: matricule(partie), ecrans: (pr.ecrans || []).filter(function (e) { return !e.mode || e.mode === mode; }) };
   }
+  // Victor (2026-12-04) : le griot, fan du joueur. Il compose une chanson qui s'allonge à chaque étape franchie. La
+  // chanson se déduit de l'état de la partie (savoirs, âges de l'île, quartiers, épreuves, arbres, tours, donjons) ;
+  // partie.griot.chantes[cle] = { t, groupe } retient quand chaque couplet est entré dans la chanson. Un savoir perdu
+  // garde sa place, brouillé, et revient quand on le regagne. Sans `contenu.ia.griot` (pack éteint), rien.
+  var GRIOT_GRANDS = { age: 1, quartier: 1, epreuve: 1, arbre: 1, tour: 1, donjon: 1 };
+  function griot(contenu) { return (contenu && contenu.ia && contenu.ia.griot) || null; }
+  function jalonsGriot(contenu, partie) {
+    var out = [], ile = contenu.ile || {}, ileOn = partie.mode === "ile" && ile.ages;
+    (contenu.competences || []).forEach(function (k) {
+      if (estMaitrisee(partie, k.id)) out.push({ cle: "savoir:" + k.id, sorte: "savoir", vars: { savoir: k.nom }, fait: k.description || null });
+    });
+    (contenu.stats || []).forEach(function (s) {
+      if (arbreReussi(contenu, partie, s.id)) out.push({ cle: "arbre:" + s.id, sorte: "arbre", vars: { arbre: s.nom }, fait: s.description || null });
+    });
+    if (ileOn) {
+      ile.ages.forEach(function (a, i) { if (i > 0 && (partie.ageIle || 0) >= i) out.push({ cle: "age:" + a.id, sorte: "age", vars: { age: a.nom }, fait: a.description || null }); });
+      (ile.quartiers || []).forEach(function (q) { if ((partie.quartiers || {})[q.id]) out.push({ cle: "quartier:" + q.id, sorte: "quartier", vars: { quartier: q.nom }, fait: null }); });
+      (ile.epreuves || []).forEach(function (e) { if ((partie.epreuves || {})[e.id]) out.push({ cle: "epreuve:" + e.id, sorte: "epreuve", vars: { epreuve: e.nom }, fait: null }); });
+    }
+    for (var n = 1; n <= ((partie.plateau && partie.plateau.tours) || 0); n++) out.push({ cle: "tour:" + n, sorte: "tour", vars: { tour: String(n) }, fait: null });
+    listeDonjons(contenu).forEach(function (d) { if (partie.donjons && partie.donjons[d.id] && partie.donjons[d.id].allume) out.push({ cle: "donjon:" + d.id, sorte: "donjon", vars: { donjon: d.nom }, fait: null }); });
+    return out;
+  }
+  // Le groupe d'un couplet (un « chant ») : l'âge de l'île au moment où il entre, ou le tour de plateau en cours.
+  function groupeGriot(contenu, partie) { return partie.mode === "ile" && contenu.ile && contenu.ile.ages ? "age:" + (partie.ageIle || 0) : "tour:" + (((partie.plateau && partie.plateau.tours) || 0) + 1); }
+  // Les nouveaux couplets entrent dans la chanson. Renvoie ce qu'il faut annoncer : `premiere` (le griot se présente,
+  // la chanson reprend d'un coup tout ce qui précède), `grands` (jalons qui le font monter sur scène), `savoirs`
+  // (couplets discrets accumulés depuis sa dernière apparition, partie.griot.attente).
+  function chanterGriot(contenu, partie, t) {
+    var G = griot(contenu); if (!G) return null;
+    var J = jalonsGriot(contenu, partie), premiere = !partie.griot;
+    var g = partie.griot || (partie.griot = { chantes: {}, attente: [], vu: null });
+    var nouveaux = J.filter(function (j) { return !g.chantes[j.cle]; }), groupe = groupeGriot(contenu, partie);
+    // Un tour bouclé ferme son propre chant (en mode Parcours, le compteur est déjà passé au tour suivant).
+    nouveaux.forEach(function (j) { g.chantes[j.cle] = { t: t, groupe: j.sorte === "tour" && /^tour:/.test(groupe) ? j.cle : groupe }; });
+    if (premiere) { if (!J.length) { delete partie.griot; return null; } g.vu = t; partie.maj = t; return { premiere: true, grands: [], savoirs: [], total: J.length }; }
+    if (!nouveaux.length) return null;
+    partie.maj = t;
+    var grands = nouveaux.filter(function (j) { return GRIOT_GRANDS[j.sorte]; });
+    nouveaux.forEach(function (j) { if (!GRIOT_GRANDS[j.sorte] && g.attente.indexOf(j.cle) < 0) g.attente.push(j.cle); });
+    if (!grands.length) return { premiere: false, grands: [], savoirs: [], discret: nouveaux.length };
+    var savoirs = g.attente.slice(); g.attente = []; g.vu = t;
+    return { premiere: false, grands: grands.map(function (j) { return coupletGriot(contenu, partie, j); }), savoirs: savoirs, total: Object.keys(g.chantes).length };
+  }
+  function coupletGriot(contenu, partie, j) {
+    var G = griot(contenu), L = (G.couplets || {})[j.sorte] || [], ch = (partie.griot && partie.griot.chantes[j.cle]) || {};
+    return { cle: j.cle, sorte: j.sorte, grand: !!GRIOT_GRANDS[j.sorte], gabarit: L.length ? L[hacher(j.cle + "|" + (partie.cree || 0)) % L.length] : null, vars: j.vars, fait: j.fait, t: ch.t || null, groupe: ch.groupe || null, perdu: !!j.perdu };
+  }
+  // La chanson entière, rangée en chants (un par âge ou par tour), dans l'ordre où les couplets sont entrés.
+  function chansonGriot(contenu, partie) {
+    var G = griot(contenu); if (!G || !partie.griot) return null;
+    var ch = partie.griot.chantes, J = jalonsGriot(contenu, partie), par = {};
+    J.forEach(function (j) { par[j.cle] = j; });
+    // Un couplet chanté dont le savoir s'est perdu reste à sa place, brouillé.
+    Object.keys(ch).forEach(function (c) {
+      if (par[c]) return;
+      var m = /^savoir:(.+)$/.exec(c), k = m && contenu.parId[m[1]];
+      if (k) { par[c] = { cle: c, sorte: "savoir", vars: { savoir: k.nom }, fait: k.description || null, perdu: true }; return; }
+      var a = /^arbre:(.+)$/.exec(c), s = a && (contenu.stats || []).filter(function (x) { return x.id === a[1]; })[0];
+      if (s) par[c] = { cle: c, sorte: "arbre", vars: { arbre: s.nom }, fait: s.description || null, perdu: true };
+    });
+    var couplets = Object.keys(par).filter(function (c) { return ch[c]; }).map(function (c) { return coupletGriot(contenu, partie, par[c]); });
+    couplets.sort(function (a, b) { return (a.t || 0) - (b.t || 0) || (a.grand ? 1 : 0) - (b.grand ? 1 : 0); });
+    var chants = [], idx = {};
+    couplets.forEach(function (c) {
+      var gr = c.groupe || "tour:1";
+      if (idx[gr] == null) {
+        var m = /^(age|tour):(\d+)$/.exec(gr), age = m && m[1] === "age" && contenu.ile && contenu.ile.ages ? contenu.ile.ages[+m[2]] : null;
+        idx[gr] = chants.length; chants.push({ groupe: gr, age: age ? age.nom : null, tour: m && m[1] === "tour" ? +m[2] : null, couplets: [] });
+      }
+      chants[idx[gr]].couplets.push(c);
+    });
+    return { nom: G.nom, chants: chants, total: couplets.length, perdus: couplets.filter(function (c) { return c.perdu; }).length };
+  }
   function nouvellePartie(t) {
     return {
       format: FORMAT_PARTIE,
@@ -5924,7 +5998,7 @@
     repliqueDuJour: repliqueDuJour,
     themeDe: themeDe, themeCase: themeCase, themeEpreuve: themeEpreuve,
     masqueActuel: masqueActuel, masqueDebloque: masqueDebloque, masquePourTon: masquePourTon, aparte: aparte,
-    coursierIle: coursierIle, payerCoursier: payerCoursier, matricule: matricule, prologue: prologue, gloiresIle: gloiresIle, suivreGloire: suivreGloire, choixIA: choixIA, quizIle: quizIle, serieProposable: serieProposable, lancerSerie: lancerSerie, abandonnerSerie: abandonnerSerie, serieReprenable: serieReprenable, reprendreSerie: reprendreSerie, serieEnCours: serieEnCours, casesParTour: casesParTour, derniereCase: derniereCase, arbreFini: arbreFini, tirerEvenement: tirerEvenement, choixArbre: choixArbre, tarifSucces: tarifSucces, tenterUltimatum: tenterUltimatum, repondreUltimatum: repondreUltimatum, exigence: exigence, retirerNiveaux: retirerNiveaux, agacerIA: agacerIA, potPossible: potPossible, corrompre: corrompre, dateAtteinte: dateAtteinte, humeur: humeur, revisionEnCours: revisionEnCours, compARevisier: compARevisier, arbreOuvert: arbreOuvert, specialDe: specialDe, ennemisPlateau: ennemisPlateau, tirerDuel: tirerDuel, terminerDuel: terminerDuel,
+    coursierIle: coursierIle, payerCoursier: payerCoursier, matricule: matricule, prologue: prologue, griot: griot, chanterGriot: chanterGriot, chansonGriot: chansonGriot, jalonsGriot: jalonsGriot, gloiresIle: gloiresIle, suivreGloire: suivreGloire, choixIA: choixIA, quizIle: quizIle, serieProposable: serieProposable, lancerSerie: lancerSerie, abandonnerSerie: abandonnerSerie, serieReprenable: serieReprenable, reprendreSerie: reprendreSerie, serieEnCours: serieEnCours, casesParTour: casesParTour, derniereCase: derniereCase, arbreFini: arbreFini, tirerEvenement: tirerEvenement, choixArbre: choixArbre, tarifSucces: tarifSucces, tenterUltimatum: tenterUltimatum, repondreUltimatum: repondreUltimatum, exigence: exigence, retirerNiveaux: retirerNiveaux, agacerIA: agacerIA, potPossible: potPossible, corrompre: corrompre, dateAtteinte: dateAtteinte, humeur: humeur, revisionEnCours: revisionEnCours, compARevisier: compARevisier, arbreOuvert: arbreOuvert, specialDe: specialDe, ennemisPlateau: ennemisPlateau, tirerDuel: tirerDuel, terminerDuel: terminerDuel,
     faveurIA: faveurIA, radoucirIA: radoucirIA, jeuFerme: jeuFerme, purger: purger, questionRattrapage: questionRattrapage, repondreRattrapage: repondreRattrapage, themesCorvee: themesCorvee, fichesImposees: fichesImposees, piegeIA: piegeIA, masquesDuJour: masquesDuJour, reglesDuJour: reglesDuJour, questionsQuiz: questionsQuiz, seuilAtome: seuilAtome,
     anneeIle: anneeIle, urgencesIle: urgencesIle, trierBesoins: trierBesoins, gibierIle: gibierIle, abattreIle: abattreIle, rapporterViande: rapporterViande, epreuvesBloquees: epreuvesBloquees, atomeSauvage: atomeSauvage, tirerCombat: tirerCombat, astuceNumero: astuceNumero, atomeDit: atomeDit, lectureCouches: lectureCouches, dessinCouches: dessinCouches, COULEURS_COUCHES: COULEURS_COUCHES, terminerCombat: terminerCombat, laisserPartir: laisserPartir, acheter: acheter, duelBloquant: duelBloquant, piegeEnAttente: piegeEnAttente, masterclassImposee: masterclassImposee, masterclassLue: masterclassLue, questionPiege: questionPiege, repondrePiege: repondrePiege, choisirSuite: choisirSuite, ilePresente: ilePresente, exodeIle: exodeIle, placesIle: placesIle, modeIle: modeIle, chercherMateriau: chercherMateriau, defiIle: defiIle, construireIle: construireIle, etatAmenagement: etatAmenagement, agesIle: agesIle, conditionRemplie: conditionRemplie, savoirOuvertIle: savoirOuvertIle, reglerEffort: reglerEffort, chantierExceptionnel: chantierExceptionnel, annonceAlea: annonceAlea, preparerAlea: preparerAlea, forcerAlea: forcerAlea, ressourcesIle: ressourcesIle, visitesIle: visitesIle, repondreVisiteur: repondreVisiteur, passerAge: passerAge, epreuveIle: epreuveIle, epreuveFaite: epreuveFaite, perdreExplorateur: perdreExplorateur, baiesIle: baiesIle, cueillirBaies: cueillirBaies, repererSite: repererSite, siteRefuse: siteRefuse, epreuvesEnAttente: epreuvesEnAttente, queteIle: queteIle, ramasserIle: ramasserIle, reussirEpreuve: reussirEpreuve, grotteIle: grotteIle, grottesIle: grottesIle, arbreMythes: arbreMythes, trouverGrotte: trouverGrotte, grotteRequise: grotteRequise, visiterGrotte: visiterGrotte, torcheIle: torcheIle, prendreTorche: prendreTorche, sursisIle: sursisIle, ecoulerSursis: ecoulerSursis, gameOverIle: gameOverIle, entendreGrotte: entendreGrotte, troublesIle: troublesIle, questionQuartier: questionQuartier, ouvrirQuartier: ouvrirQuartier, niveauxIle: niveauxIle, chasserParasites: chasserParasites, objectifIle: objectifIle, ile: ile, etatInstallation: etatInstallation, listeDonjons: listeDonjons, donjonDe: donjonDe, donjonOuvert: donjonOuvert, donjonsOuverts: donjonsOuverts, arbreReussi: arbreReussi, etatDonjon: etatDonjon, bilanDonjon: bilanDonjon, atelierCourant: atelierCourant, piecesEnPanne: piecesEnPanne, entrerDonjon: entrerDonjon, epreuveAtelier: epreuveAtelier, verifierEpreuve: verifierEpreuve, questionsAtelier: questionsAtelier, finirAtelier: finirAtelier, questionBug: questionBug, chasserBug: chasserBug, allumer: allumer, repliqueDonjon: repliqueDonjon, listeProces: listeProces, procesDe: procesDe, procesOuvert: procesOuvert, etatProces: etatProces, maxSalle: maxSalle, itemsSalle: itemsSalle, optionsEchange: optionsEchange, votesJury: votesJury, salleProces: salleProces, entrerProces: entrerProces, repondreSalle: repondreSalle, scoreProces: scoreProces, verdictProces: verdictProces, repliqueProces: repliqueProces, entreesDonjons: entreesDonjons, dessinerParcours: dessinerParcours, formeParcours: formeParcours, bornesBonusJouer: bornesBonusJouer, emplettesIA: emplettesIA, empletteAVoir: empletteAVoir, utiliser: utiliser, enPoche: enPoche, joker: joker, relancerAtome: relancerAtome, enRayon: enRayon, boutique: boutique, articleDe: articleDe, arbreAchete: arbreAchete, estCapture: estCapture, texteMasse: texteMasse,
     ficheBestiaire: ficheBestiaire, cadeauPossible: cadeauPossible, donnerObjet: donnerObjet, surnom: surnom, tirerButin: tirerButin, butinOuvert: butinOuvert, chanceButin: chanceButin, savantActuel: savantActuel, rencontrer: rencontrer, rencontre: rencontre, tenterFarce: tenterFarce, farceActive: farceActive, rendreVisage: rendreVisage, nomIA: nomIA,
