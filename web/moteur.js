@@ -1837,7 +1837,10 @@
       // Le lieu grandit par stades (Victor, 2026-11-10 : « d'abord la place du marché du village », pas la ville d'emblée) :
       // son nom est celui du stade atteint, un par option ouverte.
       var stade = options.filter(function (o) { return o.ouverte; }).length, noms = q.stades || [];
-      return { gloires: gq, monuments: monuments, habitable: habitable, manque: habitable ? 0 : options[0].installations - marche, id: q.id, stade: stade, nomFinal: q.nom, nom: noms[stade] || q.nom, couleur: q.couleur, description: q.description, centre: !!q.centre, position: q.position || ((partie.sites || {})[q.id] || {}).position || null, decor: q.decor || null, comptoir: !!q.comptoir, fonde: q.comptoir ? co : (posees > 0 || choisi) && !aOuvrir, aOuvrir: aOuvrir, aExplorer: false, ouvert: ouvert || posees > 0 || co, installations: inst,
+      // Victor (2026-12-04) : « fais évoluer leur nom au fil des âges ». `noms_ages` : [{ age, nom }], le dernier dont
+      // l'âge est atteint l'emporte ; avant le premier, le nom d'origine.
+      var nomAge = null; if (parAges) (q.noms_ages || []).forEach(function (n) { if (n.age <= rangAge) nomAge = n.nom; });
+      return { gloires: gq, monuments: monuments, habitable: habitable, manque: habitable ? 0 : options[0].installations - marche, id: q.id, stade: stade, nomFinal: nomAge || q.nom, nom: noms[stade] || nomAge || q.nom, couleur: q.couleur, description: q.description, centre: !!q.centre, position: q.position || ((partie.sites || {})[q.id] || {}).position || null, decor: q.decor || null, comptoir: !!q.comptoir, fonde: q.comptoir ? co : (posees > 0 || choisi) && !aOuvrir, aOuvrir: aOuvrir, aExplorer: false, ouvert: ouvert || posees > 0 || co, installations: inst,
         options: options, posees: posees, marche: marche, role: (q.demographie || {}).role || null, places: hab, habitants: hab, capacite: cap };
     });
     // Victor (2026-11-12) : « le jeu n'est pas assez dur, rendre nécessaires les évolutions et les aménagements ».

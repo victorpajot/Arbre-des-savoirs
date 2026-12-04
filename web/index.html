@@ -1364,6 +1364,7 @@ svg.grille .interro { transition: opacity .3s; }
 .explorer.mordu .ex-vue::after { content: ""; position: absolute; inset: 0; background: rgba(200, 30, 30, .4); pointer-events: none; }
 .ex-scene { opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; pointer-events: none; } .explorer.dedans .ex-scene { opacity: 1; visibility: visible; transition: opacity .4s, visibility 0s; }
 .ile-explorer { width: 100%; margin: 8px 0 4px; }
+.ile-noms { width: 100%; margin: 4px 0; font-size: 15px; } .sans-noms .ile-etiquette, .sans-noms .ile-pastille { display: none; }
 .ile-flamme.froid path { display: none; }
 .ile-flamme.ep-allume { transform-box: fill-box; transform-origin: 50% 100%; animation: ep-allume 1.6s cubic-bezier(.2,1.4,.4,1) both; }
 @keyframes ep-allume { 0% { transform: scale(.35); filter: grayscale(1) brightness(.55); } 45% { transform: scale(1.25); filter: drop-shadow(0 0 8px #FFB347) brightness(1.3); } 100% { transform: scale(1); filter: none; } }
@@ -6936,7 +6937,7 @@ function demarrerJeu() {
     // Sur le lac : un ponton ; quelques roseaux sur la rive.
     plan.push([LAC[1] + 2, '<path d="M' + (LAC[0] + 50) + " " + (LAC[1] - 20) + 'l-14 6" stroke="#996131" stroke-width="3.2" stroke-linecap="round"/>' + svgRoseaux(LAC[0] - 52, LAC[1] + 18, 5) + svgRoseaux(LAC[0] + 40, LAC[1] + 26, 9) + svgRoseaux(LAC[0] - 14, LAC[1] + 34, 3)]);
     plan.sort(function (a, b) { return a[0] - b[0]; });
-    return '<svg class="ile-scene ile-carte" viewBox="0 0 ' + W + " " + H + '" role="group" aria-label="' + esc(__("Carte de l'île")) + '">' +
+    return '<svg class="ile-scene ile-carte' + (P.options && P.options.sansNoms ? " sans-noms" : "") + '" viewBox="0 0 ' + W + " " + H + '" role="group" aria-label="' + esc(__("Carte de l'île")) + '">' +
       '<defs><filter id="ile-brume" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.5"/></filter></defs>' +
       (imageIle("carte") ? svgImageIle("carte", 0, 0, W, H, "slice") + vivant.map(enPlan).join("") : '<g class="ile-fond">' + o + '<clipPath id="ile-terre"><path d="' + contourIle(0.945) + '"/></clipPath><g clip-path="url(#ile-terre)">' + sol + "</g>" + svgRochers() + '<rect width="' + W + '" height="' + H + '" fill="url(#ile-loin)" pointer-events="none"/></g>' + plan.map(enPlan).join("")) + '<g filter="url(#ile-brume)">' + brume + "</g>" + brouillardIle(I, lieux) + dessus + zones + visites + "</svg>";
   }
@@ -7378,6 +7379,9 @@ function demarrerJeu() {
     // Victor (2026-11-13) : la carte s'explore en plein écran ; de près, on y trouve ce que la vue d'ensemble ne montre pas.
     // Victor (2026-11-14) : au tout début, pas de campement d'où envoyer un explorateur, et la carte n'est que brouillard : pas de bouton.
     if (dans("carte") && M.modeIle(P) && I.quartiers.some(function (q) { return (q.fonde || q.camp) && q.position; })) { var bex = el('<button type="button" class="btn sec large ile-explorer">🔍 ' + (queteActive() ? __("Quête « {q} » : {n} à trouver sur l'île", { q: tx(queteActive().nom), n: queteActive().reste }) : __("Explorer l'île de près")) + "</button>"); bex.onclick = ouvrirExplorer; carte.after(bex);
+      // Victor (2026-12-04) : « une option pour cacher les noms de quartiers ». Un bouton sous la carte, gardé dans la partie.
+      var sansN = !!(P.options && P.options.sansNoms), bn = el('<button type="button" class="btn sec ile-noms" aria-pressed="' + (sansN ? "false" : "true") + '">' + (sansN ? __("Montrer les noms des quartiers") : __("Cacher les noms des quartiers")) + "</button>");
+      bn.onclick = function () { P.options = P.options || {}; P.options.sansNoms = !sansN; sauver(); rendre(); }; bex.after(bn);
       // Victor (2026-11-15) : la grotte demande une torche, donc un explorateur : plus de raccourci sous la carte.
       // Victor (2026-11-30) : l'arbre des mythologies ne se range plus avec la carte ; il est dans l'onglet Arbre.
       M.grottesIle(C, P).slice().reverse().forEach(function (Gb) { if (Gb.ouverte && Gb.trouvee) bex.after(el('<p class="note" style="font-size:17px;margin:4px 0">🔦 ' + esc(tx(Gb.nom)) + (Gb.zones.some(function (x) { return !x.vue; }) ? " : " + __("envoie un explorateur avec une torche.") : " ✓") + "</p>")); }); }
