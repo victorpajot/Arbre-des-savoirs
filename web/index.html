@@ -6479,14 +6479,28 @@ function demarrerJeu() {
     return o + "</g>";
   }
   // Une maisonnette : murs clairs, toit de la couleur du quartier, une porte, une fenêtre éclairée, parfois une cheminée.
-  function svgMaison(x, sol, s, toit, g) {
-    var h = s * 0.55, y = sol - h, o = "";
-    o += '<ellipse cx="' + fx(x + 1) + '" cy="' + fx(sol) + '" rx="' + fx(s * 0.62) + '" ry="' + fx(s * 0.16) + '" fill="rgba(30,45,30,.22)"/>';
-    if (g % 3 === 0) o += '<rect x="' + fx(x + s * 0.18) + '" y="' + fx(y - s * 0.5) + '" width="' + fx(s * 0.14) + '" height="' + fx(s * 0.3) + '" fill="#AA6C42"/>';
-    o += '<rect x="' + fx(x - s / 2) + '" y="' + fx(y) + '" width="' + fx(s) + '" height="' + fx(h) + '" rx="1" fill="' + (g % 2 ? "#FFF2D8" : "#FDE8C3") + '"/>';
-    o += '<path d="M' + fx(x - s * 0.62) + " " + fx(y + 0.6) + "L" + fx(x) + " " + fx(y - s * 0.46) + "L" + fx(x + s * 0.62) + " " + fx(y + 0.6) + 'Z" fill="' + toit + '"/><path d="M' + fx(x - s * 0.62) + " " + fx(y + 0.6) + "L" + fx(x) + " " + fx(y - s * 0.46) + "L" + fx(x) + " " + fx(y + 0.6) + 'Z" fill="#fff" opacity=".18"/>';
-    o += '<rect x="' + fx(x - s * 0.1) + '" y="' + fx(sol - h * 0.6) + '" width="' + fx(s * 0.2) + '" height="' + fx(h * 0.6) + '" rx=".6" fill="#9A572A"/>';
-    o += '<rect x="' + fx(x + s * 0.2) + '" y="' + fx(y + h * 0.22) + '" width="' + fx(s * 0.18) + '" height="' + fx(s * 0.18) + '" fill="#FFD98A"/>';
+  // Victor (2026-12-04) : « il faut un peu de perspective, que tout ne soit pas plat ». Maisons et immeubles sont vus de
+  // trois quarts : une façade claire, un côté dans l'ombre qui fuit vers la droite, et le dessus (toit ou terrasse).
+  function volume(x, sol, w, h, dx, dy, face, cote, dessus) {
+    function p(a) { return a.map(function (q, i) { return (i ? "L" : "M") + fx(q[0]) + " " + fx(q[1]); }).join("") + "Z"; }
+    var g = x - w / 2, d = x + w / 2, t = sol - h;
+    return '<path d="' + p([[g, sol], [d, sol], [d, t], [g, t]]) + '" fill="' + face + '"/><path d="' + p([[d, sol], [d + dx, sol - dy], [d + dx, t - dy], [d, t]]) + '" fill="' + cote + '"/>' +
+      (dessus ? '<path d="' + p([[g, t], [g + dx, t - dy], [d + dx, t - dy], [d, t]]) + '" fill="' + dessus + '"/>' : "");
+  }
+  function svgMaison(x, sol, s, toit, g, etage) {
+    var w = s * 0.92, h = s * (etage ? 0.92 : 0.5), dx = s * 0.34, dy = s * 0.2, rh = s * 0.4, ov = s * 0.08, t = sol - h, gx = x - w / 2, d = x + w / 2, o = "";
+    var mur = g % 2 ? "#FFF2D8" : "#FDE8C3", murO = g % 2 ? "#D9C29C" : "#D2B98E";
+    x -= dx / 2; gx -= dx / 2; d -= dx / 2;
+    o += '<ellipse cx="' + fx(x + dx * 0.8) + '" cy="' + fx(sol - dy * 0.3) + '" rx="' + fx(s * 0.72) + '" ry="' + fx(s * 0.2) + '" fill="rgba(30,45,30,.24)"/>';
+    o += volume(x, sol, w, h, dx, dy, mur, murO, null);
+    // Le pignon du côté, puis le pan de toit qui descend vers nous, et son arête claire.
+    o += '<path d="M' + fx(d) + " " + fx(t) + "L" + fx(d + dx) + " " + fx(t - dy) + "L" + fx(d + dx / 2) + " " + fx(t - dy / 2 - rh) + 'Z" fill="' + murO + '"/>';
+    if (g % 3 === 0) o += '<path d="M' + fx(x - s * 0.12) + " " + fx(t - rh * 0.55) + "v" + fx(-s * 0.38) + "h" + fx(s * 0.15) + "v" + fx(s * 0.3) + 'Z" fill="#AA6C42"/>';
+    o += '<path d="M' + fx(gx - ov) + " " + fx(t + 0.6) + "L" + fx(gx + dx / 2) + " " + fx(t - dy / 2 - rh) + "L" + fx(d + dx / 2) + " " + fx(t - dy / 2 - rh) + "L" + fx(d + ov) + " " + fx(t + 0.6) + 'Z" fill="' + toit + '"/>';
+    o += '<path d="M' + fx(gx + dx / 2) + " " + fx(t - dy / 2 - rh) + "L" + fx(d + dx / 2) + " " + fx(t - dy / 2 - rh) + '" stroke="#fff" stroke-opacity=".45" stroke-width="' + fx(Math.max(0.5, s * 0.05)) + '"/><path d="M' + fx(gx - ov) + " " + fx(t + 0.6) + "H" + fx(d + ov) + '" stroke="rgba(60,30,10,.35)" stroke-width="' + fx(Math.max(0.5, s * 0.05)) + '"/>';
+    o += '<rect x="' + fx(x - s * 0.1) + '" y="' + fx(sol - s * 0.3) + '" width="' + fx(s * 0.19) + '" height="' + fx(s * 0.3) + '" rx=".5" fill="#9A572A"/>';
+    o += '<rect x="' + fx(x + s * 0.18) + '" y="' + fx(sol - s * 0.3) + '" width="' + fx(s * 0.16) + '" height="' + fx(s * 0.16) + '" fill="#FFD98A"/>';
+    if (etage) o += '<rect x="' + fx(x - s * 0.3) + '" y="' + fx(t + s * 0.1) + '" width="' + fx(s * 0.16) + '" height="' + fx(s * 0.17) + '" fill="#FFD98A"/><rect x="' + fx(x + s * 0.14) + '" y="' + fx(t + s * 0.1) + '" width="' + fx(s * 0.16) + '" height="' + fx(s * 0.17) + '" fill="#FFD98A"/>';
     return o;
   }
   // Victor (2026-12-04) : « de plus en plus de maisons qui évoluent en building au fur et à mesure des âges ».
@@ -6494,18 +6508,29 @@ function demarrerJeu() {
   // (atome) ; 4 : tour de verre (réseaux) ; 5 : tour-jardin (demain).
   function svgImmeuble(x, sol, s, niveau, g) {
     if (!niveau) return svgMaison(x, sol, s, ["#FF6F23", "#FF882D", "#F85A0F"][g % 3], g);
-    function R(rx, ry, w, h, c) { return '<rect x="' + fx(x + rx) + '" y="' + fx(sol + ry) + '" width="' + fx(w) + '" height="' + fx(h) + '" fill="' + c + '"/>'; }
-    var w = s * [0, 0.95, 0.9, 1.05, 0.8, 0.8][niveau], h = s * [0, 0.95, 1.4, 1.75, 2.4, 2.4][niveau] * (1 + (g % 5) * 0.05), et = [0, 2, 3, 4, 6, 6][niveau];
-    var mur = [null, g % 2 ? "#FFF2D8" : "#F6E2BE", g % 2 ? "#B5553C" : "#C46A4A", g % 2 ? "#D9DBD8" : "#C9CCC8", g % 2 ? "#8FC1E3" : "#7FB2D9", "#DDF3F0"][niveau], vitre = [null, "#FFD98A", "#FFE9A8", "#7FA6B5", "#E4F4FF", "#7FC8C0"][niveau];
-    var o = '<ellipse cx="' + fx(x + 1.5) + '" cy="' + fx(sol) + '" rx="' + fx(w * 0.7) + '" ry="' + fx(s * 0.17) + '" fill="rgba(30,45,30,.24)"/>' + R(-w / 2, -h, w, h, mur) + R(w / 2 - w * 0.22, -h, w * 0.22, h, "rgba(0,0,0,.1)");
-    for (var e = 0; e < et; e++) { var ey = -h + h * (e + 0.25) / et, eh = Math.min(s * 0.2, h / et * 0.45);
-      if (niveau >= 4) o += R(-w / 2 + 0.6, ey, w - 1.2, eh, niveau === 5 ? "#3FA65A" : vitre);
-      else for (var c = 0; c < (niveau === 3 ? 3 : 2); c++) o += R(-w / 2 + w * (c + 0.5) / (niveau === 3 ? 3 : 2) - s * 0.09, ey, s * 0.18, eh, e === et - 1 && c === 0 ? "#9A572A" : vitre); }
-    if (niveau === 1) o += '<path d="M' + fx(x - w * 0.62) + " " + fx(sol - h + 0.5) + "L" + fx(x) + " " + fx(sol - h - s * 0.45) + "L" + fx(x + w * 0.62) + " " + fx(sol - h + 0.5) + 'Z" fill="' + ["#FF6F23", "#C9583A", "#8A5A6A"][g % 3] + '"/>';
-    else if (niveau === 2) o += R(-w / 2 - 0.6, -h - 1.2, w + 1.2, 1.6, "#7A3324") + R(w * 0.12, -h - s * 0.4, s * 0.16, s * 0.4, "#7A4634");
-    else if (niveau === 3) o += R(-w / 2, -h - 1, w, 1.2, "#A9ABA6") + R(-w * 0.3, -h - s * 0.22, w * 0.25, s * 0.22, "#B8BEC6");
-    else if (niveau === 4) o += R(-w / 2, -h - 1, w, 1.2, "#EEF6FB") + R(-0.3, -h - s * 0.6, 0.6, s * 0.6, "#8E908B");
-    else o += '<path d="M' + fx(x - w / 2) + " " + fx(sol - h) + "Q" + fx(x) + " " + fx(sol - h - s * 0.55) + " " + fx(x + w / 2) + " " + fx(sol - h) + 'Z" fill="#58C06A"/>';
+    if (niveau === 1) return svgMaison(x, sol, s, ["#FF6F23", "#C9583A", "#8A5A6A"][g % 3], g, true);
+    var w = s * [0, 0, 0.82, 1, 0.72, 0.72][niveau], h = s * [0, 0, 1.4, 1.75, 2.4, 2.4][niveau] * (1 + (g % 5) * 0.05), et = [0, 0, 3, 4, 6, 6][niveau], dx = s * 0.36, dy = s * 0.21;
+    var face = [0, 0, g % 2 ? "#C2603F" : "#CF7450", g % 2 ? "#E2E4E1" : "#D5D8D4", g % 2 ? "#9CCBEA" : "#8CBEE2", "#E6F7F4"][niveau];
+    var cote = [0, 0, g % 2 ? "#8E4029" : "#9A4E33", g % 2 ? "#A9ADAA" : "#9EA29F", g % 2 ? "#5E93BD" : "#5486B2", "#A9D6CF"][niveau];
+    var haut = [0, 0, "#7A3324", "#F1F2F0", "#E4F4FF", "#58C06A"][niveau], vitre = [0, 0, "#FFE9A8", "#6F98A8", "#EAF7FF", "#3FA65A"][niveau], vitreO = [0, 0, "#D9B45E", "#4E707E", "#B5D9F2", "#2E8548"][niveau];
+    x -= dx / 2; var gx = x - w / 2, d = x + w / 2, t = sol - h;
+    var o = '<ellipse cx="' + fx(x + dx) + '" cy="' + fx(sol - dy * 0.3) + '" rx="' + fx(w * 0.6 + dx * 0.9) + '" ry="' + fx(s * 0.22) + '" fill="rgba(30,45,30,.26)"/>' + volume(x, sol, w, h, dx, dy, face, cote, haut);
+    for (var e = 0; e < et; e++) { var ey = t + h * (e + 0.22) / et, eh = Math.min(s * 0.2, h / et * 0.46);
+      if (niveau >= 4) {
+        // Des bandeaux qui font le tour : droits en façade, fuyants sur le côté.
+        o += '<rect x="' + fx(gx + 0.5) + '" y="' + fx(ey) + '" width="' + fx(w - 1) + '" height="' + fx(eh) + '" fill="' + vitre + '"/><path d="M' + fx(d) + " " + fx(ey) + "L" + fx(d + dx) + " " + fx(ey - dy) + "v" + fx(eh) + "L" + fx(d) + " " + fx(ey + eh) + 'Z" fill="' + vitreO + '"/>';
+        if (niveau === 5 && e % 2 === 0) o += '<circle cx="' + fx(gx) + '" cy="' + fx(ey + eh / 2) + '" r="' + fx(s * 0.11) + '" fill="#58C06A"/><circle cx="' + fx(d + dx) + '" cy="' + fx(ey - dy + eh / 2) + '" r="' + fx(s * 0.1) + '" fill="#3FA65A"/>';
+      } else {
+        var nc = niveau === 3 ? 3 : 2;
+        for (var c = 0; c < nc; c++) o += '<rect x="' + fx(gx + w * (c + 0.5) / nc - s * 0.085) + '" y="' + fx(ey) + '" width="' + fx(s * 0.17) + '" height="' + fx(eh) + '" fill="' + (e === et - 1 && c === 0 ? "#6A3A22" : vitre) + '"/>';
+        o += '<path d="M' + fx(d + dx * 0.3) + " " + fx(ey - dy * 0.3) + "L" + fx(d + dx * 0.72) + " " + fx(ey - dy * 0.72) + "v" + fx(eh) + "L" + fx(d + dx * 0.3) + " " + fx(ey - dy * 0.3 + eh) + 'Z" fill="' + vitreO + '"/>';
+      } }
+    // Ce qui dépasse du toit : cheminée de brique, local technique, antenne, jardin suspendu.
+    var cx = x + dx / 2, cy = t - dy / 2;
+    if (niveau === 2) o += volume(cx + w * 0.12, cy, s * 0.16, s * 0.34, s * 0.07, s * 0.04, "#8A4634", "#6A3324", "#4A2A1E");
+    else if (niveau === 3) o += volume(cx - w * 0.12, cy, w * 0.3, s * 0.2, s * 0.1, s * 0.06, "#C4C8CC", "#9EA2A6", "#DADDE0");
+    else if (niveau === 4) o += '<path d="M' + fx(cx) + " " + fx(cy) + "v" + fx(-s * 0.7) + '" stroke="#8E908B" stroke-width="' + fx(Math.max(0.5, s * 0.06)) + '"/><circle cx="' + fx(cx) + '" cy="' + fx(cy - s * 0.7) + '" r="' + fx(s * 0.07) + '" fill="#D9402E"/>';
+    else o += '<circle cx="' + fx(cx - w * 0.16) + '" cy="' + fx(cy - s * 0.1) + '" r="' + fx(s * 0.2) + '" fill="#2BA862"/><circle cx="' + fx(cx + w * 0.14) + '" cy="' + fx(cy - s * 0.06) + '" r="' + fx(s * 0.17) + '" fill="#3FBF6F"/><circle cx="' + fx(cx + w * 0.02) + '" cy="' + fx(cy - s * 0.24) + '" r="' + fx(s * 0.13) + '" fill="#58C06A"/>';
     return o;
   }
   function svgFleurs(x, y, g) {
