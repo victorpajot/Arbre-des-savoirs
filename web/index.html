@@ -6488,6 +6488,25 @@ function demarrerJeu() {
     o += '<rect x="' + fx(x + s * 0.2) + '" y="' + fx(y + h * 0.22) + '" width="' + fx(s * 0.18) + '" height="' + fx(s * 0.18) + '" fill="#FFD98A"/>';
     return o;
   }
+  // Victor (2026-12-04) : « de plus en plus de maisons qui évoluent en building au fur et à mesure des âges ».
+  // Niveau 0 : la maison ; 1 : maison à étage (découvertes) ; 2 : immeuble de brique (machines) ; 3 : barre de béton
+  // (atome) ; 4 : tour de verre (réseaux) ; 5 : tour-jardin (demain).
+  function svgImmeuble(x, sol, s, niveau, g) {
+    if (!niveau) return svgMaison(x, sol, s, ["#FF6F23", "#FF882D", "#F85A0F"][g % 3], g);
+    function R(rx, ry, w, h, c) { return '<rect x="' + fx(x + rx) + '" y="' + fx(sol + ry) + '" width="' + fx(w) + '" height="' + fx(h) + '" fill="' + c + '"/>'; }
+    var w = s * [0, 0.95, 0.9, 1.05, 0.8, 0.8][niveau], h = s * [0, 0.95, 1.4, 1.75, 2.4, 2.4][niveau] * (1 + (g % 5) * 0.05), et = [0, 2, 3, 4, 6, 6][niveau];
+    var mur = [null, g % 2 ? "#FFF2D8" : "#F6E2BE", g % 2 ? "#B5553C" : "#C46A4A", g % 2 ? "#D9DBD8" : "#C9CCC8", g % 2 ? "#8FC1E3" : "#7FB2D9", "#DDF3F0"][niveau], vitre = [null, "#FFD98A", "#FFE9A8", "#7FA6B5", "#E4F4FF", "#7FC8C0"][niveau];
+    var o = '<ellipse cx="' + fx(x + 1.5) + '" cy="' + fx(sol) + '" rx="' + fx(w * 0.7) + '" ry="' + fx(s * 0.17) + '" fill="rgba(30,45,30,.24)"/>' + R(-w / 2, -h, w, h, mur) + R(w / 2 - w * 0.22, -h, w * 0.22, h, "rgba(0,0,0,.1)");
+    for (var e = 0; e < et; e++) { var ey = -h + h * (e + 0.25) / et, eh = Math.min(s * 0.2, h / et * 0.45);
+      if (niveau >= 4) o += R(-w / 2 + 0.6, ey, w - 1.2, eh, niveau === 5 ? "#3FA65A" : vitre);
+      else for (var c = 0; c < (niveau === 3 ? 3 : 2); c++) o += R(-w / 2 + w * (c + 0.5) / (niveau === 3 ? 3 : 2) - s * 0.09, ey, s * 0.18, eh, e === et - 1 && c === 0 ? "#9A572A" : vitre); }
+    if (niveau === 1) o += '<path d="M' + fx(x - w * 0.62) + " " + fx(sol - h + 0.5) + "L" + fx(x) + " " + fx(sol - h - s * 0.45) + "L" + fx(x + w * 0.62) + " " + fx(sol - h + 0.5) + 'Z" fill="' + ["#FF6F23", "#C9583A", "#8A5A6A"][g % 3] + '"/>';
+    else if (niveau === 2) o += R(-w / 2 - 0.6, -h - 1.2, w + 1.2, 1.6, "#7A3324") + R(w * 0.12, -h - s * 0.4, s * 0.16, s * 0.4, "#7A4634");
+    else if (niveau === 3) o += R(-w / 2, -h - 1, w, 1.2, "#A9ABA6") + R(-w * 0.3, -h - s * 0.22, w * 0.25, s * 0.22, "#B8BEC6");
+    else if (niveau === 4) o += R(-w / 2, -h - 1, w, 1.2, "#EEF6FB") + R(-0.3, -h - s * 0.6, 0.6, s * 0.6, "#8E908B");
+    else o += '<path d="M' + fx(x - w / 2) + " " + fx(sol - h) + "Q" + fx(x) + " " + fx(sol - h - s * 0.55) + " " + fx(x + w / 2) + " " + fx(sol - h) + 'Z" fill="#58C06A"/>';
+    return o;
+  }
   function svgFleurs(x, y, g) {
     var c = ["#FFE08A", "#FFB3C7", "#FFFFFF", "#C9B6FF"], o = "";
     for (var i = 0; i < 3; i++) o += '<circle cx="' + fx(x + ((g >>> (i * 3)) % 9) - 4) + '" cy="' + fx(y + ((g >>> (i * 4 + 1)) % 5) - 2) + '" r="1.1" fill="' + c[(g + i) % 4] + '"/>';
@@ -6784,7 +6803,11 @@ function demarrerJeu() {
         // Un chantier n'a pas de maisons : elles viennent avec les habitants, une fois le quartier habitable.
         var maisons = q.habitable && !q.comptoir ? Math.min(6, 1 + Math.floor(q.marche / 2)) : 0;
         var coins = [[-22, -6], [21, -8], [-12, 12], [15, 13], [-27, 8], [28, 5]];
-        for (var m = 0; m < maisons; m++) plan.push([y + coins[m][1], svgMaison(x + coins[m][0], y + coins[m][1], (10 + (gr >>> m) % 3) * loin(y), ["#FF6F23", "#FF882D", "#F85A0F"][(gr + m) % 3], gr + m)]);
+        // Victor (2026-12-04) : les quartiers s'étalent d'âge en âge (ETALE) pour ne pas tout tasser, et leurs maisons
+        // montent : NIV est le plus haut bâtiment de l'époque, que seules quelques maisons atteignent.
+        var ETALE = [1, 1, 1, 1.04, 1.08, 1.12, 1.17, 1.22, 1.27, 1.32, 1.36][Math.min(10, ag)], NIV = AG == null ? 0 : [0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5][Math.min(10, AG)];
+        function niveauMaison(gm, bas) { return Math.max(0, Math.min(bas ? 2 : 5, NIV - (gm >>> 2) % 3)); }
+        for (var m = 0; m < maisons; m++) plan.push([y + coins[m][1] * ETALE, svgImmeuble(x + coins[m][0] * ETALE, y + coins[m][1] * ETALE, (10 + (gr >>> m) % 3) * loin(y), niveauMaison(gr + m * 7, coins[m][1] > 0), gr + m)]);
         var gardes = savoirsVieuxCamp();
         var montre = q.installations.filter(function (z) { return z.etat !== "friche" && !gardes[z.comp]; }).sort(function (u, v) { return v.rang - u.rang; }).slice(0, 3);
         [[0, -2, 24], [-11, 9, 20], [11, 10, 20]].slice(0, montre.length).forEach(function (pl, j) {
@@ -6797,13 +6820,18 @@ function demarrerJeu() {
         var petits = []; q.installations.forEach(function (z, k) { if (z.etat !== "friche" && !gardes[z.comp] && !grands[z.comp]) petits.push([k, vignetteInstallation(z), z.etat === "panne" || z.etat === "veille" || z.etat === "abandon"]); });
         var pqa = (I.ressources && I.ressources.parQuartier && I.ressources.parQuartier[q.id]) || {}, ka = q.installations.length;
         C.ile.amenagements.forEach(function (a) { for (var n = 0; n < 3; n++, ka++) if (n < (pqa[a.id] || 0)) petits.push([ka, vignetteAmenagement(a), false]); });
-        if (petits.length) { var places = [], besoin = petits[petits.length - 1][0] + 1;
-          for (var an = 0; an < 9 && places.length < besoin; an++) { var ra = 40 + an * 11.5, na = Math.floor(2 * Math.PI * ra * 0.82 / 13);
+        // Une place sur quatre est gardée pour une maison : il y en a de plus en plus à chaque âge.
+        var enPlus = AG == null || !maisons ? 0 : Math.round([0, 0, 0, 2, 4, 6, 8, 11, 14, 17, 20][Math.min(10, AG)] * Math.min(1, (1 + q.marche) / 8));
+        petits.forEach(function (pt) { pt[0] += Math.floor(pt[0] / 3); });
+        if (petits.length || enPlus) { var places = [], besoin = Math.max(petits.length ? petits[petits.length - 1][0] + 1 : 0, enPlus * 4);
+          for (var an = 0; an < 14 && places.length < besoin; an++) { var ra = (40 + an * 11.5) * ETALE, na = Math.floor(2 * Math.PI * ra * 0.82 / (13 * ETALE));
             for (var ia = 0; ia < na && places.length < besoin; ia++) { var aa = (ia + (an % 2) / 2) / na * Math.PI * 2 - Math.PI / 2, px = x + Math.cos(aa) * ra, py = y + 7 + Math.sin(aa) * ra * 0.64;
               if (!surTerre(px, py, 0.93) || dansOvale(px, py, [LAC[0], LAC[1], LAC[2] + 8, LAC[3] + 8]) || lieux.some(function (l, j) { return j !== i && dansOvale(px, py, [l[0], l[1] + 6, 44, 36]); })) continue;
               places.push([px, py]); } }
           petits.forEach(function (pt) { var pc = places[pt[0]]; if (!pc || !pt[1]) return; var tp = 13 * loin(pc[1]); degages.push([pc[0], pc[1]]);
-            plan.push([pc[1], '<ellipse cx="' + fx(pc[0]) + '" cy="' + fx(pc[1] - 0.4) + '" rx="' + fx(tp * 0.42) + '" ry="' + fx(tp * 0.12) + '" fill="rgba(20,30,20,.26)"/><image href="' + pt[1] + '" x="' + fx(pc[0] - tp / 2) + '" y="' + fx(pc[1] - tp) + '" width="' + fx(tp) + '" height="' + fx(tp) + '"' + (pt[2] ? ' opacity=".55"' : "") + "/>"]); }); }
+            plan.push([pc[1], '<ellipse cx="' + fx(pc[0]) + '" cy="' + fx(pc[1] - 0.4) + '" rx="' + fx(tp * 0.42) + '" ry="' + fx(tp * 0.12) + '" fill="rgba(20,30,20,.26)"/><image href="' + pt[1] + '" x="' + fx(pc[0] - tp / 2) + '" y="' + fx(pc[1] - tp) + '" width="' + fx(tp) + '" height="' + fx(tp) + '"' + (pt[2] ? ' opacity=".55"' : "") + "/>"]); });
+          for (var mp = 0; mp < enPlus; mp++) { var pm = places[mp * 4 + 3], gm = graine(q.id + "maison" + mp); if (!pm) continue; degages.push([pm[0], pm[1]]);
+            plan.push([pm[1], svgImmeuble(pm[0], pm[1], (8.5 + gm % 3) * loin(pm[1]), niveauMaison(gm, false), gm)]); } }
         var hab = vusCarte[i];
         for (var h = 0; h < hab; h++) { var gh2 = graine(q.id + "hab" + h), hx = x - 26 + (gh2 % 52), hy = y + 12 + ((gh2 >>> 8) % 12); plan.push([hy + 9, marcheur(gh2, 9, 3) + svgHabitant(Math.round(hx), Math.round(hy), gh2, 1.1) + "</g></g>"]); }
       } else if (q.ouvert || q.camp) {
