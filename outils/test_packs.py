@@ -15,6 +15,18 @@ donnees, index = P.assembler(ecrire_data=False)
 for f in P.FICHIERS_DATA:
     assert P.lire(P.DATA / f) == P.ordonner(f, donnees[f]), f"data/{f} n'est pas l'assemblage des packs : python3 outils/packs.py assembler"
 assert P.verifier() == [], "les packs du dépôt doivent être valides"
+# Un dessin recopié dans deux packs ne s'ajoute pas à lui-même : chaque grille assemblée reste carrée.
+for k, g in donnees["succes.json"]["dessins"].items():
+    assert all(len(l) == len(g) for l in g), f"dessin « {k} » : {len(g)} lignes de {len(g[0])} caractères après assemblage"
+cible = {}
+P.fusionner(cible, {"dessins": {"d": ["ab", "cd"]}}, "un", (), {}, "succes.json")
+P.fusionner(cible, {"dessins": {"d": ["ab", "cd"]}}, "deux", (), {}, "succes.json")
+assert cible == {"dessins": {"d": ["ab", "cd"]}}, cible
+try:
+    P.fusionner(cible, {"dessins": {"d": ["ab", "ce"]}}, "trois", (), {}, "succes.json")
+    raise AssertionError("deux dessins différents sous le même nom doivent être refusés")
+except P.ErreurPack as e:
+    assert "déjà donné par un autre pack" in str(e), e
 
 # 2. Un petit pack d'essai, puis une faute à la fois.
 MODELE = {

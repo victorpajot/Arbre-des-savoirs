@@ -174,6 +174,13 @@ def fusionner(cible, frag, pack, chemin, proprietaires, fichier, cles=None):
         if isinstance(a, dict) and isinstance(v, dict):
             fusionner(a, v, pack, ch, proprietaires, fichier, cles)
         elif isinstance(a, list) and isinstance(v, list):
+            # Un même dessin peut être recopié dans deux packs (outils/dessins_lecons.py, `copies`) pour que chacun tienne
+            # seul. À l'assemblage il ne doit rester qu'une grille : ajoutées bout à bout, les lignes donnaient un dessin
+            # deux fois trop haut, et le badge de la compétence le montrait en double.
+            if fichier == "succes.json" and chemin == ("dessins",) and a:
+                if a != v:
+                    raise ErreurPack(f"{pack} : dessin « {k} » déjà donné par un autre pack avec d'autres pixels")
+                continue
             if pack != "socle":
                 p = proprietaires.setdefault(fichier + "/" + "/".join(ch), {})
                 for x in v:

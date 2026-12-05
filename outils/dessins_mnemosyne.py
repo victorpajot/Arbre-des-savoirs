@@ -31,10 +31,10 @@ def syllabes():
     return t
 
 
-DESSINS = {"mc-marbre-paros": marbre_paros, "mc-syllabes": syllabes}
+DESSINS = {"mc-marbre-paros": marbre_paros, "mc-syllabes-oubli": syllabes}
 ILLUS = {
     ("mnemo.simonide", "poete"): ("mc-marbre-paros", 1),
-    ("mnemo.oubli", "ebbinghaus"): ("mc-syllabes", 0),
+    ("mnemo.oubli", "ebbinghaus"): ("mc-syllabes-oubli", 0),
 }
 
 if __name__ == "__main__":
