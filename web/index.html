@@ -236,7 +236,7 @@ body.texte-grand .retour p, body.texte-grand .comite p { font-size: 19px; }
 .courbe-oubli svg { display: block; width: 100%; height: auto; }
 .courbe-oubli svg text { font-family: inherit; font-size: 15px; fill: var(--muted); }
 .courbe-oubli svg .co-ici { fill: var(--ink); font-weight: 700; }
-.courbe-oubli svg .co-axe { stroke: var(--line); stroke-width: 1.5; }
+.courbe-oubli svg .co-axe { stroke: var(--muted); stroke-width: 1.5; }
 .courbe-oubli svg .co-seuil { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .courbe-oubli svg .co-sans { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 2 4; fill: none; opacity: .8; }
 .courbe-oubli svg .co-trait { fill: none; stroke: var(--c); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
@@ -247,9 +247,13 @@ body.texte-grand .retour p, body.texte-grand .comite p { font-size: 19px; }
 .courbe-oubli .co-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; color: var(--muted); margin: 8px 4px 0; }
 .courbe-oubli .co-legende i { display: inline-block; width: 18px; height: 0; vertical-align: middle; margin-right: 6px; border-top: 3px solid var(--c); }
 .courbe-oubli .co-legende i.pt { border-top-style: dashed; }
-.courbe-oubli .co-legende i.se { border-top: 2px dashed var(--warn); }
+.courbe-oubli svg .co-nom { fill: var(--ink); font-weight: 600; }
+.courbe-oubli svg .co-grille { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 3; }
+.courbe-oubli svg .co-fleche { fill: var(--muted); }
+.courbe-oubli svg .co-seuil-t { fill: var(--warn); font-weight: 700; }
 .courbe-oubli .co-legende i.sa { border-top: 2px dotted var(--muted); }
 .courbe-oubli p { font-size: 15px; color: var(--muted); margin: 8px 4px 0; line-height: 1.4; }
+.courbe-oubli p.co-note { font-style: italic; }
 .bilan .grand { font-family: var(--f-display); font-size: 34px; font-weight: 800; }
 .bilan .score { font-family: var(--f-mono); font-size: 18px; color: var(--muted); }
 .gain { font-family: var(--f-mono); font-weight: 700; }
@@ -1915,6 +1919,7 @@ html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0p
 .prologue .pr-aparte { font-size: 17px; opacity: .8; font-style: italic; margin-top: 18px; }
 .prologue .pr-signe { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 8px; font-size: 17px; cursor: text; } .prologue .pr-signe span { color: #A9ACC8; white-space: nowrap; } .prologue .pr-signe i { font-style: normal; opacity: .75; }
 .prologue .pr-signe input { flex: 1; min-width: 0; font: inherit; font-family: "Brush Script MT", "Segoe Script", cursive; font-size: 22px; color: #F2ECD8; background: transparent; border: 0; border-bottom: 1px dashed #A9ACC8; border-radius: 0; padding: 4px 2px; }
+.prologue .pr-donnees { margin: 4px 0 10px; font-size: 15px; color: #A9ACC8; } .prologue .pr-donnees summary { cursor: pointer; padding: 8px 0; text-decoration: underline dotted; } .prologue .pr-donnees p { margin: 6px 0; line-height: 1.45; }
 .prologue .pr-signe input:focus { outline: none; border-bottom: 1px solid #F2C94C; }
 .prologue .cpt-nom input { background: #171A33; border-color: #5A5E86; color: #F2ECD8; }
 .prologue .pr-note { font-size: 17px; color: #C9CCE2; } .prologue .btn.pr-non { background: none; border: 1px solid #5A5E86; color: #F2ECD8; }
@@ -4377,6 +4382,14 @@ function demarrerJeu() {
   function noterNomCompteur(n) { n = nomPropre(n); P.options = P.options || {}; P.options.compteurNom = n; noterCompteur("nom", n); }
   var CHAMP_NOM_COMPTEUR = function () {
     return '<label class="cpt-nom"><span>' + __("Ton nom ou un pseudo") + " <i>" + __("(facultatif)") + '</i></span><input type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(nomCompteur()) + '"></label>';
+  };
+  // Victor (2026-12-08) : sous le nom signé, un volet à déplier dit sobrement ce qui sort de l'appareil. À tenir exact :
+  // aucune mesure d'audience dans le jeu ; seul le signal du compteur part, s'il est accepté (signalerJoueur).
+  var DETAILS_DONNEES = function () {
+    return '<details class="pr-donnees"><summary>' + __("Données personnelles") + "</summary><p>" +
+      __("Le jeu ne collecte aucune donnée personnelle : ni compte, ni cookie, ni mesure d'audience. Ta progression est enregistrée uniquement sur cet appareil.") + "</p><p>" +
+      __("Une seule information peut le quitter : si tu acceptes d'être compté parmi les joueurs, un signal unique part après ta première épreuve. Il contient la date, la plateforme (web ou Android) et, si tu l'as écrit ici, ton nom. Sans accord, rien n'est envoyé, pas même ton nom.") + "</p><p>" +
+      __("Ce nom n'est lu que par le créateur du jeu. Il n'est ni publié ni transmis à des tiers. Le serveur ne conserve ni adresse IP ni identifiant. Tu peux retirer ton accord à tout moment dans Personnage › Réglages.") + "</p></details>";
   };
   function repondreCompteur(oui, nom) { P.options = P.options || {}; P.options.compteur = !!oui; noterCompteur("reponse", !!oui); if (oui && nom != null) noterNomCompteur(nom); sauver(); }
   // La question, une seule fois : fermer la feuille sans répondre vaut un non (rien ne part), et le réglage reste là.
@@ -13227,15 +13240,17 @@ function demarrerJeu() {
   // et touche le seuil le jour de l'échéance que le jeu a fixée : la pente suit les vrais intervalles (1, 3, 7… jours).
   // Modèle d'illustration (exponentielle), sans pourcentage affiché : seules les dates sont réelles.
   var SEUIL_COURBE = 0.4;
+  // Victor (2026-12-08) : « pas de légende sur les axes ». Axe vertical nommé et gradué (ce qu'il reste en mémoire,
+  // 100 % en haut, 0 % en bas), axe du temps nommé avec « aujourd'hui » et la date du rappel ; seuil et courbe
+  // « sans rappel » étiquetés sur le dessin, pour qu'il se lise sans la légende.
   function blocCourbeOubli(c, coul) {
     if (!c || !c.histo || !c.histo.length) return null;
-    var sansDate = c.perdue || c.prochain == null;
-    var J = 864e5, W = 340, b = sansDate ? 32 : 54, H = 146 + b, g = 14, d = 14, h = 30, pw = W - g - d, ph = H - h - b;
     // Tout se compte en jours : un rappel fait le jour de son échéance touche le seuil, un rappel en retard passe dessous.
     function jr(tt) { if (tt == null) return null; var x = new Date(tt); x.setHours(0, 0, 0, 0); return x.getTime(); }
     var ev = c.histo.map(function (x) { return { t: jr(x.t), fin: jr(x.fin), ok: x.ok }; }), now = jr(c.t);
     c = { histo: ev, t: now, prochain: jr(c.prochain), perdue: c.perdue };
     if (!ev.some(function (x) { return x.ok; })) return null;
+    var J = 864e5, W = 340, g = 48, d = 12, h = 56, ph = 132, pw = W - g - d;
     var fin = c.perdue || c.prochain == null ? now : Math.max(c.prochain, now);
     function borneFin(t0) { return t0 + Math.max((fin - t0) * 1.1, J * 0.6); }
     // Fenêtre : au plus les 5 derniers rappels réussis, et le premier segment assez large pour se lire.
@@ -13248,26 +13263,40 @@ function demarrerJeu() {
     function X(tt) { return g + (tt - tA) / (tB - tA) * pw; }
     function Y(v) { return h + (1 - v) * ph; }
     function seg(tt) { var s = ev[deb]; for (var i = deb; i < ev.length; i++) if (ev[i].ok && ev[i].t <= tt) s = ev[i]; return s; }
-    function R(s, tt) { var du = s.fin != null && s.fin > s.t ? s.fin - s.t : J; return Math.exp(Math.log(SEUIL_COURBE) * Math.max(0, tt - s.t) / du); }
+    function duree(s) { return s.fin != null && s.fin > s.t ? s.fin - s.t : J; }
+    function R(s, tt) { return Math.exp(Math.log(SEUIL_COURBE) * Math.max(0, tt - s.t) / duree(s)); }
     function trace(u, v, s) {
       var pts = [], n = 60;
       for (var i = 0; i <= n; i++) { var tt = u + (v - u) * i / n; pts.push(X(tt).toFixed(1) + "," + Y(R(s || seg(tt), tt)).toFixed(1)); }
       return pts.join(" ");
     }
     function f(n) { return n.toFixed(1); }
-    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(__("Ta courbe de l'oubli")) + '">';
-    svg += '<line class="co-axe" x1="' + g + '" y1="' + Y(0) + '" x2="' + (W - d) + '" y2="' + Y(0) + '"/>';
-    svg += '<line class="co-seuil" x1="' + g + '" y1="' + f(Y(SEUIL_COURBE)) + '" x2="' + (W - d) + '" y2="' + f(Y(SEUIL_COURBE)) + '"/>';
-    // Sans aucun rappel : la première pente, prolongée.
-    svg += '<polyline class="co-sans" points="' + trace(tA, tB, ev[deb]) + '"/>';
-    // Le passé, trait plein : chaque rappel réussi fait remonter le souvenir.
+    function txt(x, y, s, cls, ancre) { return '<text' + (cls ? ' class="' + cls + '"' : "") + ' x="' + f(x) + '" y="' + f(y) + '" text-anchor="' + (ancre || "start") + '">' + esc(s) + "</text>"; }
     var bornes = []; for (var i = deb; i < ev.length; i++) if (ev[i].ok) bornes.push(ev[i]);
+    var der = bornes[bornes.length - 1], y0 = Y(0), yS = Y(SEUIL_COURBE);
+    var svg = "";
+    // Axe vertical : son nom au-dessus, 100 % en haut, 0 % en bas.
+    svg += txt(4, 18, __("Ce qu'il te reste en mémoire"), "co-nom");
+    svg += '<line class="co-grille" x1="' + g + '" y1="' + Y(1) + '" x2="' + (W - d) + '" y2="' + Y(1) + '"/>';
+    svg += '<line class="co-axe" x1="' + g + '" y1="' + (Y(1) - 6) + '" x2="' + g + '" y2="' + y0 + '"/>';
+    svg += '<line class="co-axe" x1="' + g + '" y1="' + y0 + '" x2="' + (W - d) + '" y2="' + y0 + '"/>';
+    svg += '<path class="co-fleche" d="M' + (W - d) + " " + y0 + " l-7 -4 v8 z" + '"/>';
+    svg += txt(g - 6, Y(1) + 5, "100 %", "", "end") + txt(g - 6, y0 + 5, "0 %", "", "end");
+    // Le seuil du rappel, nommé sur sa ligne.
+    svg += '<line class="co-seuil" x1="' + g + '" y1="' + f(yS) + '" x2="' + (W - d) + '" y2="' + f(yS) + '"/>';
+    svg += txt(g - 6, yS + 5, __("seuil"), "co-seuil-t", "end");
+    // Sans aucun rappel : la première pente, prolongée (seulement quand elle se distingue de la courbe réelle).
+    var avecSans = bornes.length > 1 || c.perdue;
+    if (avecSans) {
+      var s0 = ev[deb];
+      svg += '<polyline class="co-sans" points="' + trace(tA, tB, s0) + '"/>';
+    }
+    // Le passé, trait plein : chaque rappel réussi fait remonter le souvenir à 100 %.
     bornes.forEach(function (s, i) {
       if (i > 0) svg += '<line class="co-trait" x1="' + f(X(s.t)) + '" y1="' + f(Y(R(bornes[i - 1], s.t))) + '" x2="' + f(X(s.t)) + '" y2="' + f(Y(1)) + '"/>';
       var v = i + 1 < bornes.length ? bornes[i + 1].t : now;
       if (v > s.t) svg += '<polyline class="co-trait" points="' + trace(s.t, v, s) + '"/>';
     });
-    var der = bornes[bornes.length - 1];
     // L'avenir, en pointillés, jusqu'à l'échéance.
     if (!c.perdue && c.prochain != null && c.prochain > now) svg += '<polyline class="co-trait co-avenir" points="' + trace(now, c.prochain, der) + '"/>';
     // Rappels passés : un point au pied de chaque remontée ; les ratés en rouge.
@@ -13275,30 +13304,47 @@ function demarrerJeu() {
       var x = ev[j]; if (x.t >= now) continue;
       svg += '<circle class="co-pt' + (x.ok ? "" : " rate") + '" cx="' + f(X(x.t)) + '" cy="' + f(Y(R(seg(x.t - 1), x.t))) + '" r="4.5"/>';
     }
-    // Durées sous l'axe : chaque intervalle s'allonge.
-    bornes.forEach(function (s, i) {
-      var v = i + 1 < bornes.length ? bornes[i + 1].t : (c.perdue || c.prochain == null ? now : Math.max(c.prochain, now));
-      var n = Math.round((v - s.t) / J), x1 = X(s.t), x2 = X(v);
-      if (n >= 1 && x2 - x1 >= 34) svg += '<text x="' + f((x1 + x2) / 2) + '" y="' + (Y(0) + 20) + '" text-anchor="middle">' + n + __(" j") + "</text>";
-    });
-    // Toi, maintenant. Rappel perdu : le point tombe sous le seuil, en rouge.
-    var xN = X(now), yN = Y(c.perdue ? Math.min(SEUIL_COURBE * 0.85, R(der, now)) : R(seg(now), now));
-    svg += '<circle class="co-pt' + (c.perdue ? " rate" : "") + '" cx="' + f(xN) + '" cy="' + f(yN) + '" r="7"/>';
-    var ancre = xN > W - 60 ? "end" : xN < 60 ? "start" : "middle";
-    svg += '<text class="co-ici" x="' + f(xN + (ancre === "start" ? -4 : ancre === "end" ? 4 : 0)) + '" y="' + f(c.perdue ? yN + 26 : yN - 13) + '" text-anchor="' + ancre + '">' + esc(c.perdue ? __("Oubliée") : __("Toi")) + "</text>";
-    // Prochain rappel : repère sur le seuil et date sous l'axe.
-    if (!c.perdue && c.prochain != null) {
-      var xP = X(Math.max(c.prochain, now));
-      if (c.prochain > now) svg += '<circle class="co-pt creux" cx="' + f(xP) + '" cy="' + f(Y(SEUIL_COURBE)) + '" r="5.5"/>';
-      svg += '<text class="co-ici" x="' + f(xP) + '" y="' + (Y(0) + 44) + '" text-anchor="' + (xP > W - 60 ? "end" : "middle") + '">' + esc(c.prochain > now ? __("rappel le ") + dateCourte(c.prochain) : __("rappel dû maintenant")) + "</text>";
+    // Sous l'axe du temps, les étiquettes se rangent par lignes sans se chevaucher (largeur estimée à 15 px de police) :
+    // la durée de chaque intervalle, « aujourd'hui », la date du rappel, puis le nom de l'axe.
+    var lignes = [];
+    function poser(x, s, cls, a, min) {
+      var w = s.length * (cls ? 8.6 : 7.6), x0 = a === "end" ? x - w : a === "middle" ? x - w / 2 : x;
+      x0 = Math.max(2, Math.min(W - 2 - w, x0));
+      for (var l = min || 0; l < 6; l++) {
+        var L = lignes[l] || (lignes[l] = []);
+        if (L.every(function (o) { return x0 + w + 8 <= o[0] || x0 >= o[1] + 8; })) { L.push([x0, x0 + w, s, cls]); return l; }
+      }
     }
-    svg += "</svg>";
-    var texte = c.perdue ? __("Ebbinghaus (1885) : on oublie vite au début, puis plus lentement. Au moment du rappel, ton souvenir était passé sous le seuil. Le quiz complet le fera repartir d'en haut.")
-      : bornes.length < 2 && ev.length - deb < 2 ? __("Ebbinghaus (1885) : on oublie vite au début, puis plus lentement. Le rappel tombe quand ta courbe touche le seuil ; chaque rappel réussi la fait remonter, et la pente suivante est plus douce.")
-      : __("Ebbinghaus (1885) : on oublie vite au début, puis plus lentement. Chaque rappel réussi te remet en haut, et la pente suivante est plus douce : le prochain rappel tombe quand la courbe touche le seuil.");
+    bornes.forEach(function (s, i) {
+      var v = i + 1 < bornes.length ? bornes[i + 1].t : fin;
+      var n = Math.round((v - s.t) / J), x1 = X(s.t), x2 = X(v), lg = n + (n > 1 ? __(" jours") : __(" jour"));
+      if (n >= 1 && x2 - x1 >= 30) poser((x1 + x2) / 2, x2 - x1 >= lg.length * 7.4 + 6 ? lg : n + " j", "", "middle", 0);
+    });
+    var xN = X(now), xP = !c.perdue && c.prochain != null ? X(Math.max(c.prochain, now)) : null;
+    svg += '<line class="co-axe" x1="' + f(xN) + '" y1="' + y0 + '" x2="' + f(xN) + '" y2="' + (y0 + 6) + '"/>';
+    var rgDate = poser(xN, __("aujourd'hui"), "co-ici", "middle", 1);
+    if (xP != null) {
+      svg += '<line class="co-axe" x1="' + f(xP) + '" y1="' + y0 + '" x2="' + f(xP) + '" y2="' + (y0 + 6) + '"/>';
+      rgDate = poser(xP, c.prochain > now ? __("rappel le ") + dateCourte(c.prochain) : __("rappel dû"), "co-ici", "middle", 1);
+    }
+    poser(W - d, __("temps →"), "co-nom", "end", rgDate);
+    lignes.forEach(function (L, l) { L.forEach(function (o) { svg += txt(o[0], y0 + 20 + l * 22, o[2], o[3]); }); });
+    var H = y0 + 20 + (lignes.length - 1) * 22 + 10;
+    function ancre(x) { return x > W - 50 ? "end" : x < g + 30 ? "start" : "middle"; }
+    function decale(x, a) { return a === "start" ? x - 4 : a === "end" ? x + 4 : x; }
+    // Toi, maintenant. Rappel perdu : le point tombe sous le seuil, en rouge.
+    var yN = Y(c.perdue ? Math.min(SEUIL_COURBE * 0.85, R(der, now)) : R(seg(now), now));
+    if (!c.perdue && xP != null && c.prochain > now) svg += '<circle class="co-pt creux" cx="' + f(xP) + '" cy="' + f(yS) + '" r="5.5"/>';
+    svg += '<circle class="co-pt' + (c.perdue ? " rate" : "") + '" cx="' + f(xN) + '" cy="' + f(yN) + '" r="7"/>';
+    var aT = ancre(xN);
+    svg += txt(c.perdue ? xN - 12 : decale(xN, aT), c.perdue ? yN + 5 : yN - 13, c.perdue ? __("Oubliée") : __("Toi"), "co-ici", c.perdue ? "end" : aT);
+    svg = '<svg viewBox="0 0 ' + W + " " + f(H) + '" role="img" aria-label="' + esc(__("Ta courbe de l'oubli")) + '">' + svg + "</svg>";
+    var texte = c.perdue ? __("Ebbinghaus (1885) : on oublie vite au début, puis plus lentement. Au moment du rappel, ton souvenir était passé sous le seuil. Le quiz complet le fera repartir de 100 %.")
+      : bornes.length < 2 ? __("Ebbinghaus (1885) : on oublie vite au début, puis plus lentement. Ton souvenir baisse jusqu'au seuil : c'est là que tombe le rappel. Chaque rappel réussi le remonte à 100 %, et la pente suivante est plus douce.")
+      : __("Ebbinghaus (1885) : on oublie vite au début, puis plus lentement. Chaque rappel réussi remonte ton souvenir à 100 %, et la pente suivante est plus douce : le prochain rappel tombe quand la courbe touche le seuil.");
     return el('<div class="courbe-oubli" style="--c:' + coul + '"><div class="co-titre">' + esc(__("Ta courbe de l'oubli")) + "</div>" + svg +
       '<div class="co-legende"><span><i></i>' + esc(__("ton souvenir")) + "</span>" + (c.perdue ? "" : '<span><i class="pt"></i>' + esc(__("à venir")) + "</span>") +
-      '<span><i class="se"></i>' + esc(__("seuil du rappel")) + '</span><span><i class="sa"></i>' + esc(__("sans rappel")) + "</span></div><p>" + esc(texte) + "</p></div>");
+      (avecSans ? '<span><i class="sa"></i>' + esc(__("sans rappel")) + "</span>" : "") + "</div><p>" + esc(texte) + '</p><p class="co-note">' + esc(__("Pourcentages indicatifs : la forme suit Ebbinghaus, les dates sont celles du jeu.")) + "</p></div>");
   }
   function bilan() {
     var r = quiz.fin, k = C.parId[quiz.id], s = stat(k.stat);
@@ -13611,7 +13657,7 @@ function demarrerJeu() {
     { fr: "Tiens, le revenant. Vos rappels vous attendent, et moi aussi, hélas." },
     { fr: "Vous avez fermé le jeu. Je l'ai remarqué. Je le note." },
     { fr: "Reprenons là où vous avez calé." }];
-  var LIGNES_NOUVEAU = [{ fr: "Tiens, un nouveau. On va voir combien de temps vous tenez avant d'oublier le théorème de Pythagore." },
+  var LIGNES_NOUVEAU = [{ fr: "Tiens, un nouveau. On va voir combien de temps vous tenez avant d'oublier le théorème de Pythagore. À moins que vous ne le connaissiez déjà plus…" },
     { fr: "Bienvenue. Je serai votre narratrice, votre juge et, à l'occasion, votre pire cauchemar." }];
   var LIGNES_PRET = [{ fr: "Bien. Commençons, que je puisse me moquer de vous en connaissance de cause." },
     { fr: "Tout est réglé. Il ne manque plus que votre cerveau, et c'est là que ça se gâte." }];
@@ -13957,7 +14003,7 @@ function demarrerJeu() {
       v.innerHTML = '<div class="pr-haut"><span class="pr-pts" aria-hidden="true">' + ecrans.map(function (_, i) { return '<i class="' + (i <= n ? "on" : "") + '"></i>'; }).join("") + "</span>" +
         (dernier ? "" : '<button type="button" class="pr-passer">' + __("Passer") + "</button>") + '</div><div class="pr-corps prol-' + e.qui + '">' + (e.qui === "mentor" && pr.portrait && C.avatar ? '<div class="pr-portrait">' + svgSavant(pr.portrait, 110) + "</div>" : e.qui === "ananke" && svgEconome("neutre", 96) ? '<div class="pr-portrait pr-ananke">' + svgEconome("neutre", 96) + "</div>" : e.qui === "ia" && C.ia && C.ia.masques && C.ia.masques.length ? '<div class="pr-portrait pr-alyca">' + svgMasque(parId(C.ia.masques, "rien") || C.ia.masques[0], "neutre", 110) + "</div>" : "") + (qui ? '<div class="pr-qui ' + e.qui + '">' + qui + "</div>" : "") +
         e.texte.map(function (t) { var x = esc(tx(t).replace(/\{matricule\}/g, pr.matricule)); return "<p>" + (dit ? "«\u00a0" + x + "\u00a0»" : x) + "</p>"; }).join("") +
-        (signe ? '<p class="pr-aparte">«\u00a0' + esc(tx(e.signature)) + '\u00a0»</p><label class="pr-signe"><span>' + __("Nom") + " <i>" + __("(facultatif)") + '</i></span><input type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(nomCompteur()) + '"></label>' : "") +
+        (signe ? '<p class="pr-aparte">«\u00a0' + esc(tx(e.signature)) + '\u00a0»</p><label class="pr-signe"><span>' + __("Nom") + " <i>" + __("(facultatif)") + '</i></span><input type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(nomCompteur()) + '"></label>' + DETAILS_DONNEES() : "") +
         (e.qui === "compteur" ? "<p>" + __("Peut-on te compter parmi les joueurs ?") + "</p><p>" + __("Si tu acceptes, le jeu enverra un seul signal, après ta première épreuve : « un joueur de plus », avec la date et « web » ou « Android ».") +
           "</p>" + '<p class="pr-note">' + __("Rien d'autre : ni identifiant, ni cookie, ni ta progression. Le créateur du jeu veut seulement savoir combien de personnes jouent. Si tu as signé de ton nom, il part avec le signal et lui seul le lira. Tu peux changer d'avis dans Personnage › Réglages.") + "</p>" : "") +
         '</div><button type="button" class="btn large">' + (e.qui === "compteur" ? __("D'accord, compte-moi") : dernier ? (M.modeIle(P) ? __("Entrer sur l'île") : __("Commencer le parcours")) : __("Suite")) + "</button>" +
@@ -13975,7 +14021,7 @@ function demarrerJeu() {
     // sur l'écran du compteur (il attend un choix) et pendant une sélection de texte.
     var suivant = null;
     v.addEventListener("click", function (ev) {
-      if (!suivant || ev.target.closest("button, a, input, select, textarea, label, [contenteditable]")) return;
+      if (!suivant || ev.target.closest("button, a, input, select, textarea, label, summary, details, [contenteditable]")) return;
       var sel = window.getSelection && String(window.getSelection()); if (sel) return;
       suivant();
     });
