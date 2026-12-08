@@ -1919,6 +1919,7 @@ html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0p
 .prologue .pr-aparte { font-size: 17px; opacity: .8; font-style: italic; margin-top: 18px; }
 .prologue .pr-signe { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 8px; font-size: 17px; cursor: text; } .prologue .pr-signe span { color: #A9ACC8; white-space: nowrap; } .prologue .pr-signe i { font-style: normal; opacity: .75; }
 .prologue .pr-signe input { flex: 1; min-width: 0; font: inherit; font-family: "Brush Script MT", "Segoe Script", cursive; font-size: 22px; color: #F2ECD8; background: transparent; border: 0; border-bottom: 1px dashed #A9ACC8; border-radius: 0; padding: 4px 2px; }
+.prologue .pr-donnees { margin: 4px 0 10px; font-size: 15px; color: #A9ACC8; } .prologue .pr-donnees summary { cursor: pointer; padding: 8px 0; text-decoration: underline dotted; } .prologue .pr-donnees p { margin: 6px 0; line-height: 1.45; }
 .prologue .pr-signe input:focus { outline: none; border-bottom: 1px solid #F2C94C; }
 .prologue .cpt-nom input { background: #171A33; border-color: #5A5E86; color: #F2ECD8; }
 .prologue .pr-note { font-size: 17px; color: #C9CCE2; } .prologue .btn.pr-non { background: none; border: 1px solid #5A5E86; color: #F2ECD8; }
@@ -4363,6 +4364,14 @@ function demarrerJeu() {
   function noterNomCompteur(n) { n = nomPropre(n); P.options = P.options || {}; P.options.compteurNom = n; noterCompteur("nom", n); }
   var CHAMP_NOM_COMPTEUR = function () {
     return '<label class="cpt-nom"><span>' + __("Ton nom ou un pseudo") + " <i>" + __("(facultatif)") + '</i></span><input type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(nomCompteur()) + '"></label>';
+  };
+  // Victor (2026-12-08) : sous le nom signé, un volet à déplier dit sobrement ce qui sort de l'appareil. À tenir exact :
+  // aucune mesure d'audience dans le jeu ; seul le signal du compteur part, s'il est accepté (signalerJoueur).
+  var DETAILS_DONNEES = function () {
+    return '<details class="pr-donnees"><summary>' + __("Données personnelles") + "</summary><p>" +
+      __("Le jeu ne collecte aucune donnée personnelle : ni compte, ni cookie, ni mesure d'audience. Ta progression est enregistrée uniquement sur cet appareil.") + "</p><p>" +
+      __("Une seule information peut le quitter : si tu acceptes d'être compté parmi les joueurs, un signal unique part après ta première épreuve. Il contient la date, la plateforme (web ou Android) et, si tu l'as écrit ici, ton nom. Sans accord, rien n'est envoyé, pas même ton nom.") + "</p><p>" +
+      __("Ce nom n'est lu que par le créateur du jeu. Il n'est ni publié ni transmis à des tiers. Le serveur ne conserve ni adresse IP ni identifiant. Tu peux retirer ton accord à tout moment dans Personnage › Réglages.") + "</p></details>";
   };
   function repondreCompteur(oui, nom) { P.options = P.options || {}; P.options.compteur = !!oui; noterCompteur("reponse", !!oui); if (oui && nom != null) noterNomCompteur(nom); sauver(); }
   // La question, une seule fois : fermer la feuille sans répondre vaut un non (rien ne part), et le réglage reste là.
@@ -13976,7 +13985,7 @@ function demarrerJeu() {
       v.innerHTML = '<div class="pr-haut"><span class="pr-pts" aria-hidden="true">' + ecrans.map(function (_, i) { return '<i class="' + (i <= n ? "on" : "") + '"></i>'; }).join("") + "</span>" +
         (dernier ? "" : '<button type="button" class="pr-passer">' + __("Passer") + "</button>") + '</div><div class="pr-corps prol-' + e.qui + '">' + (e.qui === "mentor" && pr.portrait && C.avatar ? '<div class="pr-portrait">' + svgSavant(pr.portrait, 110) + "</div>" : e.qui === "ananke" && svgEconome("neutre", 96) ? '<div class="pr-portrait pr-ananke">' + svgEconome("neutre", 96) + "</div>" : e.qui === "ia" && C.ia && C.ia.masques && C.ia.masques.length ? '<div class="pr-portrait pr-alyca">' + svgMasque(parId(C.ia.masques, "rien") || C.ia.masques[0], "neutre", 110) + "</div>" : "") + (qui ? '<div class="pr-qui ' + e.qui + '">' + qui + "</div>" : "") +
         e.texte.map(function (t) { var x = esc(tx(t).replace(/\{matricule\}/g, pr.matricule)); return "<p>" + (dit ? "«\u00a0" + x + "\u00a0»" : x) + "</p>"; }).join("") +
-        (signe ? '<p class="pr-aparte">«\u00a0' + esc(tx(e.signature)) + '\u00a0»</p><label class="pr-signe"><span>' + __("Nom") + " <i>" + __("(facultatif)") + '</i></span><input type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(nomCompteur()) + '"></label>' : "") +
+        (signe ? '<p class="pr-aparte">«\u00a0' + esc(tx(e.signature)) + '\u00a0»</p><label class="pr-signe"><span>' + __("Nom") + " <i>" + __("(facultatif)") + '</i></span><input type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(nomCompteur()) + '"></label>' + DETAILS_DONNEES() : "") +
         (e.qui === "compteur" ? "<p>" + __("Peut-on te compter parmi les joueurs ?") + "</p><p>" + __("Si tu acceptes, le jeu enverra un seul signal, après ta première épreuve : « un joueur de plus », avec la date et « web » ou « Android ».") +
           "</p>" + '<p class="pr-note">' + __("Rien d'autre : ni identifiant, ni cookie, ni ta progression. Le créateur du jeu veut seulement savoir combien de personnes jouent. Si tu as signé de ton nom, il part avec le signal et lui seul le lira. Tu peux changer d'avis dans Personnage › Réglages.") + "</p>" : "") +
         '</div><button type="button" class="btn large">' + (e.qui === "compteur" ? __("D'accord, compte-moi") : dernier ? (M.modeIle(P) ? __("Entrer sur l'île") : __("Commencer le parcours")) : __("Suite")) + "</button>" +
@@ -13994,7 +14003,7 @@ function demarrerJeu() {
     // sur l'écran du compteur (il attend un choix) et pendant une sélection de texte.
     var suivant = null;
     v.addEventListener("click", function (ev) {
-      if (!suivant || ev.target.closest("button, a, input, select, textarea, label, [contenteditable]")) return;
+      if (!suivant || ev.target.closest("button, a, input, select, textarea, label, summary, details, [contenteditable]")) return;
       var sel = window.getSelection && String(window.getSelection()); if (sel) return;
       suivant();
     });
