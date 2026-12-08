@@ -1461,6 +1461,7 @@ svg.grille .interro { transition: opacity .3s; }
 .gr-prix { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0; padding: 10px; border: 2px solid #C9952A; border-radius: 14px; } .gr-prix-img { flex: none; animation: gr-parait 1.1s ease-out both; } .gr-prix-img .illus-s { width: 80px; height: 80px; }
 @media (prefers-reduced-motion: reduce) { .gr-dieu, .gr-dieu *, .gr-nom, .gr-prix-img, .gr-torche { animation: none !important; stroke-dashoffset: 0; } }
 .sursis { position: fixed; z-index: 90; left: 50%; top: calc(6px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); pointer-events: none; background: #16203F; color: #fff; border: 2px solid #5B7FD9; border-radius: 999px; padding: 3px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+body.pr-sursis .sursis { z-index: 10000; top: calc(60px + env(safe-area-inset-top, 0px)); }
 .sursis[hidden] { display: none; } .sursis span { text-transform: uppercase; letter-spacing: .04em; font-size: 12px; opacity: .85; } .sursis-t { font-variant-numeric: tabular-nums; } .sursis b { font-size: 17px; }
 .sursis.presse { background: #7A1414; border-color: #FF6B5E; animation: sursis-presse 1s steps(2) infinite; } @keyframes sursis-presse { 50% { background: #B32020; } }
 .sursis-gain { position: absolute; left: 100%; top: 2px; margin-left: 6px; font-style: normal; color: #2E9E5B; background: var(--bg); border-radius: 999px; padding: 1px 8px; font-size: 15px; opacity: 0; } .sursis-gain.on { animation: sursis-gain 2.4s ease-out; } @keyframes sursis-gain { 0% { opacity: 0; transform: translateY(8px); } 15%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
@@ -1895,7 +1896,7 @@ html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0p
 .ile-j1 { animation: ile-j1 .5s linear infinite; }
 .ile-j2 { opacity: 0; animation: ile-j2 .5s linear infinite; }
 /* L'ouverture de la partie (Victor, 2026-11-25) : des écrans simples, un peu de texte. */
-.prologue { position: fixed; inset: 0; z-index: 9999; background: #0E1020; color: #F2ECD8; display: flex; flex-direction: column; padding: max(18px, env(safe-area-inset-top)) 24px max(22px, env(safe-area-inset-bottom)); overflow-y: auto; }
+.prologue { cursor: pointer; position: fixed; inset: 0; z-index: 9999; background: #0E1020; color: #F2ECD8; display: flex; flex-direction: column; padding: max(18px, env(safe-area-inset-top)) 24px max(22px, env(safe-area-inset-bottom)); overflow-y: auto; }
 .prologue .pr-haut { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
 .prologue .pr-pts i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3A3D5C; margin-right: 6px; }
 .prologue .pr-pts i.on { background: #F2C94C; }
@@ -1910,6 +1911,10 @@ html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0p
 .prologue .btn { width: 100%; max-width: 560px; margin: 12px auto 0; }
 .cpt-nom { display: block; margin: 14px 0; font-size: 17px; } .cpt-nom span { display: block; margin-bottom: 6px; font-weight: 700; } .cpt-nom i { font-weight: 400; font-style: normal; opacity: .75; }
 .cpt-nom input { width: 100%; box-sizing: border-box; font: inherit; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: inherit; }
+.prologue .pr-aparte { font-size: 17px; opacity: .8; font-style: italic; margin-top: 18px; }
+.prologue .pr-signe { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 8px; font-size: 17px; cursor: text; } .prologue .pr-signe span { color: #A9ACC8; white-space: nowrap; } .prologue .pr-signe i { font-style: normal; opacity: .75; }
+.prologue .pr-signe input { flex: 1; min-width: 0; font: inherit; font-family: "Brush Script MT", "Segoe Script", cursive; font-size: 22px; color: #F2ECD8; background: transparent; border: 0; border-bottom: 1px dashed #A9ACC8; border-radius: 0; padding: 4px 2px; }
+.prologue .pr-signe input:focus { outline: none; border-bottom: 1px solid #F2C94C; }
 .prologue .cpt-nom input { background: #171A33; border-color: #5A5E86; color: #F2ECD8; }
 .prologue .pr-note { font-size: 17px; color: #C9CCE2; } .prologue .btn.pr-non { background: none; border: 1px solid #5A5E86; color: #F2ECD8; }
 @keyframes pr-entree { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -4249,16 +4254,25 @@ function demarrerJeu() {
   function compteurPossible() { return typeof fetch === "function" && (!!window.COMPTEUR_URL || NATIF || /^(jouer\.alphalyca\.com|arbre-des-savoirs\.victorpajot\.workers\.dev)$/.test(location.hostname)); }
   // La réponse du joueur : celle de sa partie, sinon celle déjà donnée sur cet appareil. null : pas encore demandé.
   function accordCompteur() { var o = P && P.options, l = compteurLocal(); return o && typeof o.compteur === "boolean" ? o.compteur : typeof l.reponse === "boolean" ? l.reponse : null; }
-  function dejaCompte() { return !!((P && P.compte) || compteurLocal().compte); }
+  // Victor (2026-12-08) : le nom se laisse à chaque nouvelle partie, en signant le dossier de Hoshi. Un nom pas encore
+  // envoyé depuis cet appareil compte un joueur de plus (une autre personne sur le même appareil) ; un nom déjà parti,
+  // ou pas de nom, ne compte pas deux fois. compteurLocal().envoyes : les noms déjà partis, en minuscules.
+  function nomsEnvoyes() { var l = compteurLocal(); return Array.isArray(l.envoyes) ? l.envoyes : l.compte && l.nom ? [String(l.nom).toLowerCase()] : []; }
+  (function () { var l = compteurLocal(); if (l.compte && !Array.isArray(l.envoyes)) noterCompteur("envoyes", nomsEnvoyes()); })();
+  function dejaCompte() {
+    if (P && P.compte) return true; if (!compteurLocal().compte) return false;
+    var n = nomCompteur(); return !n || nomsEnvoyes().indexOf(n.toLowerCase()) >= 0;
+  }
   function aJoue() { var c = (P && P.compteurs) || {}; return !!(c.quizJoues || c.rappelsReussis || c.duelsGagnes || c.duelsPerdus || c.atomesCaptures || c.atomesEnfuis); }
   function signalerJoueur() {
     if (signalParti || provisoire || !P || !compteurPossible() || accordCompteur() !== true || dejaCompte() || !aJoue()) return;
     signalParti = true; var partie = P;
-    var nom = nomCompteur();
+    var nom = nomCompteur(), envoyes = nomsEnvoyes().slice();
     fetch(URL_COMPTEUR, { method: "POST", body: (NATIF ? "android" : "web") + (nom ? "\n" + nom : ""), credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" })
       .then(function (r) {
         if (!r.ok) return;
         var jour = M.cleJour(Date.now()); noterCompteur("compte", jour); partie.compte = jour;
+        if (nom && envoyes.indexOf(nom.toLowerCase()) < 0) envoyes.push(nom.toLowerCase()); noterCompteur("envoyes", envoyes);
         if (partie === P) sauver();
       }).catch(function () {}).then(function () { signalParti = false; });
   }
@@ -5232,7 +5246,9 @@ function demarrerJeu() {
   // sauf devant une leçon ou au mur de la honte (lire n'est jamais puni : choix de Claude). Chaque savoir, chaque action le rallonge.
   function texteSursis(n) { n = Math.max(0, Math.ceil(n)); var h = Math.floor(n / 3600), m = Math.floor(n % 3600 / 60), x = n % 60; return (h ? h + " h " + (m < 10 ? "0" : "") : "") + m + ":" + (x < 10 ? "0" : "") + x; }
   function htmlSursis() { var S = C && P ? M.sursisIle(C, P) : null; return S ? __("Game over dans ") + '<b class="sursis-t">' + texteSursis(S.reste) + "</b>" : ""; }
-  var puceSursis = null, finSursis = false, ticsSursis = 0;
+  // Victor (2026-12-08) : dans l'ouverture, le compte à rebours apparaît dès la première réplique d'Ananké, et ne file
+  // qu'à partir d'elle (sursisPrologue : 0 hors ouverture, 1 avant Ananké, 2 Ananké a parlé).
+  var puceSursis = null, finSursis = false, ticsSursis = 0, sursisPrologue = 0;
   function majSursis(S) {
     if (!puceSursis) { puceSursis = el('<div class="sursis" hidden><span>' + __("Game over") + '</span> <b class="sursis-t"></b><i class="sursis-gain" aria-hidden="true"></i></div>'); document.body.appendChild(puceSursis); }
     puceSursis.hidden = !S; if (!S) return;
@@ -5260,7 +5276,7 @@ function demarrerJeu() {
     document.body.appendChild(z);
   }
   setInterval(function () {
-    if (!C || !P || titre || provisoire || finSursis) { if (puceSursis && !finSursis) puceSursis.hidden = true; return; }
+    if (!C || !P || (titre && sursisPrologue !== 2) || provisoire || finSursis || sursisPrologue === 1) { if (puceSursis && !finSursis) puceSursis.hidden = true; return; }
     var lit = (feuille && feuille.querySelector(".fiche-d, .masterclass, .lecon")) || document.querySelector(".peine");
     var S = document.hidden || lit ? M.sursisIle(C, P) : M.ecoulerSursis(C, P, 1);
     majSursis(S); if (!S) return;
@@ -13800,7 +13816,7 @@ function demarrerJeu() {
     var toutes = !!(P && P.options && P.options.toutesCases);
     var p = M.nouvellePartie(Date.now());
     p.id = nouvelId(); p.nom = A.nom.trim() || nomLibre(__("Ma partie"));
-    p.options = { langue: M.langue(), packsOff: A.mode === "ile" ? [] : A.off.slice() };
+    p.options = { langue: M.langue(), packsOff: A.mode === "ile" ? [] : A.off.slice(), compteurNom: "" };
     if (A.casesTour && A.mode !== "ile") p.options.casesTour = A.casesTour;
     // Donjons ouverts d'office (pour les essayer sans réussir leurs arbres), si leur pack reste allumé.
     var offD = M.packsEteints(INDEX, A.off), ppD = INDEX.proprietaires || {}, propD = Object.assign({}, ppD["donjons.json/donjons"] || {}, ppD["donjons.json/proces"] || {});
@@ -13835,22 +13851,39 @@ function demarrerJeu() {
     var ecrans = pr.ecrans.slice(), apresMentor = ecrans.map(function (e) { return e.qui; }).indexOf("mentor") + 1;
     if (apresMentor > 0 && compteurPossible() && accordCompteur() === null && !dejaCompte()) ecrans.splice(apresMentor, 0, { id: "compteur", qui: "compteur", texte: [] });
     var n = 0, v = el('<div class="prologue" role="dialog" aria-modal="true" aria-label="' + __("Ouverture") + '"></div>');
-    function clore() { if (v.parentNode) v.parentNode.removeChild(v); P.options = P.options || {}; P.options.prologueVu = maintenant(); sauver(); if (fin) fin(); }
+    function clore() { sursisPrologue = 0; document.body.classList.remove("pr-sursis"); if (v.parentNode) v.parentNode.removeChild(v); P.options = P.options || {}; P.options.prologueVu = maintenant(); sauver(); if (fin) fin(); }
     function montrer() {
       var e = ecrans[n], dernier = n === ecrans.length - 1, dit = e.qui === "mentor" || e.qui === "ia" || e.qui === "ananke";
+      // Victor (2026-12-08) : le nom, facultatif, se glisse dans le « Signe là » de Hoshi, à chaque nouvelle partie.
+      var signe = !!(e.signature && compteurPossible() && !(P && P.compte));
+      var anankeVu = ecrans.slice(0, n + 1).some(function (x) { return x.qui === "ananke"; });
+      sursisPrologue = anankeVu ? 2 : 1; document.body.classList.toggle("pr-sursis", anankeVu); if (anankeVu && !finSursis) majSursis(M.sursisIle(C, P));
       var qui = e.qui === "mentor" ? esc(pr.mentor) : e.qui === "ia" ? "Alpha Lyca" : e.qui === "ananke" ? "Ananké" : e.qui === "toi" || e.qui === "compteur" ? __("Dossier d'inscription") : "";
       v.innerHTML = '<div class="pr-haut"><span class="pr-pts" aria-hidden="true">' + ecrans.map(function (_, i) { return '<i class="' + (i <= n ? "on" : "") + '"></i>'; }).join("") + "</span>" +
         (dernier ? "" : '<button type="button" class="pr-passer">' + __("Passer") + "</button>") + '</div><div class="pr-corps prol-' + e.qui + '">' + (e.qui === "mentor" && pr.portrait && C.avatar ? '<div class="pr-portrait">' + svgSavant(pr.portrait, 110) + "</div>" : e.qui === "ananke" && svgEconome("neutre", 96) ? '<div class="pr-portrait pr-ananke">' + svgEconome("neutre", 96) + "</div>" : e.qui === "ia" && C.ia && C.ia.masques && C.ia.masques.length ? '<div class="pr-portrait pr-alyca">' + svgMasque(parId(C.ia.masques, "rien") || C.ia.masques[0], "neutre", 110) + "</div>" : "") + (qui ? '<div class="pr-qui ' + e.qui + '">' + qui + "</div>" : "") +
         e.texte.map(function (t) { var x = esc(tx(t).replace(/\{matricule\}/g, pr.matricule)); return "<p>" + (dit ? "«\u00a0" + x + "\u00a0»" : x) + "</p>"; }).join("") +
+        (signe ? '<p class="pr-aparte">«\u00a0' + esc(tx(e.signature)) + '\u00a0»</p><label class="pr-signe"><span>' + __("Nom") + " <i>" + __("(facultatif)") + '</i></span><input type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(nomCompteur()) + '"></label>' : "") +
         (e.qui === "compteur" ? "<p>" + __("Peut-on te compter parmi les joueurs ?") + "</p><p>" + __("Si tu acceptes, le jeu enverra un seul signal, après ta première épreuve : « un joueur de plus », avec la date et « web » ou « Android ».") +
-          "</p>" + CHAMP_NOM_COMPTEUR() + '<p class="pr-note">' + __("Rien d'autre : ni identifiant, ni cookie, ni ta progression. Le créateur du jeu veut seulement savoir combien de personnes jouent. Ton nom est facultatif : si tu le laisses, lui seul le lira. Tu peux changer d'avis dans Personnage › Réglages.") + "</p>" : "") +
+          "</p>" + '<p class="pr-note">' + __("Rien d'autre : ni identifiant, ni cookie, ni ta progression. Le créateur du jeu veut seulement savoir combien de personnes jouent. Si tu as signé de ton nom, il part avec le signal et lui seul le lira. Tu peux changer d'avis dans Personnage › Réglages.") + "</p>" : "") +
         '</div><button type="button" class="btn large">' + (e.qui === "compteur" ? __("D'accord, compte-moi") : dernier ? (M.modeIle(P) ? __("Entrer sur l'île") : __("Commencer le parcours")) : __("Suite")) + "</button>" +
         (e.qui === "compteur" ? '<button type="button" class="btn sec large pr-non">' + __("Non merci") + "</button>" : "");
-      var avancer = function () { if (dernier) clore(); else { n++; montrer(); v.scrollTop = 0; } };
-      v.querySelector(".btn").onclick = function () { if (e.qui === "compteur") { var ch = v.querySelector(".cpt-nom input"); repondreCompteur(true, ch ? ch.value : null); } avancer(); };
+      var ns = v.querySelector(".pr-signe input");
+      var noter = function () { if (!ns) return; P.options = P.options || {}; P.options.compteurNom = nomPropre(ns.value); sauver(); };
+      if (ns) ns.onchange = noter;
+      var avancer = function () { noter(); if (dernier) clore(); else { n++; montrer(); v.scrollTop = 0; } };
+      suivant = e.qui === "compteur" ? null : avancer;
+      v.querySelector(".btn").onclick = function () { if (e.qui === "compteur") repondreCompteur(true); avancer(); };
       var non = v.querySelector(".pr-non"); if (non) non.onclick = function () { repondreCompteur(false); avancer(); };
-      var ps = v.querySelector(".pr-passer"); if (ps) ps.onclick = clore;
+      var ps = v.querySelector(".pr-passer"); if (ps) ps.onclick = function () { noter(); clore(); };
     }
+    // Victor (2026-12-08) : toucher l'écran n'importe où passe à l'écran suivant, sauf sur un bouton, un lien ou un champ,
+    // sur l'écran du compteur (il attend un choix) et pendant une sélection de texte.
+    var suivant = null;
+    v.addEventListener("click", function (ev) {
+      if (!suivant || ev.target.closest("button, a, input, select, textarea, label, [contenteditable]")) return;
+      var sel = window.getSelection && String(window.getSelection()); if (sel) return;
+      suivant();
+    });
     montrer(); document.body.appendChild(v);
   }
 
