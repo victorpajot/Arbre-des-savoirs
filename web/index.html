@@ -1896,6 +1896,7 @@ html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0p
 .ile-j1 { animation: ile-j1 .5s linear infinite; }
 .ile-j2 { opacity: 0; animation: ile-j2 .5s linear infinite; }
 /* L'ouverture de la partie (Victor, 2026-11-25) : des écrans simples, un peu de texte. */
+.prologue:focus { outline: none; }
 .prologue { cursor: pointer; position: fixed; inset: 0; z-index: 9999; background: #0E1020; color: #F2ECD8; display: flex; flex-direction: column; padding: max(18px, env(safe-area-inset-top)) 24px max(22px, env(safe-area-inset-bottom)); overflow-y: auto; }
 .prologue .pr-haut { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
 .prologue .pr-pts i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3A3D5C; margin-right: 6px; }
@@ -13884,7 +13885,19 @@ function demarrerJeu() {
       var sel = window.getSelection && String(window.getSelection()); if (sel) return;
       suivant();
     });
-    montrer(); document.body.appendChild(v);
+    // Victor (2026-12-08) : glisser le doigt vers la droite revient à l'écran précédent, vers la gauche passe au suivant
+    // (sauf sur l'écran du compteur, qui attend un choix). Un geste surtout horizontal d'au moins 50 px, hors des champs.
+    var revenir = function () { if (n > 0) { var ns = v.querySelector(".pr-signe input"); if (ns) { P.options = P.options || {}; P.options.compteurNom = nomPropre(ns.value); } n--; montrer(); v.scrollTop = 0; } };
+    var t0 = null;
+    v.addEventListener("touchstart", function (ev) { t0 = ev.touches.length === 1 && !ev.target.closest("input, textarea, select") ? [ev.touches[0].clientX, ev.touches[0].clientY] : null; }, { passive: true });
+    v.addEventListener("touchend", function (ev) {
+      if (!t0) return; var t = ev.changedTouches[0], dx = t.clientX - t0[0], dy = t.clientY - t0[1]; t0 = null;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      if (dx > 0) revenir(); else if (suivant) suivant();
+    });
+    v.addEventListener("keydown", function (ev) { if (ev.target.closest("input, textarea")) return; if (ev.key === "ArrowLeft") revenir(); else if (ev.key === "ArrowRight" && suivant) suivant(); });
+    v.tabIndex = -1;
+    montrer(); document.body.appendChild(v); v.focus({ preventScroll: true });
   }
 
   // Les packs et leurs interrupteurs (assistant et réglages). `off` : les packs demandés éteints ; `changer(off)` à chaque clic.
