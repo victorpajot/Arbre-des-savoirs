@@ -2972,17 +2972,17 @@ function demarrerJeu() {
     var toileD = vueE.querySelector(".ex-decor"), decor = null, DW = null, tDecor = 0;
     function aplatir() {
       var fond = svg.querySelector(":scope > g.ile-fond"); if (!fond || !toileD.getContext || !window.XMLSerializer || !window.Blob || !window.URL) return;
-      var pls = [].slice.call(svg.querySelectorAll(":scope > g.ile-pl")), xs = new XMLSerializer(), url;
+      var pls = [].slice.call(svg.querySelectorAll(":scope > g.ile-pl")), xs = new XMLSerializer(), url, corps;
       try {
-        var src = '<svg xmlns="http://www.w3.org/2000/svg" width="' + ILE_W + '" height="' + ILE_H + '" viewBox="0 0 ' + ILE_W + " " + ILE_H + '">' + xs.serializeToString(fond) + pls.map(function (g) { return xs.serializeToString(g); }).join("") + "</svg>";
-        url = URL.createObjectURL(new Blob([src], { type: "image/svg+xml" }));
+        corps = xs.serializeToString(fond) + pls.map(function (g) { return xs.serializeToString(g); }).join("");
+        url = URL.createObjectURL(new Blob([svgDecor(0, 0, ILE_W, ILE_H, ILE_W, ILE_H, corps)], { type: "image/svg+xml" }));
       } catch (x) { return; }
       var im = new Image();
       im.onload = function () {
         if (!z.isConnected) { URL.revokeObjectURL(url); return; }
         // Un essai à blanc : si le canevas refuse l'image, on garde le dessin vectoriel.
         try { var t = document.createElement("canvas"); t.width = t.height = 4; t.getContext("2d").drawImage(im, 0, 0, 4, 4); } catch (x) { return; }
-        decor = { img: im, url: url };
+        decor = { img: im, url: url, corps: corps };
         [].forEach.call(fond.querySelectorAll(":scope > :not(defs):not(clipPath)"), function (n) { n.remove(); });
         pls.forEach(function (g) { g.remove(); });
         champ = champ.filter(function (c) { return c.g.isConnected; });
@@ -2991,24 +2991,52 @@ function demarrerJeu() {
       im.onerror = function () { URL.revokeObjectURL(url); };
       im.src = url;
     }
+    // Victor (2026-12-08) : « lors d'une quête la carte est toute pixelisée et floue » (Chrome Android). Une image SVG
+    // posée sur un canevas n'est pas toujours retracée en vectoriel : sur téléphone, Chrome la pixellise à sa taille
+    // propre (720 × 1220) puis l'étire, d'où un décor baveux dès qu'on zoome. La fenêtre est donc une image SVG à part,
+    // cadrée sur la fenêtre et dont la taille propre est exactement celle du canevas : elle se copie pixel pour pixel,
+    // nette à tous les zooms. En attendant qu'elle soit prête, l'ancienne fenêtre (ou l'île entière) reste étirée.
+    function svgDecor(x, y, w, h, pw, ph, corps) {
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="' + pw + '" height="' + ph + '" viewBox="' + x + " " + y + " " + w + " " + h + '" preserveAspectRatio="none">' + corps + "</svg>";
+    }
+    var nDecor = 0;
     function tracerDecor(x0, y0, w, h, e) {
       var m = 0.35, wx = Math.max(0, x0 - w * m), wy = Math.max(0, y0 - h * m), wx1 = Math.min(ILE_W, x0 + w * (1 + m)), wy1 = Math.min(ILE_H, y0 + h * (1 + m));
-      var c = (DW && DW.c) || document.createElement("canvas"), pw = Math.max(1, Math.ceil((wx1 - wx) * e)), ph = Math.max(1, Math.ceil((wy1 - wy) * e));
-      if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
-      var cx = c.getContext("2d"); cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, pw, ph); cx.setTransform(e, 0, 0, e, -wx * e, -wy * e); cx.drawImage(decor.img, 0, 0, ILE_W, ILE_H);
-      DW = { c: c, x: wx, y: wy, x1: wx1, y1: wy1, e: e };
+      var pw = Math.max(1, Math.ceil((wx1 - wx) * e)), ph = Math.max(1, Math.ceil((wy1 - wy) * e)), n = ++nDecor, url;
+      // L'emprise exacte en unités de la carte, arrondie au pixel près, pour que la copie tombe juste.
+      wx1 = wx + pw / e; wy1 = wy + ph / e;
+      var att = { x: wx, y: wy, x1: wx1, y1: wy1, e: e, attente: true };
+      if (!DW) DW = { c: decor.img, x: 0, y: 0, x1: ILE_W, y1: ILE_H, e: 1, attente: true };
+      DW.prochaine = att;
+      try { url = URL.createObjectURL(new Blob([svgDecor(wx, wy, wx1 - wx, wy1 - wy, pw, ph, decor.corps)], { type: "image/svg+xml" })); } catch (x) { return; }
+      var im = new Image();
+      im.onload = function () {
+        URL.revokeObjectURL(url);
+        if (n !== nDecor || !z.isConnected) return;
+        var c = document.createElement("canvas"); c.width = pw; c.height = ph;
+        try { c.getContext("2d").drawImage(im, 0, 0); } catch (x) { return; }
+        DW = { c: c, x: wx, y: wy, x1: wx1, y1: wy1, e: e };
+        peindreDecor();
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); };
+      im.src = url;
     }
     function peindreDecor() {
       if (!decor) return;
       var b = base(), w = b.w / S.k, h = b.h / S.k, x0 = S.x - w / 2, y0 = S.y - h / 2, dpr = Math.min(2, window.devicePixelRatio || 1), cw = Math.max(1, Math.round(b.r.width * dpr)), ch = Math.max(1, Math.round(b.r.height * dpr)), e = cw / w;
       if (toileD.width !== cw || toileD.height !== ch) { toileD.width = cw; toileD.height = ch; }
-      var dedans = DW && Math.max(0, x0) >= DW.x - 0.01 && Math.max(0, y0) >= DW.y - 0.01 && Math.min(ILE_W, x0 + w) <= DW.x1 + 0.01 && Math.min(ILE_H, y0 + h) <= DW.y1 + 0.01, net = DW && Math.abs(DW.e / e - 1) < 0.01;
+      // On juge sur la fenêtre déjà demandée, s'il y en a une en route, pour ne pas la redemander à chaque image.
+      var F = DW && DW.prochaine || DW;
+      var dedans = F && Math.max(0, x0) >= F.x - 0.01 && Math.max(0, y0) >= F.y - 0.01 && Math.min(ILE_W, x0 + w) <= F.x1 + 0.01 && Math.min(ILE_H, y0 + h) <= F.y1 + 0.01, net = F && Math.abs(F.e / e - 1) < 0.01;
       clearTimeout(tDecor);
-      if (!DW || !dedans) tracerDecor(x0, y0, w, h, e);
+      if (!F || !dedans || F.perime) tracerDecor(x0, y0, w, h, e);
       // Pendant un zoom, la fenêtre est seulement étirée ; elle est retracée nette dès que le zoom s'arrête.
-      else if (!net) tDecor = setTimeout(function () { if (z.isConnected && decor) { DW = null; peindreDecor(); } }, 140);
+      else if (!net) tDecor = setTimeout(function () { if (z.isConnected && decor) { DW.prochaine = null; DW.perime = true; peindreDecor(); } }, 140);
       var ctx = toileD.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#1A9AA2"; ctx.fillRect(0, 0, cw, ch);
-      var k = e / DW.e; ctx.drawImage(DW.c, 0, 0, DW.c.width, DW.c.height, (DW.x - x0) * e, (DW.y - y0) * e, DW.c.width * k, DW.c.height * k);
+      var k = e / DW.e, sw = DW.c.width, sh = DW.c.height;
+      if (DW.c === decor.img) { sw = ILE_W; sh = ILE_H; }
+      ctx.imageSmoothingEnabled = k !== 1;
+      ctx.drawImage(DW.c, 0, 0, sw, sh, (DW.x - x0) * e, (DW.y - y0) * e, (DW.x1 - DW.x) * e, (DW.y1 - DW.y) * e);
     }
     var champ = [];
     function recenser() {
