@@ -8,6 +8,8 @@ rappels selon la courbe de l'oubli, un plateau et une IA narratrice moqueuse, Al
 - Le contenu est dans `packs/` (un dossier par pack) ; `data/` est **généré** par `python3 outils/packs.py assembler`.
 - Ajouter ou modifier un domaine de savoir : suivre **[packs/LISEZMOI-IA.md](packs/LISEZMOI-IA.md)** (exemple complet :
   `packs/musique/`, squelette : `packs/_modele/`).
+- Les personnages en pixel art 48×88 sont dessinés en Python dans `outils/sprites/` ; `python3 outils/sprites_personnages.py`
+  (Pillow) écrit `data/sprites.json`, que l'interface charge à part. À relancer après toute retouche d'un dessin.
 - Le moteur (`web/moteur.js`) et l'interface (`web/index.html`) ; l'appli mobile s'assemble avec `node mobile/construire.js`.
 
 ## Règles
