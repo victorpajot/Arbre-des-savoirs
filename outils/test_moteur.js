@@ -2179,6 +2179,15 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
   const cr = CA.avatar.creation, T0 = new Date(2026, 10, 3, 9, 0).getTime();
   const PA = M.nouvellePartie(T0);
   assert.equal(M.apparence(CA, PA), null, "sans création, l'avatar d'avant");
+  // Victor (2026-12-15) : l'apparence par défaut est tirée au hasard, jamais avec une tenue encore à gagner.
+  const vus = new Set();
+  for (let i = 0; i < 200; i++) {
+    const PH0 = M.nouvellePartie(T0), x = M.apparenceHasard(CA, PH0);
+    assert.ok(M.choisirApparence(CA, PH0, x)); assert.deepEqual(PH0.apparence, Object.fromEntries(Object.entries(x).filter(([, v]) => v != null)), "tirage valide tel quel");
+    assert.ok(M.tenueDebloquee(CA, PH0, cr.tenues.find((tn) => tn.id === x.tenue)), "tenue portable dès le départ : " + x.tenue);
+    vus.add(x.espece + x.coiffure + x.cheveux);
+  }
+  assert.ok(vus.size > 20, "des tirages variés");
   for (const e of cr.especes) {
     assert.equal(e.corps.length, 48, e.id); assert.ok(e.corps.every((l) => l.length === 40), e.id);
     assert.ok(e.teintes.length >= 1, e.id);

@@ -2708,11 +2708,12 @@ function demarrerJeu() {
   function teintePastille(cs, defaut) { return (cs && (cs.s || cs["9"] || cs.h)) || defaut; }
   function ouvrirCreation(premiere) {
     var cr = C.avatar && C.avatar.creation; if (!cr) return;
+    // Victor (2026-12-15) : sans apparence, le personnage est tiré au hasard et gardé tel quel si on ferme.
+    if (!P.apparence) { M.choisirApparence(C, P, M.apparenceHasard(C, P)); P.options = P.options || {}; P.options.creationProposee = maintenant(); sauver(); }
     var ch = Object.assign({}, CHOIX_DEFAUT, P.apparence || {}), dernier = null, cat = null;
-    if (!P.apparence) { P.options = P.options || {}; P.options.creationProposee = maintenant(); sauver(); }
     var esp = function () { return parId(cr.especes, ch.espece) || cr.especes[0]; };
     cat = esp().categorie;
-    feuilleSimple('<div class="crea"></div>', __("Ton personnage"), {}, premiere ? __("Garder l'apparence par défaut") : __("Annuler"));
+    feuilleSimple('<div class="crea"></div>', __("Ton personnage"), {}, premiere ? __("Garder ce tirage") : __("Annuler"));
     feuille.classList.add("opaque"); var fe = feuille.querySelector(".feuille"); fe.classList.add("pleine");
     function pique() {
       if (!dernier) return { id: "crea-intro", texte: { fr: __("Avant de commencer, montre-moi à quoi tu ressembles. Je serai indulgente. Non, je plaisante.") }, aparte: false };
@@ -2740,10 +2741,8 @@ function demarrerJeu() {
     }
     function hasard() {
       var un = function (l) { return l[Math.floor(Math.random() * l.length)]; };
-      var e = un(cr.especes);
-      ch = { espece: e.id, teinte: un(e.teintes).id, regard: un(cr.regards).id, coiffure: Math.random() < 0.5 ? e.coiffure : un(cr.coiffures).id,
-        cheveux: un(cr.couleurs_cheveux).id, barbe: Math.random() < 0.6 ? "aucune" : un(cr.barbes).id, tenue: un(cr.tenues).id, couleur: Math.random() < 0.5 ? null : un(cr.couleurs_tenue).id };
-      cat = e.categorie; dernier = un([e, un(cr.tenues), un(cr.coiffures)]);
+      ch = M.apparenceHasard(C, P); var e = esp();
+      cat = e.categorie; dernier = un([e, parId(cr.tenues, ch.tenue) || e, un(cr.coiffures)]);
       dessiner();
     }
     function dessiner() {
@@ -4162,7 +4161,8 @@ function demarrerJeu() {
     if (P.ileIntro && M.modeIle(P) && C.ile && !siecles) { var GA = M.agesIle(C, P); if (GA && GA.age.chrono && !DEJA_OFFERT["chronoAge" + GA.age.id]) { DEJA_OFFERT["chronoAge" + GA.age.id] = 1; ouvrirChrono("age"); return; } }
     if (presenterQuartierHoshi() || presenterLieuHoshi()) return;
     if (P.journal.length && sceneGriot()) return;
-    if (!P.apparence && C.avatar.creation && !(P.options && P.options.creationProposee)) { ouvrirCreation(!P.journal.length); return; }
+    // L'apparence est tirée au hasard dès la nouvelle partie : la création reste proposée une fois pour la changer.
+    if (C.avatar.creation && !(P.options && P.options.creationProposee)) { ouvrirCreation(!P.journal.length); return; }
     var tns = M.annoncerTenues(C, P, maintenant()).filter(function (tn) { return !DEJA_OFFERT["t" + tn.id] && (DEJA_OFFERT["t" + tn.id] = 1); });
     if (tns.length) {
       sauver();
@@ -13988,6 +13988,7 @@ function demarrerJeu() {
     p.mode = A.mode === "ile" ? "ile" : "parcours";
     P = p; provisoire = false;
     construireContenu(packsJeu(P, A.off)); M.accorderPartie(C, P);
+    if (!P.apparence && C.avatar && C.avatar.creation) M.choisirApparence(C, P, M.apparenceHasard(C, P));
     // Les réglages que les domaines allumés proposent tous ensemble (ton d'Alyca, voix…), modifiables ensuite.
     var rg = M.reglagesDesPacks(INDEX, M.packsEteints(INDEX, A.off));
     if (Object.keys(rg).length) P.options.reglages = rg;

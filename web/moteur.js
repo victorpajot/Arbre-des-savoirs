@@ -5511,6 +5511,17 @@
     var h = partie.humeurPerso;
     return h && h.type && h.jour === cleJour(t) ? h : null;
   }
+  // Victor (2026-12-15) : par défaut, l'apparence d'un nouveau personnage est tirée au hasard, parmi les tenues déjà
+  // portables (toge ou blouse au départ). Le joueur peut la garder, la retirer ou la changer.
+  function apparenceHasard(contenu, partie, alea) {
+    var cr = contenu.avatar && contenu.avatar.creation; if (!cr) return null;
+    alea = alea || Math.random;
+    var un = function (l) { return l[Math.floor(alea() * l.length)]; };
+    var e = un(cr.especes), tns = cr.tenues.filter(function (tn) { return tenueDebloquee(contenu, partie, tn); });
+    return { espece: e.id, teinte: un(e.teintes).id, regard: un(cr.regards).id, coiffure: alea() < 0.5 ? e.coiffure : un(cr.coiffures).id,
+      cheveux: un(cr.couleurs_cheveux).id, barbe: alea() < 0.6 ? "aucune" : un(cr.barbes).id, tenue: (tns.length ? un(tns) : { id: "ecolier" }).id,
+      couleur: alea() < 0.5 ? null : un(cr.couleurs_tenue).id };
+  }
   function choisirApparence(contenu, partie, choix) {
     var cr = contenu.avatar && contenu.avatar.creation; if (!cr) return false;
     var a = {}, cles = { espece: cr.especes, regard: cr.regards, coiffure: cr.coiffures, cheveux: cr.couleurs_cheveux, barbe: cr.barbes, couleur: cr.couleurs_tenue };
@@ -6010,7 +6021,7 @@
     noterVisite: noterVisite,
     avancerHorloge: avancerHorloge,
     rangAvatar: rangAvatar,
-    apparence: apparence, couleursTenue: couleursTenue, choisirApparence: choisirApparence, tenueDebloquee: tenueDebloquee, annoncerTenues: annoncerTenues, humeurPerso: humeurPerso, humeurPersoActive: humeurPersoActive,
+    apparence: apparence, couleursTenue: couleursTenue, choisirApparence: choisirApparence, apparenceHasard: apparenceHasard, tenueDebloquee: tenueDebloquee, annoncerTenues: annoncerTenues, humeurPerso: humeurPerso, humeurPersoActive: humeurPersoActive,
     pouvoirs: pouvoirs, pouvoir: pouvoir, utiliserPouvoir: utiliserPouvoir, annoncerPouvoirs: annoncerPouvoirs,
     replique: replique,
     repliqueDuJour: repliqueDuJour,
