@@ -947,8 +947,22 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
   // Début de partie : un seul masque, gardé plusieurs jours joués de suite.
   {
     const DB = X.ia.masques_jour.debut; assert.ok(DB && DB.jours > 0 && DB.tient > 1);
+    // Victor (2026-12-15) : d'abord son vrai visage, sans masque ni règle de masque, le temps qu'on la reconnaisse.
+    const SM = X.ia.masques_jour.sans_masque; assert.ok(SM > 0);
+    for (let k = 0; k < SM; k++) {
+      const t = t0 + k * J; P.faveur = { valeur: 90, maj: t };
+      assert.ok(M.sansMasque(CM, P)); assert.equal(M.masquesDuJour(CM, P, t).length, 0, "au tout début, pas de masque");
+      assert.equal(M.reglesDuJour(CM, P, t).butin, 1); P.jours.push(M.cleJour(t));
+    }
+    assert.ok(!M.sansMasque(CM, P));
+    // Mode Île : pas de cases. Une réplique de plateau y prend sa version « ile », ou se tait (ile: false).
+    const PI = M.nouvellePartie(t0); PI.mode = "ile";
+    const parf = CM.commentairesPar.quiz_parfait_facile, avecIle = parf.filter(l => l.ile);
+    assert.ok(avecIle.length && M.selonMode(PI, parf).every(l => !/\bcases?\b|\bpion\b|plateau/i.test(l.texte.fr)), "Île : aucune case offerte");
+    assert.equal(M.selonMode(P, parf), parf);
+    assert.ok(M.selonMode(PI, CM.commentairesPar.bonus_du_jour).length < CM.commentairesPar.bonus_du_jour.length);
     const ids = [];
-    for (let k = 0; k < DB.jours; k++) {
+    for (let k = SM; k < SM + DB.jours; k++) {
       const t = t0 + k * J; P.faveur = { valeur: 90, maj: t };
       const ms = M.masquesDuJour(CM, P, t); assert.equal(ms.length, 1, "au début, un seul masque");
       ids.push(ms[0].id); P.jours.push(M.cleJour(t));

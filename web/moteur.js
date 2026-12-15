@@ -4956,8 +4956,17 @@
   // --- Masques du jour (v11) --------------------------------------------------
   // Chaque jour, l'IA choisit de 1 à 3 masques parmi ceux qu'elle a gagnés, selon sa faveur :
   // comblée, des masques cléments ; furieuse, des masques cruels. Leurs règles s'additionnent.
+  // Victor (2026-12-15) : au début du jeu, le joueur doit apprendre à la reconnaître. Pendant ses premiers jours de jeu
+  // (masques_jour.sans_masque, 7 par défaut), Alyca montre son vrai visage : pas de masque du jour, donc pas de règle
+  // de masque non plus. Les masques gagnés entre-temps l'attendent.
+  function joursSansMasque(contenu) {
+    var MJ = contenu.ia && contenu.ia.masques_jour;
+    return !MJ ? 0 : MJ.sans_masque != null ? MJ.sans_masque : 7;
+  }
+  function sansMasque(contenu, partie) { return (partie.jours || []).length < joursSansMasque(contenu); }
   function masquesDuJour(contenu, partie, t) {
     if (!contenu.ia || !contenu.ia.masques_jour) return [];
+    if (sansMasque(contenu, partie)) return [];
     var jour = cleJour(t), parId = {};
     contenu.ia.masques.forEach(function (m) { parId[m.id] = m; });
     var mj = partie.masquesJour;
@@ -4970,7 +4979,8 @@
     var tries = aptes.slice().sort(function (a, b) { return hacher(jour + "|" + a.id) - hacher(jour + "|" + b.id); });
     var n = 1 + hacher(jour + "|nombre") % Math.min(contenu.ia.masques_jour.max, tries.length);
     // Victor (2026-11-15) : au début, elle changeait trop de masques. Un seul par jour, et le même plusieurs jours de suite.
-    var DB = contenu.ia.masques_jour.debut, nj = (partie.jours || []).length;
+    // Les premiers jours masqués comptent à partir du jour où elle a mis son premier masque.
+    var DB = contenu.ia.masques_jour.debut, nj = (partie.jours || []).length - joursSansMasque(contenu);
     if (DB && nj < DB.jours) {
       var lot = "debut|" + Math.floor(nj / (DB.tient || 1));
       tries = aptes.slice().sort(function (a, b) { return hacher(lot + "|" + a.id) - hacher(lot + "|" + b.id); });
@@ -5905,6 +5915,15 @@
     return { cle: cle, lignes: l };
   }
 
+  // Victor (2026-12-15) : l'Île n'a ni cases ni pion. Une réplique qui parle du plateau y prend sa version « ile »,
+  // ou se tait quand elle porte ile: false.
+  function selonMode(partie, lignes) {
+    if (!lignes || !modeIle(partie)) return lignes;
+    var out = [];
+    lignes.forEach(function (l) { if (l.ile !== false) out.push(l.ile ? Object.assign({}, l, { texte: l.ile }) : l); });
+    return out;
+  }
+
   // Choisit une réplique pour le premier contexte de la liste qui en a. Dans chaque contexte,
   // aucune réplique ne revient avant que toutes aient été dites. Retient le choix dans la partie.
   // v18 : `theme` (facultatif), l'arbre de l'épreuve ; la réplique le garde, pour le masque et l'aparté.
@@ -5922,6 +5941,7 @@
         if (!lignes || !lignes.length || !ek) continue;
         var lte = (contenu.tonArbres || {})[theme] === ton ? lignesTheme(contenu, partie, ctx, theme) : null;
         if (lte) { lignes = lte.lignes; ek = lte.cle; } else lignes = contenu.commentairesPar[ek];
+        lignes = selonMode(partie, lignes); if (!lignes.length) continue;
         var vuesE = partie.repliques[ek] || [], frE = lignes.filter(function (l) { return vuesE.indexOf(l.id) < 0; });
         if (!frE.length) { vuesE = vuesE.slice(0, 1); frE = lignes.filter(function (l) { return vuesE.indexOf(l.id) < 0; }); }
         var chE = frE[Math.floor(alea() * frE.length)];
@@ -5938,6 +5958,7 @@
       if (!lignes || !lignes.length) continue;
       var lt = /^furieuse_/.test(ctx) ? null : lignesTheme(contenu, partie, ctx, theme), cle = ctx;
       if (lt) { lignes = lt.lignes; cle = lt.cle; }
+      lignes = selonMode(partie, lignes); if (!lignes.length) continue;
       var vues = partie.repliques[cle] || [];
       var fraiches = lignes.filter(function (l) { return vues.indexOf(l.id) < 0; });
       if (!fraiches.length) {
@@ -5977,7 +5998,8 @@
     var ton = tonDe(contenu, partie), cp = contenu.commentairesPar, pre = "ton." + ton + ".";
     if (ton && cp[pre + "accueil"]) ctx = partie.punition && cp[pre + "mur_force"] ? pre + "mur_force" :
       ctx === "mur_honte" && cp[pre + "honte"] ? pre + "honte" : cp[pre + ctx] ? pre + ctx : pre + "accueil";
-    var lignes = contenu.commentairesPar[ctx] || contenu.commentairesPar.accueil;
+    var lignes = selonMode(partie, contenu.commentairesPar[ctx]);
+    if (!lignes || !lignes.length) lignes = selonMode(partie, contenu.commentairesPar.accueil);
     if (!lignes || !lignes.length) return null;
     return habiller(contenu, lignes[Math.floor(debutJour(t) / JOUR) % lignes.length]);
   }
@@ -6030,7 +6052,7 @@
     themeDe: themeDe, themeCase: themeCase, themeEpreuve: themeEpreuve,
     masqueActuel: masqueActuel, masqueDebloque: masqueDebloque, masquePourTon: masquePourTon, aparte: aparte,
     coursierIle: coursierIle, payerCoursier: payerCoursier, matricule: matricule, prologue: prologue, griot: griot, griotVisible: griotVisible, chanterGriot: chanterGriot, chansonGriot: chansonGriot, surnomGriot: surnomGriot, jalonsGriot: jalonsGriot, gloiresIle: gloiresIle, suivreGloire: suivreGloire, choixIA: choixIA, quizIle: quizIle, serieProposable: serieProposable, lancerSerie: lancerSerie, abandonnerSerie: abandonnerSerie, serieReprenable: serieReprenable, reprendreSerie: reprendreSerie, serieEnCours: serieEnCours, casesParTour: casesParTour, derniereCase: derniereCase, arbreFini: arbreFini, tirerEvenement: tirerEvenement, choixArbre: choixArbre, tarifSucces: tarifSucces, tenterUltimatum: tenterUltimatum, repondreUltimatum: repondreUltimatum, exigence: exigence, retirerNiveaux: retirerNiveaux, agacerIA: agacerIA, potPossible: potPossible, corrompre: corrompre, dateAtteinte: dateAtteinte, humeur: humeur, revisionEnCours: revisionEnCours, compARevisier: compARevisier, arbreOuvert: arbreOuvert, specialDe: specialDe, ennemisPlateau: ennemisPlateau, tirerDuel: tirerDuel, terminerDuel: terminerDuel,
-    faveurIA: faveurIA, radoucirIA: radoucirIA, jeuFerme: jeuFerme, purger: purger, questionRattrapage: questionRattrapage, repondreRattrapage: repondreRattrapage, themesCorvee: themesCorvee, fichesImposees: fichesImposees, piegeIA: piegeIA, masquesDuJour: masquesDuJour, reglesDuJour: reglesDuJour, questionsQuiz: questionsQuiz, seuilAtome: seuilAtome,
+    faveurIA: faveurIA, radoucirIA: radoucirIA, jeuFerme: jeuFerme, purger: purger, questionRattrapage: questionRattrapage, repondreRattrapage: repondreRattrapage, themesCorvee: themesCorvee, fichesImposees: fichesImposees, piegeIA: piegeIA, masquesDuJour: masquesDuJour, sansMasque: sansMasque, selonMode: selonMode, reglesDuJour: reglesDuJour, questionsQuiz: questionsQuiz, seuilAtome: seuilAtome,
     anneeIle: anneeIle, urgencesIle: urgencesIle, trierBesoins: trierBesoins, gibierIle: gibierIle, abattreIle: abattreIle, rapporterViande: rapporterViande, epreuvesBloquees: epreuvesBloquees, atomeSauvage: atomeSauvage, tirerCombat: tirerCombat, astuceNumero: astuceNumero, atomeDit: atomeDit, lectureCouches: lectureCouches, dessinCouches: dessinCouches, COULEURS_COUCHES: COULEURS_COUCHES, terminerCombat: terminerCombat, laisserPartir: laisserPartir, acheter: acheter, duelBloquant: duelBloquant, piegeEnAttente: piegeEnAttente, masterclassImposee: masterclassImposee, masterclassLue: masterclassLue, questionPiege: questionPiege, repondrePiege: repondrePiege, choisirSuite: choisirSuite, ilePresente: ilePresente, exodeIle: exodeIle, placesIle: placesIle, modeIle: modeIle, chercherMateriau: chercherMateriau, defiIle: defiIle, construireIle: construireIle, etatAmenagement: etatAmenagement, agesIle: agesIle, conditionRemplie: conditionRemplie, savoirOuvertIle: savoirOuvertIle, reglerEffort: reglerEffort, chantierExceptionnel: chantierExceptionnel, annonceAlea: annonceAlea, preparerAlea: preparerAlea, forcerAlea: forcerAlea, ressourcesIle: ressourcesIle, visitesIle: visitesIle, repondreVisiteur: repondreVisiteur, passerAge: passerAge, epreuveIle: epreuveIle, epreuveFaite: epreuveFaite, perdreExplorateur: perdreExplorateur, baiesIle: baiesIle, cueillirBaies: cueillirBaies, repererSite: repererSite, siteRefuse: siteRefuse, epreuvesEnAttente: epreuvesEnAttente, queteIle: queteIle, ramasserIle: ramasserIle, reussirEpreuve: reussirEpreuve, grotteIle: grotteIle, grottesIle: grottesIle, arbreMythes: arbreMythes, trouverGrotte: trouverGrotte, grotteRequise: grotteRequise, visiterGrotte: visiterGrotte, torcheIle: torcheIle, prendreTorche: prendreTorche, sursisIle: sursisIle, ecoulerSursis: ecoulerSursis, gameOverIle: gameOverIle, entendreGrotte: entendreGrotte, troublesIle: troublesIle, questionQuartier: questionQuartier, ouvrirQuartier: ouvrirQuartier, niveauxIle: niveauxIle, chasserParasites: chasserParasites, objectifIle: objectifIle, ile: ile, etatInstallation: etatInstallation, listeDonjons: listeDonjons, donjonDe: donjonDe, donjonOuvert: donjonOuvert, donjonsOuverts: donjonsOuverts, arbreReussi: arbreReussi, etatDonjon: etatDonjon, bilanDonjon: bilanDonjon, atelierCourant: atelierCourant, piecesEnPanne: piecesEnPanne, entrerDonjon: entrerDonjon, epreuveAtelier: epreuveAtelier, verifierEpreuve: verifierEpreuve, questionsAtelier: questionsAtelier, finirAtelier: finirAtelier, questionBug: questionBug, chasserBug: chasserBug, allumer: allumer, repliqueDonjon: repliqueDonjon, listeProces: listeProces, procesDe: procesDe, procesOuvert: procesOuvert, etatProces: etatProces, maxSalle: maxSalle, itemsSalle: itemsSalle, optionsEchange: optionsEchange, votesJury: votesJury, salleProces: salleProces, entrerProces: entrerProces, repondreSalle: repondreSalle, scoreProces: scoreProces, verdictProces: verdictProces, repliqueProces: repliqueProces, entreesDonjons: entreesDonjons, dessinerParcours: dessinerParcours, formeParcours: formeParcours, bornesBonusJouer: bornesBonusJouer, emplettesIA: emplettesIA, empletteAVoir: empletteAVoir, utiliser: utiliser, enPoche: enPoche, joker: joker, relancerAtome: relancerAtome, enRayon: enRayon, boutique: boutique, articleDe: articleDe, arbreAchete: arbreAchete, estCapture: estCapture, texteMasse: texteMasse,
     ficheBestiaire: ficheBestiaire, cadeauPossible: cadeauPossible, donnerObjet: donnerObjet, surnom: surnom, tirerButin: tirerButin, butinOuvert: butinOuvert, chanceButin: chanceButin, savantActuel: savantActuel, rencontrer: rencontrer, rencontre: rencontre, tenterFarce: tenterFarce, farceActive: farceActive, rendreVisage: rendreVisage, nomIA: nomIA,
     expression: expression,

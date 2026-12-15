@@ -2612,6 +2612,13 @@ function demarrerJeu() {
     return '<svg class="pix' + (pied ? " pied" : "") + '" viewBox="0 0 ' + (pied ? "48 88" : "40 48") + '" width="' + taille + '" height="' + Math.round(taille * (pied ? 88 / 48 : 1.2)) + '"' + (attributs || ' aria-hidden="true"') + ">" + imageSprite(sp, pied, silhouette) + "</svg>";
   }
   function svgNarrateur(id, taille, pied, nom) { var sp = sprite("narrateurs", id); return sp ? cadreSprite(sp, taille, pied, nom ? ' role="img" aria-label="' + esc(nom) + '"' : "") : ""; }
+  // Victor (2026-12-15) : ses premiers jours de jeu, Alyca parle à visage découvert pour qu'on la reconnaisse
+  // (M.sansMasque) ; ensuite seulement, ses masques.
+  function sansMasqueIA() { return !!(C.ia && M.sansMasque(C, P) && sprite("narrateurs", "alyca")); }
+  function visageIA(m, expr, largeur) {
+    if (sansMasqueIA()) return cadreSprite(sprite("narrateurs", "alyca"), largeur, false, ' data-sig="alyca" role="img" aria-label="' + esc(tx(C.narrateur) || __("L'IA")) + '"');
+    return m ? svgMasque(m, expr, largeur) : "";
+  }
   function svgMasque(m, expr, largeur, verrou) {
     var A = C.ia, c = pixels(m.base, A.palette, null, 0, 0, 1, verrou);
     if (!verrou) c += pixels(m.expressions[expr] || m.expressions.neutre, A.palette, null, 0, 0, 1);
@@ -4259,8 +4266,8 @@ function demarrerJeu() {
     var theme = rep.theme || M.themeCase(C, P);
     var m = (rep.masque && parId(C.ia.masques, rep.masque)) || M.masquePourTon(C, P, expr, graine, theme);
     var tenuIA = P.objetIA && parId(C.objets, P.objetIA);
-    var b = el('<div class="comite' + (petit ? " petit" : "") + '"><span class="masque">' + (m ? svgMasque(m, expr, petit ? 34 : 44) : "") + (tenuIA ? '<span class="tenu-ia">' + svgObjet(tenuIA, false, petit ? 16 : 20) + "</span>" : "") + '</span><div><div class="qui"></div><p></p></div></div>');
-    b.querySelector(".qui").innerHTML = esc(tx(C.narrateur) || __("L'IA")) + (m && M.dramaturgie(C) ? " <i>· " + esc(tx(m.nom)) + "</i>" : "");
+    var b = el('<div class="comite' + (petit ? " petit" : "") + '"><span class="masque">' + visageIA(m, expr, petit ? 34 : 44) + (tenuIA ? '<span class="tenu-ia">' + svgObjet(tenuIA, false, petit ? 16 : 20) + "</span>" : "") + '</span><div><div class="qui"></div><p></p></div></div>');
+    b.querySelector(".qui").innerHTML = esc(tx(C.narrateur) || __("L'IA")) + (m && M.dramaturgie(C) && !sansMasqueIA() ? " <i>· " + esc(tx(m.nom)) + "</i>" : "");
     // v20 : son humeur se lit au fond de chaque intervention, avec son nom en pastille.
     var fh = C.ia && C.ia.faveur ? M.faveurIA(C, P, maintenant()) : null;
     if (fh) {
@@ -4281,7 +4288,7 @@ function demarrerJeu() {
   }
   // Réplique fixe pour la journée dans un contexte, sans rien retenir dans la partie.
   function ligneDuJour(ctx, vars) {
-    var l = C.commentairesPar[ctx]; if (!l || !l.length) return null;
+    var l = M.selonMode(P, C.commentairesPar[ctx]); if (!l || !l.length) return null;
     var r = l[Math.floor(M.debutJour(maintenant()) / JOUR_MS) % l.length];
     var t = tx(r.texte).replace(/\{(\w+)\}/g, function (x, k) { return vars && vars[k] != null ? vars[k] : x; });
     return { id: r.id, contexte: ctx, texte: { fr: t } };
@@ -12464,12 +12471,14 @@ function demarrerJeu() {
   function blocIA() {
     var t = maintenant(), ms = M.masquesDuJour(C, P, t), f = M.faveurIA(C, P, t), m = ms[0] || C.ia.masques[0];
     var expr = f ? EXPR_PALIER[f.palier.id] : "neutre", sn = M.surnom(C, P, t);
-    var b = el('<div class="bloc"><div class="ia-tete"><span class="vitrine">' + svgMasque(m, expr, 96) + __('</span><div><div class="eyebrow">Maîtresse du jeu</div><h1>') + esc(tx(C.ia.nom)) + "</h1>" +
-      __('<p class="meta">Aujourd\'hui sous le masque ') + esc(tx(m.nom)) + (f ? ", " + esc(tx(f.palier.nom).toLowerCase()) : "") + ".</p>" +
+    var b = el('<div class="bloc"><div class="ia-tete"><span class="vitrine">' + visageIA(m, expr, 96) + __('</span><div><div class="eyebrow">Maîtresse du jeu</div><h1>') + esc(tx(C.ia.nom)) + "</h1>" +
+      (sansMasqueIA() ? __('<p class="meta">Pas encore de masque : elle te montre son vrai visage, le temps que tu la reconnaisses') + (f ? ". " + esc(tx(f.palier.nom)) : "") + ".</p>" :
+      __('<p class="meta">Aujourd\'hui sous le masque ') + esc(tx(m.nom)) + (f ? ", " + esc(tx(f.palier.nom).toLowerCase()) : "") + ".</p>") +
       (sn ? __('<p class="meta">Elle t\'appelle « ') + esc(sn.texte) + gf() + ".</p>" : "") + "</div></div>" +
       (C.ia.portrait ? '<p class="portrait-ia">' + esc(tx(C.ia.portrait)) + "</p>" : "") +
+      (sansMasqueIA() ? __('<h2 style="margin-top:16px">Ses masques</h2><p class="note">Elle en mettra un chaque jour après ses ') + (C.ia.masques_jour.sans_masque || 7) + __(" premiers jours de jeu avec toi, et leurs règles avec.") :
       "<h2 style=\"margin-top:16px\">" + (ms.length > 1 ? __("Ses ") + ms.length + __(" masques du jour") : __("Son masque du jour")) + __('</h2><p class="note">Leurs règles s\'additionnent jusqu\'à demain matin.') +
-      (f ? __(" Selon sa faveur, elle pioche parmi les masques ") + C.ia.masques_jour.selon_faveur[f.palier.id].map(function (c) { return NOM_CAR[c] + "s"; }).join(", ").replace(/, ([^,]*)$/, " ou $1") + "." : "") + '</p><div class="masques-jour"></div></div>');
+      (f ? __(" Selon sa faveur, elle pioche parmi les masques ") + C.ia.masques_jour.selon_faveur[f.palier.id].map(function (c) { return NOM_CAR[c] + "s"; }).join(", ").replace(/, ([^,]*)$/, " ou $1") + "." : "")) + '</p><div class="masques-jour"></div></div>');
     var g = b.querySelector(".masques-jour");
     ms.forEach(function (x) {
       var bt = el('<button type="button" class="mj">' + svgMasque(x, (x.tons && x.tons[0]) || "neutre", 40) + "<span><b>" + esc(tx(x.nom)) + badgeCar(x) + '</b><span class="r">' + esc(tx(x.texte_regles)) + "</span></span></button>");
@@ -13652,7 +13661,7 @@ function demarrerJeu() {
     if (!A || titre || !P.alyca || P.alyca.vu || feuille || document.querySelector(".quiz, .liberation, .alyca-scene")) return;
     var R = A.revelation, m = M.masquesDuJour(C, P, maintenant())[0] || C.ia.masques[0];
     // Textes construits avant de marquer la scène vue : « L'IA » y reste « L'IA ».
-    var z = el('<div class="alyca-scene" role="dialog" aria-modal="true" aria-label="' + esc(A.nom) + '"><div class="in"><span class="vitrine">' + svgMasque(m, "impressionnee", 96) +
+    var z = el('<div class="alyca-scene" role="dialog" aria-modal="true" aria-label="' + esc(A.nom) + '"><div class="in"><span class="vitrine">' + visageIA(m, "impressionnee", 96) +
       __('</span><div class="eyebrow">Faveur comblée</div><div class="ancien">L\'IA</div><div class="nom-ia" aria-live="polite"></div><div class="suite" hidden><h2>') + esc(tx(R.titre)) + "</h2>" +
       R.texte.map(function (x) { return "<p>" + gu(esc(tx(x))) + "</p>"; }).join("") +
       '<p class="note">' + esc(tx(R.anecdote)) + '</p><p class="meta source">' + esc(R.source) + "</p>" +
