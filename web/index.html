@@ -2619,6 +2619,8 @@ function demarrerJeu() {
     if (sansMasqueIA()) return cadreSprite(sprite("narrateurs", "alyca"), largeur, false, ' data-sig="alyca" role="img" aria-label="' + esc(tx(C.narrateur) || __("L'IA")) + '"');
     return m ? svgMasque(m, expr, largeur) : "";
   }
+  // Victor (2026-12-15) : sur l'Île, ni route ni pion ; la règle d'un masque se lit dans sa version Île.
+  function regleMasque(m) { return tx(M.modeIle(P) && m.texte_regles_ile || m.texte_regles); }
   function svgMasque(m, expr, largeur, verrou) {
     var A = C.ia, c = pixels(m.base, A.palette, null, 0, 0, 1, verrou);
     if (!verrou) c += pixels(m.expressions[expr] || m.expressions.neutre, A.palette, null, 0, 0, 1);
@@ -12481,7 +12483,7 @@ function demarrerJeu() {
       (f ? __(" Selon sa faveur, elle pioche parmi les masques ") + C.ia.masques_jour.selon_faveur[f.palier.id].map(function (c) { return NOM_CAR[c] + "s"; }).join(", ").replace(/, ([^,]*)$/, " ou $1") + "." : "")) + '</p><div class="masques-jour"></div></div>');
     var g = b.querySelector(".masques-jour");
     ms.forEach(function (x) {
-      var bt = el('<button type="button" class="mj">' + svgMasque(x, (x.tons && x.tons[0]) || "neutre", 40) + "<span><b>" + esc(tx(x.nom)) + badgeCar(x) + '</b><span class="r">' + esc(tx(x.texte_regles)) + "</span></span></button>");
+      var bt = el('<button type="button" class="mj">' + svgMasque(x, (x.tons && x.tons[0]) || "neutre", 40) + "<span><b>" + esc(tx(x.nom)) + badgeCar(x) + '</b><span class="r">' + esc(regleMasque(x)) + "</span></span></button>");
       bt.onclick = function () { ouvrirMasque(x, true); };
       g.appendChild(bt);
     });
@@ -12493,7 +12495,7 @@ function demarrerJeu() {
     var t = maintenant(), f = M.faveurIA(C, P, t), F = C.ia.faveur;
     var b = el('<div class="bloc faveur" style="--c:' + COULEUR_PALIER[f.palier.id] + __('"><div class="tete-f"><div><div class="eyebrow">Faveur de l\'IA</div><h2>') + esc(tx(f.palier.nom)) + '</h2></div><span class="num">' + Math.round(f.valeur) + '<small>/100</small></span></div>' +
       '<div class="jauge-f">' + F.paliers.slice().reverse().map(function (p, i, a) { var fin = i < a.length - 1 ? a[i + 1].min : 100; return '<span style="flex:' + (fin - p.min) + ";--z:" + COULEUR_PALIER[p.id] + '"></span>'; }).join("") + '<i style="left:' + f.valeur + '%"></i></div>' +
-      '<p style="margin:0">' + esc(tx(f.palier.effet)) + "</p>" +
+      '<p style="margin:0">' + esc(tx(M.modeIle(P) && f.palier.effet_ile || f.palier.effet)) + "</p>" +
       __('<p class="note">Elle perd ') + F.baisse_par_jour + __(" points par jour. ") + (f.cadeauDuJour ? __("Elle a eu son cadeau aujourd'hui.") : __("Pas encore de cadeau aujourd'hui : demain, elle sera à ") + Math.round(f.demain) + ".") +
       " " + goutsIA(F) + "</p>" +
       '<div class="paliers-f">' + F.paliers.map(function (p) { return '<span class="' + (p.id === f.palier.id ? "ici" : "") + '" style="--z:' + COULEUR_PALIER[p.id] + '"><b>' + esc(tx(p.nom)) + __("</b> dès ") + p.min + "</span>"; }).join("") + "</div></div>");
@@ -12525,7 +12527,7 @@ function demarrerJeu() {
     var B = M.boutique(C), cr = P.credits, ach = M.arbreAchete(P);
     var hoshiTient = P.mode === "ile" && C.ile && (C.ile.lieux || []).some(function (x) { return x.id === "marche" && x.hoshi; });
     var b = el((hoshiTient ? __('<div class="bloc boutique"><h2>L\'étal de Hoshi</h2><p class="solde">') : __('<div class="bloc boutique"><h2>La boutique de l\'IA</h2><p class="solde">')) + svgBourse(36) + '<b class="num">' + cr.solde + (cr.solde > 1 ? __("</b> crédits") : __("</b> crédit")) + "</p>" +
-      (hoshiTient ? __('<p class="note">Tout s\'achète à l\'aveugle : tu paies, Hoshi tire au hasard parmi ce que tu n\'as pas encore.</p>') : __('<p class="note">Tout s\'achète à l\'aveugle : tu paies, l\'IA tire au hasard parmi ce que tu n\'as pas encore.</p>')) + __('<div class="rayons"></div><h3>Dans ta poche</h3><p class="note">Jusqu\'à ') + (B.stock_max || 5) + __(' de chaque. Ils servent quand tu le décides, sauf le désarmement, qui joue tout seul au prochain piège.</p><div class="rayons poche"></div>') + (articles("equipement").length ? __('<h3>Équipement</h3><div class="rayons equipement"></div>') : "") + __('<h3>Ton parcours</h3>') +
+      (hoshiTient ? __('<p class="note">Tout s\'achète à l\'aveugle : tu paies, Hoshi tire au hasard parmi ce que tu n\'as pas encore.</p>') : __('<p class="note">Tout s\'achète à l\'aveugle : tu paies, l\'IA tire au hasard parmi ce que tu n\'as pas encore.</p>')) + __('<div class="rayons"></div><h3>Dans ta poche</h3><p class="note">Jusqu\'à ') + (B.stock_max || 5) + __(' de chaque. Ils servent quand tu le décides, sauf le désarmement, qui joue tout seul au prochain piège.</p><div class="rayons poche"></div>') + (articles("equipement").length ? __('<h3>Équipement</h3><div class="rayons equipement"></div>') : "") + (P.mode === "ile" ? "" : __('<h3>Ton parcours</h3>')) +
       (ach ? __('<p class="note">Faveur en cours : arbre ') + esc(tx(stat(ach.stat).nom)) + __(", encore ") + ach.restant + (ach.restant > 1 ? __(" épreuves") : __(" épreuve")) + ".</p>" : "") + '<div class="rayons parcours"></div></div>');
     function ligne(a, zone, rond) {
       var id = a.id, prix = a.prix, stock = M.enRayon(C, P, id, maintenant()).length, peut = cr.solde >= prix && stock > 0;
@@ -12537,7 +12539,8 @@ function demarrerJeu() {
     articles("rayons").forEach(function (a) { ligne(a, ".rayons"); });
     articles("poche").forEach(function (a) { if (a.id === "desarme" && !C.plateau) return; if (a.id === "majeur" && !(M.memoireDates(C) && M.hoshiVu(P))) return; ligne(a, ".poche"); });
     articles("equipement").forEach(function (a) { ligne(a, ".equipement"); });
-    if (C.plateau) articles("parcours").forEach(function (a) { ligne(a, ".parcours", true); });
+    // Victor (2026-12-15) : sur l'Île, pas de pion : rien du rayon « Ton parcours » (ennemi à convoquer, case de plus…).
+    if (C.plateau && P.mode !== "ile") articles("parcours").forEach(function (a) { ligne(a, ".parcours", true); });
     return b;
   }
   var FAMILLES_STOCK = { objet: 1, livre: 1, accessoire: 1, masque: 1, chasser: 1 };
@@ -12745,10 +12748,10 @@ function demarrerJeu() {
     var auj = M.masquesDuJour(C, P, maintenant()).some(function (x) { return x.id === m.id; });
     feuilleSimple('<div class="vitrine" style="padding:16px">' + svgMasque(m, ok ? (m.tons ? m.tons[0] : "moqueuse") : "neutre", 120, !ok) + "</div>" +
       (ok ? __('<div class="eyebrow">Masque de l\'IA') + (auj ? __(" · porté aujourd'hui") : "") + "</div><h2>" + esc(tx(m.nom)) + badgeCar(m) + "</h2><p>" + esc(tx(m.notice)) + "</p>" +
-          (m.texte_regles ? '<p class="etat-pion">' + esc(tx(m.texte_regles)) + "</p>" : "") +
+          (m.texte_regles ? '<p class="etat-pion">' + esc(regleMasque(m)) + "</p>" : "") +
           (tons.length ? __('<p class="note">Elle le porte pour ') + esc(tons.length > 1 ? tons.slice(0, -1).join(", ") + __(" ou ") + tons[tons.length - 1] : tons[0]) + ".</p>" : "") +
           __('<p class="meta">Source : ') + esc(m.source) + "</p>"
-        : __("<h2>Masque à venir</h2><p class=\"meta\">Condition : ") + esc(conditionMasque(m)) + ".</p>" + (m.texte_regles ? __('<p class="note">Sa règle, le jour où elle le portera : ') + esc(tx(m.texte_regles)) + "</p>" : "")), ok ? tx(m.nom) : __("Masque à venir"));
+        : __("<h2>Masque à venir</h2><p class=\"meta\">Condition : ") + esc(conditionMasque(m)) + ".</p>" + (m.texte_regles ? __('<p class="note">Sa règle, le jour où elle le portera : ') + esc(regleMasque(m)) + "</p>" : "")), ok ? tx(m.nom) : __("Masque à venir"));
   }
   // Médaille dessinée : ruban et disque, à la couleur d'accent ; grise tant que le succès n'est pas obtenu.
   function medaille(taille, gris) {
