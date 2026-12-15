@@ -3056,6 +3056,20 @@ function res2(C, P, id, n, ok) { return M.tirerQuestions(C, P, id, n).map((q, i)
   console.log("OK : le griot et sa chanson");
 }
 
+// Victor (2026-12-15) : en mode Île, Kouyaté reste caché (scène, menus, chanson) tant que le campement n'existe pas.
+{
+  const CI = M.indexerContenu(d("regles.json"), d("skills.json"), d("questions.json"), d("succes.json"), { commentaires: d("commentaires.json"), ia: d("ia.json"), ile: d("ile.json") });
+  const t0 = new Date(2026, 11, 15, 9, 0).getTime(), PI = M.nouvellePartie(t0); PI.mode = "ile";
+  assert.ok(M.griot(CI), "le griot est bien dans le contenu");
+  assert.equal(M.griotVisible(CI, PI), null, "île avant le campement : pas de Kouyaté");
+  assert.equal(M.chanterGriot(CI, PI, t0 + 1), null, "il ne monte pas sur scène avant le campement");
+  PI.ageIle = 1;
+  assert.ok(M.griotVisible(CI, PI), "campement fondé : Kouyaté apparaît");
+  const PP = M.nouvellePartie(t0);
+  assert.ok(M.griotVisible(CI, PP), "mode plateau : inchangé");
+  console.log("OK : Kouyaté caché avant le campement");
+}
+
 // Victor (2026-12-04) : les quatrains rimés du griot n'inventent rien : chaque nombre écrit en chiffres vient de la
 // description ou de la fiche du savoir.
 {

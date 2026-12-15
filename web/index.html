@@ -4114,7 +4114,7 @@ function demarrerJeu() {
     return '<div class="griot-couplet' + (c.grand ? " grand" : "") + (neuf ? " neuf" : "") + '">' + tete + (c.vers ? '<p class="quatrain">' + htmlVers(tx(c.vers)) + "</p>" : c.fait ? '<p class="fait">' + esc(tx(c.fait)) + "</p>" : "") + "</div>";
   }
   function sceneGriot() {
-    var G = M.griot(C); if (!G) return false;
+    var G = M.griotVisible(C, P); if (!G) return false;
     var r = M.chanterGriot(C, P, maintenant()); if (!r) return false;
     sauver();
     if (!r.premiere && !r.grands.length && !r.changeSurnom) return false;
@@ -4146,7 +4146,7 @@ function demarrerJeu() {
       (F.fiction ? '<p class="note">' + esc(griotTexte(F.fiction)) + "</p>" : "") + "</details>";
   }
   function ouvrirChanson() {
-    var G = M.griot(C); if (!G) return;
+    var G = M.griotVisible(C, P); if (!G) return;
     feuilleSimple('<div class="griot-tete">' + griotPortrait(72) + '<div><div class="eyebrow">' + __("La chanson de {griot}", { griot: G.nom }) + "</div><h2>" + __("Ton chemin, en couplets") + "</h2></div></div>" +
       '<div class="griot-chanson">' + htmlChanson() + "</div>" + htmlFicheGriot(), __("La chanson de {griot}", { griot: G.nom }));
   }
@@ -9104,7 +9104,7 @@ function demarrerJeu() {
     var seg = ongletsIllustres(onglets, ongletPerso, __("Rubrique du personnage"), function (id) { ongletPerso = id; rendre(); });
     if (onglets.length) v.appendChild(seg);
     if (ongletPerso === "succes" || ongletPerso === "stats") { blocsSucces(v, ongletPerso === "succes" ? "succes" : "jeu"); return v; }
-    if (ongletPerso === "avatar" && M.griot(C)) { var bgr = el('<div class="bloc"><div class="griot-tete">' + griotPortrait(56) + '<div><div class="eyebrow">' + esc(tx(M.griot(C).titre)) + "</div><h2>" + esc(M.griot(C).nom) + '</h2></div></div><button type="button" class="btn large">' + __("Écouter ta chanson") + "</button></div>"); bgr.querySelector(".btn").onclick = ouvrirChanson; }
+    if (ongletPerso === "avatar" && M.griotVisible(C, P)) { var bgr = el('<div class="bloc"><div class="griot-tete">' + griotPortrait(56) + '<div><div class="eyebrow">' + esc(tx(M.griot(C).titre)) + "</div><h2>" + esc(M.griot(C).nom) + '</h2></div></div><button type="button" class="btn large">' + __("Écouter ta chanson") + "</button></div>"); bgr.querySelector(".btn").onclick = ouvrirChanson; }
     if (ongletPerso === "avatar") { v.appendChild(blocAvatar()); if (typeof bgr !== "undefined" && bgr) v.appendChild(bgr); var bpv = blocPouvoirs(); if (bpv) v.appendChild(bpv); if (P.kit) v.appendChild(el(__('<div class="bloc"><h2>Équipement</h2><div class="article"><span class="vis">') + paquet("#B5651D", false, "⌖") + __('</span><span class="txt"><b>Kit du chasseur</b><span>Quand tu places un atome sur le tableau, tes atomes déjà capturés s\'affichent.</span><span class="stock">acheté le ') + esc(dateCourte(P.kit)) + "</span></span></div></div>")); }
     if (ongletPerso === "ia") { v.appendChild(blocIA()); v.appendChild(blocFaveur()); var bi = blocBourseIA(); if (bi) v.appendChild(bi); v.appendChild(blocCadeauxIA()); v.appendChild(blocCorruption()); v.appendChild(blocMasques(Object.keys(P.succes).length)); }
     if (ongletPerso === "ennemis") v.appendChild(blocBestiaire());
@@ -9393,13 +9393,13 @@ function demarrerJeu() {
       personnages: [personnesConnues().filter(function (e) { return croise(e.p.id); }).length, personnesConnues().length],
       atomes: [C.atomes ? C.atomes.elements.filter(function (e) { return M.estCapture(P, e.z); }).length : 0, C.atomes ? C.atomes.elements.length : 0] };
     if (collection === "boutique" && !M.boutique(C)) collection = "objets";
-    if (collection === "chanson" && !M.griot(C)) collection = "objets";
+    if (collection === "chanson" && !M.griotVisible(C, P)) collection = "objets";
     var cpt = comptes[collection];
     v.appendChild(el(__('<div class="entete"><div><div class="eyebrow">Histoire des sciences</div><h1>Collections</h1></div><div class="num" style="font-size:20px;font-weight:700">') + (cpt ? cpt[0] + " / " + cpt[1] : P.credits.solde + __(" crédits")) + "</div></div>"));
-    var seg = ongletsIllustres([["frise", __("Frise")], ["personnages", __("Personnages")], ["livres", __("Livres")], ["objets", __("Objets")]].concat(C.atomes ? [["atomes", __("Atomes")]] : []).concat(M.boutique(C) ? [["boutique", __("Boutique")]] : []).concat(M.griot(C) ? [["chanson", __("Chanson")]] : []),
+    var seg = ongletsIllustres([["frise", __("Frise")], ["personnages", __("Personnages")], ["livres", __("Livres")], ["objets", __("Objets")]].concat(C.atomes ? [["atomes", __("Atomes")]] : []).concat(M.boutique(C) ? [["boutique", __("Boutique")]] : []).concat(M.griotVisible(C, P) ? [["chanson", __("Chanson")]] : []),
       collection, __("Collection"), function (id) { collection = id; rendre(); });
     v.appendChild(seg);
-    v.appendChild(collection === "frise" ? blocFrise() : collection === "livres" ? blocBibliotheque() : collection === "personnages" ? blocPersonnages() : collection === "atomes" ? blocTableau() : collection === "boutique" ? blocBoutique() : collection === "chanson" && M.griot(C) ? blocChanson() : blocCabinet());
+    v.appendChild(collection === "frise" ? blocFrise() : collection === "livres" ? blocBibliotheque() : collection === "personnages" ? blocPersonnages() : collection === "atomes" ? blocTableau() : collection === "boutique" ? blocBoutique() : collection === "chanson" && M.griotVisible(C, P) ? blocChanson() : blocCabinet());
     return v;
   }
   // Victor (2026-10-31) : un Pokédex de tous les personnages croisés (cases, quiz, masterclass, succès), rangés par époque.
