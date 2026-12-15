@@ -1053,6 +1053,17 @@
        "reference": {
         "type": "boolean",
         "description": "La réplique fait référence à l'histoire des sciences."
+       },
+       "ile": {
+        "description": "Mode Île (sans plateau) : la version à dire à la place, ou false pour la taire.",
+        "oneOf": [
+         {
+          "$ref": "#/$defs/texte"
+         },
+         {
+          "const": false
+         }
+        ]
        }
       }
      }
@@ -1876,6 +1887,7 @@
       "selon_faveur"
      ],
      "properties": {
+      "sans_masque": { "type": "integer", "minimum": 0, "description": "Victor (2026-12-15) : le joueur doit d'abord reconnaître Alyca. Pendant ce nombre de jours joués, elle ne porte aucun masque (ni règle de masque)." },
       "debut": { "type": "object", "additionalProperties": false, "required": ["jours", "tient"], "description": "Victor (2026-11-15) : au début du jeu, l'IA changeait trop de masques. Pendant `jours` jours joués, un seul masque par jour, gardé `tient` jours joués de suite.", "properties": { "jours": { "type": "integer", "minimum": 0 }, "tient": { "type": "integer", "minimum": 1 } } },
       "max": {
        "type": "integer",
