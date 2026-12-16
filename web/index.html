@@ -424,6 +424,8 @@ body.plateau-plein { overflow: hidden; }
 .esp-vide { display: flex; align-items: center; justify-content: center; color: var(--muted); }
 .esp-vitrine { padding: 12px; display: flex; justify-content: center; align-items: flex-end; min-height: 130px; }
 .esp-ile { font-weight: 600; }
+.esp-planche { display: flex; justify-content: center; margin-bottom: 8px; }
+.esp-planche img { image-rendering: pixelated; width: min(100%, 300px); height: auto; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
 .esp-q { display: grid; gap: 6px; margin: 10px 0; }
 .esp-q .question { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
 .esp-ok { font-size: 17px; color: var(--ok, #2E8B57); font-weight: 600; }
@@ -9598,7 +9600,9 @@ function demarrerJeu() {
         };
       });
     })();
-    feuilleSimple('<div class="vitrine esp-vitrine">' + imgEspece(x.id, 120, e) + '</div><div class="eyebrow">' + esc(presenceEspece(x)) + "</div><h2>" + esc(tx(x.nom)) + "</h2>" +
+    // Victor (2026-12-16) : les plantes ont leur planche botanique en grand (ombre tant qu'on ne la connaît pas).
+    var spE = SPR_ESP[x.id], vitrine = spE && spE[3] ? '<div class="esp-planche"><img alt="" src="data:image/png;base64,' + spE[e === 2 ? 3 : 4] + '" width="240" height="320"></div>' : '<div class="vitrine esp-vitrine">' + imgEspece(x.id, 120, e) + "</div>";
+    feuilleSimple(vitrine + '<div class="eyebrow">' + esc(presenceEspece(x)) + "</div><h2>" + esc(tx(x.nom)) + "</h2>" +
       '<p class="meta"><i>' + esc(x.latin) + "</i>" + (x.auteur ? " · " + __("décrite par ") + esc(x.auteur) : "") + (x.introduit ? " · " + __("introduite par l'homme") : "") + "</p>" +
       '<p class="esp-ile">' + esc(ile) + "</p>" + '<p class="bio-p">' + escD(tx(x.texte)) + "</p>" + (x.histoire ? '<p class="bio-p">' + escD(tx(x.histoire)) + "</p>" : "") + chaine + zone +
       __('<p class="meta">Source : ') + esc(x.source) + (x.histoire_source ? " · " + esc(x.histoire_source) : "") + "</p>", tx(x.nom), actions);
