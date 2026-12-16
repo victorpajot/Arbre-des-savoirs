@@ -374,6 +374,11 @@ ESPECES = [
       "Le poète Ausone, au IVe siècle, parle déjà de la récolte de sa résine, le gemmage, en Aquitaine.",
       q("Pourquoi a-t-on planté le pin maritime dans les Landes ?", "Pour assainir les sols et retenir les dunes", "Pour faire de l'ombre aux vaches", "Pour les pommes de pin", "Pour attirer la pluie"),
       "Pinus_pinaster", introduit=True, max=200, croit=0.03),
+    E("chene-vert", "Chêne vert", "Quercus ilex", "Linné, 1753", "arbre", "dune", 7,
+      "On l'appelle aussi yeuse. Son feuillage est persistant : il reste vert en hiver. Ses feuilles, entières, dentées ou épineuses, ressemblent parfois à celles du houx, d'où son autre nom de faux houx. Sur les dunes de Vendée, de Charente-Maritime et des îles de Noirmoutier, d'Yeu, de Ré et d'Oléron, il pousse sous les pins maritimes avec l'arbousier.",
+      "Décrit par Linné en 1753. On l'a utilisé pour stabiliser les dunes du littoral du golfe de Gascogne. Le mot yeuse vient de l'occitan euse, lui-même tiré du latin ilex.",
+      q("Pourquoi l'appelle-t-on chêne vert ?", "Son feuillage reste vert en hiver", "Ses glands sont verts", "Son bois est vert", "Il pousse dans les prés"),
+      "Chêne_vert", max=200, croit=0.015),
 ]
 
 

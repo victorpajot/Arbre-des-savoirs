@@ -34,6 +34,44 @@ def extraire(cache: Path):
     return out
 
 
+# Les sites historiques de l'île (thème places d'Overture, qui reprend OpenStreetMap et d'autres sources) : nom exact
+# du lieu → identifiant utilisé par l'interface.
+SITES = {"Dolmen de la Planche à Puare": "dolmen-planche-puare", "Dolmen des Petits Fradets": "dolmen-petits-fradets",
+         "Dolmen des Landes": "dolmen-landes", "Menhir du Sud": "menhir-sud", "Vieux-Château de l'Île d'Yeu": "vieux-chateau",
+         "Phare de l'île d'Yeu": "grand-phare", "Phare de la Pointe des Corbeaux": "phare-corbeaux",
+         "Fort de Pierre-Levée": "fort-pierre-levee", "Église Saint-Sauveur": "eglise-saint-sauveur",
+         "Chapelle de la Meule": "chapelle-meule", "Moulin du Camp": "moulin-camp"}
+
+
+def lieux_historiques(cache: Path):
+    f = cache / f"places_{VERSION}.json"
+    if not f.exists():
+        import pyarrow.dataset as ds, pyarrow.compute as pc, pyarrow.fs as pfs
+        from shapely import wkb
+        s3 = pfs.S3FileSystem(anonymous=True, region="us-west-2"); B = BBOX
+        d = ds.dataset(f"overturemaps-us-west-2/release/{VERSION}/theme=places/type=place/", filesystem=s3, format="parquet")
+        filtre = (pc.field("bbox", "xmin") < B[2]) & (pc.field("bbox", "xmax") > B[0]) & (pc.field("bbox", "ymin") < B[3]) & (pc.field("bbox", "ymax") > B[1])
+        out = []
+        for r in d.to_table(filter=filtre, columns=["names", "basic_category", "geometry"]).to_pylist():
+            g = wkb.loads(r["geometry"])
+            out.append({"nom": (r.get("names") or {}).get("primary"), "bc": r.get("basic_category"), "lon": g.x, "lat": g.y})
+        f.write_text(json.dumps(out))
+    return json.loads(f.read_text())
+
+
+def batiments(cache: Path):
+    """Les emprises des bâtiments (thème buildings d'Overture, issues d'OpenStreetMap), en cache."""
+    f = cache / f"buildings_{VERSION}.json"
+    if not f.exists():
+        import pyarrow.dataset as ds, pyarrow.compute as pc, pyarrow.fs as pfs
+        from shapely import wkb
+        s3 = pfs.S3FileSystem(anonymous=True, region="us-west-2"); B = BBOX
+        d = ds.dataset(f"overturemaps-us-west-2/release/{VERSION}/theme=buildings/type=building/", filesystem=s3, format="parquet")
+        filtre = (pc.field("bbox", "xmin") < B[2]) & (pc.field("bbox", "xmax") > B[0]) & (pc.field("bbox", "ymin") < B[3]) & (pc.field("bbox", "ymax") > B[1])
+        f.write_text(json.dumps([{"geo": wkb.loads(r["geometry"]).__geo_interface__} for r in d.to_table(filter=filtre, columns=["geometry"]).to_pylist()]))
+    return json.loads(f.read_text())
+
+
 def anneaux(geo):
     """Les anneaux extérieurs (et trous) d'un Polygon ou MultiPolygon."""
     if geo["type"] == "Polygon":
@@ -263,6 +301,23 @@ def occupation(cache: Path, projeter, W, H, pas_masque, quartiers=None):
         a = np.array(best, np.float64) * pas_masque
         cy, cx = a.mean(0); sy, sx = a.std(0)
         return [round(cx, 1), round(cy, 1), round(max(8, 1.6 * sx), 1), round(max(6, 1.6 * sy), 1)]
+    def parcelles():
+        """Les prés et les cultures d'OpenStreetMap : [cx, cy, aire (unités²), contour, "pre" | "culture"], du plus grand au
+        plus petit."""
+        out = []
+        for r in lu:
+            if r["class"] not in ("meadow", "farmland"):
+                continue
+            for poly in anneaux(r["geo"]):
+                pts = [P(c) for c in poly[0]]
+                if len(pts) < 4:
+                    continue
+                a = 0.5 * abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1])))
+                if a < 6:
+                    continue
+                cx = sum(p[0] for p in pts) / len(pts); cy = sum(p[1] for p in pts) / len(pts)
+                out.append([round(cx, 1), round(cy, 1), round(a), "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts) + "Z", "pre" if r["class"] == "meadow" else "culture"])
+        return sorted(out, key=lambda q: -q[2])
     zones = {k: v for k, v in (("bois", massif([1])), ("marais", massif([4, 5])), ("lac", massif([5]))) if v}
 
     return {
@@ -272,4 +327,7 @@ def occupation(cache: Path, projeter, W, H, pas_masque, quartiers=None):
                    "petites": chemin_lignes(choisir(seg, lambda r: r["class"] in ("unclassified", "residential", "living_street")), 2.5)},
         "lieux": lieux, "grottes": grottes, "caps": caps,
         "liaisons": liaisons(seg, P, quartiers) if quartiers else {},
+        "parcelles": parcelles(), "haies": chemin_lignes(choisir(D.get("infrastructure", []), lambda r: r["class"] == "hedge") + choisir(land, lambda r: r["class"] == "tree_row"), 0.6),
+        "murets": chemin_lignes(choisir(D.get("infrastructure", []), lambda r: r["class"] == "wall"), 0.6),
+        "sites": {SITES[r["nom"]]: [round(v, 1) for v in P((r["lon"], r["lat"]))] for r in lieux_historiques(cache) if r["nom"] in SITES},
     }, masque_ile

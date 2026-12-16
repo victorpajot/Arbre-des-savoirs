@@ -306,9 +306,17 @@ def pin_maritime():  # fût incliné à l'écorce rouge sombre crevassée, cime 
     return s
 
 
+def chene_vert():   # yeuse : tronc court tordu, couronne dense et ronde vert sombre presque noir, toujours verte
+    s = Toile(40, 42, dict(t=(104, 92, 80), t2=(80, 70, 62), f=(52, 82, 50), f2=(38, 64, 40)))
+    s.poly('t', (16, 41), (23, 41), (21, 26), (18, 26)); s.line('t2', 20, 30, 11, 21, 2); s.line('t2', 20, 28, 30, 19, 2)
+    touffes(s, 'f', [(1, 11, 17, 29), (7, 2, 25, 21), (16, 1, 34, 19), (24, 9, 39, 28), (9, 13, 31, 31)])
+    semis(s, 'f2', 2, 3, 37, 29, 80, 12)
+    return s
+
+
 FLORE = {k: f for k, f in [('armoise', armoise), ('dryade', dryade), ('bouleau-nain', bouleau_nain), ('pin-sylvestre', pin_sylvestre),
                           ('noisetier', noisetier), ('chene', chene), ('orme', orme), ('tilleul', tilleul), ('aulne', aulne),
                           ('ajonc', ajonc), ('bruyere', bruyere), ('ronce', ronce), ('prunellier', prunellier), ('aubepine', aubepine),
                           ('fougere', fougere), ('fetuque', fetuque), ('roseau', roseau), ('salicorne', salicorne), ('oyat', oyat),
                           ('zostere', zostere), ('laminaire', laminaire), ('fucus', fucus), ('amidonnier', amidonnier), ('orge', orge),
-                          ('sarrasin', sarrasin), ('pomme-de-terre', pomme_de_terre), ('baccharis', baccharis), ('pin-maritime', pin_maritime)]}
+                          ('sarrasin', sarrasin), ('pomme-de-terre', pomme_de_terre), ('baccharis', baccharis), ('pin-maritime', pin_maritime), ('chene-vert', chene_vert)]}

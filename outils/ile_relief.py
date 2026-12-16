@@ -204,8 +204,48 @@ def main():
     osm, masque_ile = occupation(CACHE, projeter, W, H, PAS_SDF, quartiers)
     if osm["terre"]:
         terre = osm.pop("terre")
+    # Le vent : en moyenne de l'ouest-nord-ouest (285°, windfinder.com, relevés 2010-2026). Sa direction sous le vent
+    # (vers 105°), en vecteur unité de la carte, pour coucher les arbres de la côte.
+    lo0, la0 = -2.35, 46.71; az = math.radians(105)
+    pa, pb = projeter(lo0, la0), projeter(lo0 + 0.01 * math.sin(az) / math.cos(math.radians(la0)), la0 + 0.01 * math.cos(az))
+    nv = math.hypot(pb[0] - pa[0], pb[1] - pa[1]); osm["vent"] = [round((pb[0] - pa[0]) / nv, 3), round((pb[1] - pa[1]) / nv, 3)]
     plage = chemin(contours(Fb, 2.0), xf0, yf0, PAS_COTE, mini=8)
+    # Victor (2026-12-16) : « le port me paraît étrange dès le début ». Le trait de côte d'OpenStreetMap porte les
+    # jetées, quais et bassins d'aujourd'hui. « Jusqu'au XVIIe siècle, seul un petit port naturel existait »
+    # (fr.wikipedia.org/wiki/Port-Joinville) ; le bassin, le port de pêche et la marina datent du XXe siècle. Pour les
+    # âges d'avant, un trait de côte « ancien » : autour du port, la terre est ouverte (érodée puis dilatée de 3 unités,
+    # 28 m), ce qui efface jetées et quais et garde l'anse naturelle.
+    terre_ancien = None
+    if osm.get("milieux"):
+        from PIL import ImageFilter
+        Ma = masque_ile(0.5, sur=2).astype(np.uint8) * 255
+        im = Image.fromarray(Ma)
+        ouv = im.filter(ImageFilter.MinFilter(13)).filter(ImageFilter.MaxFilter(13))
+        port = osm.get("lieux", {}).get("port")
+        if port:
+            A = np.asarray(im).copy(); O = np.asarray(ouv)
+            x0p, x1p, y0p, y1p = [int(v / 0.5) for v in (port[0] - 90, port[0] + 90, port[1] - 80, port[1] + 90)]
+            A[y0p:y1p, x0p:x1p] = O[y0p:y1p, x0p:x1p]
+            Ga = np.asarray(Image.fromarray(A).resize((W + 1, H + 1), Image.BOX), np.float32) / 255
+            Ga = np.pad(Ga, 1, constant_values=0.0)
+            terre_ancien = chemin(contours(Ga, 0.5), -1, -1, 1, mini=8)
     fonds = {str(n): chemin(contours(Gb, n), x0, y0, PAS, mini=4) for n in (-2, -5, -10)}
+
+    # Victor (2026-12-16) : les vrais bâtiments à partir de l'âge des machines. Les emprises d'OpenStreetMap (thème
+    # buildings d'Overture), à part dans data/ile_bati.json, chargé seulement quand la carte en a besoin : pour chaque
+    # bâtiment, le nombre de sommets puis les sommets en dixièmes d'unité (entiers 16 bits, base64).
+    import base64 as b64
+    from ile_osm import batiments
+    if True:
+        vals = []
+        for r in batiments(CACHE):
+            g = r["geo"]; polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"] if g["type"] == "MultiPolygon" else []
+            for poly in polys:
+                pts = [projeter(c[0], c[1]) for c in poly[0][:-1]]
+                if len(pts) < 3 or not all(0 <= x < W and 0 <= y < H for x, y in pts):
+                    continue
+                vals.append(len(pts)); [vals.extend((int(round(x * 10)), int(round(y * 10)))) for x, y in pts]
+        (RACINE / "data" / "ile_bati.json").write_text(json.dumps({"source": "© les contributeurs d'OpenStreetMap (ODbL), via Overture Maps 2026-11-18.0, thème buildings", "pas": 0.1, "b": b64.b64encode(np.array(vals, "<i2").tobytes()).decode()}))
 
     # Distance signée au rivage (chanfrein 3-4), en unités de carte.
     sx_ = np.arange(0, W + 1, PAS_SDF); sy_ = np.arange(0, H + 1, PAS_SDF)
@@ -272,7 +312,7 @@ def main():
     sortie = {
         "source": "Terrain Tiles (Terrarium), registry.opendata.aws/terrain-tiles : SRTM, GMTED, ETOPO1… ; occupation du sol : © les contributeurs d'OpenStreetMap (ODbL), via Overture Maps " + __import__("ile_osm").VERSION,
         "echelle": round(float(k * m_px), 2),
-        "cote": cote, "rivages": rivages, "terre": terre, "plage": plage, "fonds": fonds,
+        "cote": cote, "rivages": rivages, "terre": terre, "terre_ancien": terre_ancien, "plage": plage, "fonds": fonds,
         "falaises": falaises, "osm": osm, "sdf": {"pas": PAS_SDF, "l": int(len(sx_)), "h": int(len(sy_)),
                                       "d": base64.b64encode(sdf8.tobytes()).decode()},
         "max": round(float(G.max()), 1), "min": round(float(G.min()), 1),

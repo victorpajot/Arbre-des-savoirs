@@ -355,4 +355,17 @@ def pomme_de_terre():  # Solanum tuberosum : feuilles composées de folioles, fl
     return p.image()
 
 
-PLANCHES = {'fougere': fougere, 'ronce': ronce, 'chene': chene, 'orme': orme, 'tilleul': tilleul, 'aulne': aulne, 'noisetier': noisetier, 'pin-sylvestre': pin_sylvestre, 'pin-maritime': pin_maritime, 'ajonc': ajonc, 'aubepine': aubepine, 'prunellier': prunellier, 'bruyere': bruyere, 'armoise': armoise, 'dryade': dryade, 'bouleau-nain': bouleau_nain, 'baccharis': baccharis, 'fetuque': fetuque, 'roseau': roseau, 'salicorne': salicorne, 'oyat': oyat, 'zostere': zostere, 'laminaire': laminaire, 'fucus': fucus, 'amidonnier': amidonnier, 'orge': orge, 'sarrasin': sarrasin, 'pomme-de-terre': pomme_de_terre}
+def chene_vert():  # Quercus ilex : feuilles persistantes coriaces, vert sombre luisant, entières ou dentées-épineuses ; glands
+    p = Planche()
+    t = p.tige((38, 152), (48, 100), (68, 34), (110, 96, 80), 2)
+    rameau_feuilles(p, t, [(5, 1), (9, -1), (13, 1), (17, -1), (21, 1), (24, -1)], 28, 7, (52, 86, 54), 'ovale', nervures=3, petiole=3)
+    rameau_feuilles(p, t, [(7, -1), (15, -1)], 24, 6.5, (70, 104, 62), 'ovale', dents=1, nervures=2, petiole=3)
+    p.tige((50, 92), (66, 104), (80, 116), BOIS, 1)
+    for x, y in ((80, 117), (89, 121)):
+        p.rond(x, y + 9, 3.2, (150, 112, 60), (100, 76, 44))                              # le gland, plus effilé
+        p.d.point((x - 1, y + 7), fill=(196, 160, 104))
+        p.d.chord((x - 4, y + 2, x + 4, y + 10), 180, 360, fill=(150, 138, 106), outline=(104, 94, 70))   # cupule grisâtre
+    return p.image()
+
+
+PLANCHES = {'fougere': fougere, 'ronce': ronce, 'chene': chene, 'orme': orme, 'tilleul': tilleul, 'aulne': aulne, 'noisetier': noisetier, 'pin-sylvestre': pin_sylvestre, 'pin-maritime': pin_maritime, 'chene-vert': chene_vert, 'ajonc': ajonc, 'aubepine': aubepine, 'prunellier': prunellier, 'bruyere': bruyere, 'armoise': armoise, 'dryade': dryade, 'bouleau-nain': bouleau_nain, 'baccharis': baccharis, 'fetuque': fetuque, 'roseau': roseau, 'salicorne': salicorne, 'oyat': oyat, 'zostere': zostere, 'laminaire': laminaire, 'fucus': fucus, 'amidonnier': amidonnier, 'orge': orge, 'sarrasin': sarrasin, 'pomme-de-terre': pomme_de_terre}
