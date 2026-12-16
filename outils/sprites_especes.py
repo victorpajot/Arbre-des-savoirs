@@ -4,7 +4,7 @@
 Les dessins sont dans outils/especes/ : moteur.py (la toile et son rendu), faune.py (34 animaux), flore.py (28 plantes),
 chacun refait d'après les photos et planches des pages Wikipédia de l'espèce.
 Écrit data/sprites_especes.json, chargé par l'interface : { id: [largeur, hauteur, png en base64, planche, ombre] }.
-Les plantes ont en plus leur planche botanique 120 × 160 (planches_flore.py) et sa version en ombre (espèce vue, pas encore connue).
+Chaque espèce a en plus sa planche 120 × 160 (planches_flore.py, planches_faune.py) et sa version en ombre (espèce vue, pas encore connue).
 
     python3 outils/sprites_especes.py            # écrit data/sprites_especes.json
     python3 outils/sprites_especes.py --verifier # échoue si une espèce du jeu n'a pas de dessin
@@ -16,7 +16,9 @@ RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / "outils" / "especes"))
 from faune import FAUNE  # noqa: E402
 from flore import FLORE  # noqa: E402
-from planches_flore import PLANCHES  # noqa: E402
+from planches_flore import PLANCHES as PL_FLORE  # noqa: E402
+from planches_faune import PLANCHES as PL_FAUNE  # noqa: E402
+PLANCHES = {**PL_FLORE, **PL_FAUNE}
 from planche import PAPIER  # noqa: E402
 
 
