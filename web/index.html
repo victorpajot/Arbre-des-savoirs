@@ -6806,28 +6806,124 @@ function demarrerJeu() {
     for (var j = 1; j < n - 1; j++) d += "Q" + fx(pts[j][0]) + " " + fx(pts[j][1]) + " " + m(pts[j], pts[j + 1]);
     return d + "L" + fx(pts[n - 1][0]) + " " + fx(pts[n - 1][1]);
   }
-  // Victor (2026-11-29) : « redessine la forme des arbres en t'inspirant de l'affiche ». Des arbres d'île atlantique en
-  // aplats : un houppier fait de masses rondes (chêne vert), un pin parasol au tronc penché, un cyprès en flamme.
   function rond(cx, cy, r) { return "M" + fx(cx - r) + " " + fx(cy) + "a" + fx(r) + " " + fx(r) + " 0 1 0 " + fx(2 * r) + " 0a" + fx(r) + " " + fx(r) + " 0 1 0 " + fx(-2 * r) + " 0z"; }
   function ovale(cx, cy, rx, ry) { return "M" + fx(cx - rx) + " " + fx(cy) + "a" + fx(rx) + " " + fx(ry) + " 0 1 0 " + fx(2 * rx) + " 0a" + fx(rx) + " " + fx(ry) + " 0 1 0 " + fx(-2 * rx) + " 0z"; }
-  function svgFeuillu(x, y, r, g) {
-    var v = ["#2A7431", "#388230", "#236835", "#498A2C"][g % 4], c = ["#7DB034", "#8BBB37", "#6AA234", "#9FC43A"][g % 4], k = g % 2 ? -1 : 1;
-    return '<ellipse cx="' + fx(x + r * 0.5) + '" cy="' + fx(y + r * 1.0) + '" rx="' + fx(r * 1.35) + '" ry="' + fx(r * 0.42) + '" fill="rgba(45,50,25,.3)"/>' +
-      '<path d="M' + fx(x - 0.9) + " " + fx(y + r) + "V" + fx(y) + "h1.8V" + fx(y + r) + 'z" fill="#7A4728"/>' +
-      '<path d="' + rond(x - r * 0.62 * k, y + r * 0.05, r * 0.66) + rond(x + r * 0.6 * k, y - r * 0.02, r * 0.58) + rond(x + r * 0.05 * k, y - r * 0.55, r * 0.78) + ovale(x, y + r * 0.22, r * 0.9, r * 0.42) + '" fill="' + v + '"/>' +
-      '<path d="' + rond(x - r * 0.18, y - r * 0.78, r * 0.42) + rond(x - r * 0.72 * k, y - r * 0.12, r * 0.3) + rond(x + r * 0.55 * k, y - r * 0.26, r * 0.24) + '" fill="' + c + '"/>';
+  // Victor (2026-12-16) : « il va falloir réussir à faire les arbres et les buissons en gardant un peu ce style » (celui
+  // des planches botaniques). Chaque arbre de la carte est une espèce de la bibliothèque, présente à l'âge affiché :
+  // un trait d'encre autour, des masses ombrées (claire en haut à gauche, sombre en bas à droite), quelques coups de
+  // plume pour les feuilles ou les aiguilles. Le trait est peint sous l'aplat (paint-order) : seul le bord extérieur
+  // reste visible, sans traits parasites entre les masses.
+  var ENCRE_ARBRE = "#2B2A17", ENCRE_BOIS = "#3A2414";
+  var ARBRE_ESP = {
+    chene: { v: ["#3F6B27", "#4F7F2C", "#78A63C", "#2C5020"], b: ["#6E4A2C", "#4A301C"] },
+    orme: { v: ["#3B6A2B", "#4B7C30", "#7BA845", "#2A5022"], b: ["#6B5440", "#45362A"] },
+    tilleul: { v: ["#4C8233", "#5E9739", "#93C352", "#356226"], b: ["#71614E", "#4B3F33"] },
+    aulne: { v: ["#2E5A2A", "#3C6C2F", "#6A9443", "#21441F"], b: ["#6E6A62", "#48443E"] },
+    noisetier: { v: ["#4F7E30", "#61913A", "#97BF55", "#365E24"], b: ["#7A5636", "#523822"] },
+    "pin-sylvestre": { v: ["#335F45", "#40704E", "#6E9A6A", "#234634"], b: ["#C2673A", "#6A3E24"] },
+    "pin-maritime": { v: ["#2D5530", "#3A6636", "#66904B", "#1F3F24"], b: ["#7A4A2C", "#4E2E1A"] },
+    "bouleau-nain": { v: ["#7C8A3A", "#93A046", "#C2C26A", "#5A6A2C"], b: ["#8A3C2A", "#5A2418"] }
+  };
+  // Buissons : v = aplat, ombre légère, clair, ombre ; t = trait de plume ; f = fleurs ou baies.
+  var BUISSON_ESP = {
+    ajonc: { v: ["#4C6A2A", "#5A7A30", "#86A04A", "#30481C"], t: "#24361A", f: "#F4C81E" },
+    bruyere: { v: ["#5C6638", "#6C7642", "#9A9A62", "#3C4626"], t: "#B0589E", f: "#D27ABE" },
+    ronce: { v: ["#3A5A26", "#466A2C", "#6E9446", "#26401C"], t: "#8A2E3A", f: "#2A1424" },
+    aubepine: { v: ["#4A7A2E", "#5A8C36", "#8EB85A", "#30561F"], t: "#2B2A17", f: "#FFF6EA" },
+    prunellier: { v: ["#3E5E2C", "#4C6E34", "#7A9A5A", "#2A4220"], t: "#2B2A17", f: "#3A4A8C" },
+    "bouleau-nain": { v: ["#7C8A3A", "#93A046", "#C2C26A", "#5A6A2C"], t: "#8A3C2A" },
+    dryade: { v: ["#56703A", "#68844A", "#9AB078", "#3A5028"], t: "#2B2A17", f: "#FFFBEF" }
+  };
+  // Une masse : [cx, cy, rx, ry].
+  function masse(c, k, dx, dy) { return ovale(c[0] + c[2] * dx, c[1] + c[3] * dy, c[2] * k, c[3] * k); }
+  function houppe(cl, e, s, plume, aig) {
+    var d = cl.map(function (c) { return masse(c, 1, 0, 0); }).join("");
+    return '<path d="' + d + '" fill="' + e.v[3] + '" stroke="' + ENCRE_ARBRE + '" stroke-width="' + fx(1.1 * s) + '" paint-order="stroke"/>' +
+      '<path d="' + cl.map(function (c) { return masse(c, 0.8, -0.16, -0.18); }).join("") + '" fill="' + e.v[0] + '"/>' +
+      '<path d="' + cl.map(function (c) { return masse(c, 0.42, -0.3, -0.36); }).join("") + '" fill="' + e.v[2] + '"/>' +
+      (plume ? '<path d="' + plume + '" stroke="' + (aig ? e.v[2] : ENCRE_ARBRE) + '" stroke-width="' + fx((aig ? 0.28 : 0.32) * s) + '" fill="none" stroke-linecap="round" opacity="' + (aig ? ".9" : ".55") + '"/>' : "");
   }
-  function svgSapin(x, y, h, g) {
-    var v = ["#1D603B", "#256838", "#19573B"][g % 3], c = ["#6A9D35", "#76A638", "#5C9234"][g % 3], w = h * 0.5, o = '<ellipse cx="' + fx(x + w * 0.5) + '" cy="' + fx(y + 1) + '" rx="' + fx(w * 0.9) + '" ry="' + fx(w * 0.3) + '" fill="rgba(45,50,25,.3)"/>';
-    if (g % 3 === 0) { var e = h * 0.2;
-      // Le cyprès : une flamme sombre et étroite.
-      return o + '<path d="M' + fx(x) + " " + fx(y - h * 1.1) + "Q" + fx(x + e * 1.5) + " " + fx(y - h * 0.4) + " " + fx(x + e * 0.7) + " " + fx(y - 1) + "H" + fx(x - e * 0.7) + "Q" + fx(x - e * 1.5) + " " + fx(y - h * 0.4) + " " + fx(x) + " " + fx(y - h * 1.1) + 'Z" fill="' + v + '"/><path d="M' + fx(x) + " " + fx(y - h * 1.1) + "Q" + fx(x - e * 1.5) + " " + fx(y - h * 0.4) + " " + fx(x - e * 0.7) + " " + fx(y - 1) + "Q" + fx(x - e * 0.2) + " " + fx(y - h * 0.5) + " " + fx(x) + " " + fx(y - h * 1.1) + 'Z" fill="' + c + '" opacity=".7"/>'; }
-    // Le pin parasol : un tronc penché par le vent d'ouest, une ombrelle plate.
-    var p = (g % 2 ? 0.16 : 0.26) * h, cx = x + p, cy = y - h * 0.74;
-    return o + '<path d="M' + fx(x) + " " + fx(y) + "Q" + fx(x - p * 0.2) + " " + fx(y - h * 0.4) + " " + fx(cx) + " " + fx(cy + 1) + '" stroke="#7A4728" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
-      '<path d="' + ovale(cx, cy, w, h * 0.24) + ovale(cx - w * 0.45, cy + h * 0.06, w * 0.5, h * 0.17) + ovale(cx + w * 0.5, cy + h * 0.05, w * 0.46, h * 0.16) + '" fill="' + v + '"/>' +
-      '<path d="' + ovale(cx - w * 0.2, cy - h * 0.1, w * 0.55, h * 0.11) + ovale(cx + w * 0.45, cy - h * 0.03, w * 0.26, h * 0.07) + '" fill="' + c + '"/>';
+  // Coups de plume : de petits arcs pour les feuillus, des aiguilles en éventail pour les pins.
+  function plumeFeuilles(cl, g) {
+    return cl.map(function (c, i) { var a = c[0] + c[2] * (0.1 + (g >>> i) % 3 * 0.12), b = c[1] + c[3] * 0.5, w = c[2] * 0.22;
+      return "M" + fx(a - w) + " " + fx(b) + "q" + fx(w) + " " + fx(w * 0.9) + " " + fx(2 * w) + " 0M" + fx(a + w * 0.4) + " " + fx(b - c[3] * 0.42) + "q" + fx(w * 0.8) + " " + fx(w * 0.7) + " " + fx(1.6 * w) + " 0"; }).join("");
   }
+  function plumeAiguilles(cl) {
+    // Des touffes d'aiguilles en éventail, claires, qui montent du bas de chaque plateau.
+    return cl.map(function (c) { var o = ""; for (var t = -1; t <= 1; t += 2) { var a = c[0] + t * c[2] * 0.45, b = c[1] + c[3] * 0.4;
+      for (var i = -1; i <= 1; i++) o += "M" + fx(a) + " " + fx(b) + "l" + fx(i * c[2] * 0.14) + " " + fx(-c[3] * (0.75 - Math.abs(i) * 0.15)); } return o; }).join("");
+  }
+  // Un tronc effilé, flanc d'ombre à droite, cerné d'encre ; `pts` = [[x, y, demi-largeur], …] du pied vers le haut.
+  function tronc(pts, e, s) {
+    var G = pts.map(function (p) { return fx(p[0] - p[2]) + " " + fx(p[1]); }), D = pts.map(function (p) { return fx(p[0] + p[2]) + " " + fx(p[1]); }).reverse(),
+      M = pts.map(function (p) { return fx(p[0] + p[2] * 0.15) + " " + fx(p[1]); }).reverse();
+    return '<path d="M' + G.join("L") + "L" + D.join("L") + 'Z" fill="' + e.b[0] + '" stroke="' + ENCRE_BOIS + '" stroke-width="' + fx(0.5 * s) + '" stroke-linejoin="round"/>' +
+      '<path d="M' + pts.map(function (p) { return fx(p[0] + p[2]) + " " + fx(p[1]); }).join("L") + "L" + M.join("L") + 'Z" fill="' + e.b[1] + '"/>';
+  }
+  function branche(x0, y0, x1, y1, w, e) { return '<path d="M' + fx(x0) + " " + fx(y0) + "Q" + fx((x0 + x1) / 2 + (x1 - x0) * 0.2) + " " + fx((y0 + y1) / 2 + 1) + " " + fx(x1) + " " + fx(y1) + '" stroke="' + ENCRE_BOIS + '" stroke-width="' + fx(w + 0.5) + '" fill="none" stroke-linecap="round"/><path d="M' + fx(x0) + " " + fx(y0) + "Q" + fx((x0 + x1) / 2 + (x1 - x0) * 0.2) + " " + fx((y0 + y1) / 2 + 1) + " " + fx(x1) + " " + fx(y1) + '" stroke="' + e.b[0] + '" stroke-width="' + fx(w) + '" fill="none" stroke-linecap="round"/>'; }
+  // Un arbre de l'espèce `esp`, pied en (x, y), taille `s` (1 : un feuillu d'environ 11 de large). `g` : graine.
+  function arbreIle(esp, x, y, s, g) {
+    var e = ARBRE_ESP[esp] || ARBRE_ESP.chene, k = g % 2 ? -1 : 1, j = function (n) { return ((g >>> n) % 7 - 3) / 10; }, o = "", cl;
+    var ombre = function (w) { return '<ellipse cx="' + fx(x + w * 0.45) + '" cy="' + fx(y + 0.4 * s) + '" rx="' + fx(w) + '" ry="' + fx(w * 0.32) + '" fill="rgba(45,50,25,.3)"/>'; };
+    if (esp === "pin-sylvestre") {
+      // Fût droit, rouge orangé dans le haut ; houppier haut, en plateaux bleu-vert.
+      var h = 15 * s, cy = y - h * 0.8, w = 4.2 * s;
+      cl = [[x - w * 0.55 * k, cy + h * 0.12, w * 0.62, h * 0.11], [x + w * 0.5 * k, cy + h * 0.06, w * 0.66, h * 0.12], [x + w * 0.05, cy - h * 0.08, w * 0.8, h * 0.14], [x - w * 0.15 * k, cy - h * 0.2, w * 0.5, h * 0.09]];
+      return ombre(w * 1.1) + tronc([[x, y, 0.95 * s], [x + 0.2 * k * s, cy + h * 0.2, 0.55 * s]], e, s) + branche(x + 0.2 * k * s, cy + h * 0.24, x - w * 0.5 * k, cy + h * 0.14, 0.45 * s, e) + houppe(cl, e, s, plumeAiguilles(cl), 1);
+    }
+    if (esp === "pin-maritime") {
+      // Tronc penché par le vent d'ouest, houppier irrégulier et sombre.
+      var hm = 14 * s, p = (0.18 + (g % 3) * 0.06) * hm, cxm = x + p, cym = y - hm * 0.76, wm = 4.6 * s;
+      cl = [[cxm, cym, wm, hm * 0.17], [cxm - wm * 0.55, cym + hm * 0.07, wm * 0.55, hm * 0.12], [cxm + wm * 0.6, cym + hm * 0.05, wm * 0.5, hm * 0.11], [cxm - wm * 0.1, cym - hm * 0.1, wm * 0.55, hm * 0.1]];
+      return ombre(wm) + tronc([[x, y, 0.9 * s], [x + p * 0.25, y - hm * 0.4, 0.7 * s], [cxm, cym + hm * 0.1, 0.45 * s]], e, s) + houppe(cl, e, s, plumeAiguilles(cl), 1) +
+        '<ellipse cx="' + fx(cxm + wm * 0.4) + '" cy="' + fx(cym + hm * 0.12) + '" rx="' + fx(0.6 * s) + '" ry="' + fx(0.9 * s) + '" fill="#9A5A2E" stroke="' + ENCRE_BOIS + '" stroke-width="' + fx(0.3 * s) + '"/>';
+    }
+    if (esp === "bouleau-nain") {
+      // Un arbrisseau ras, en coussin, aux rameaux rougeâtres.
+      var rb = 3.6 * s; cl = [[x - rb * 0.5, y - rb * 0.5, rb * 0.6, rb * 0.45], [x + rb * 0.45, y - rb * 0.45, rb * 0.55, rb * 0.42], [x, y - rb * 0.8, rb * 0.6, rb * 0.45]];
+      return ombre(rb * 1.1) + houppe(cl, e, s * 0.7, plumeFeuilles(cl, g)) + '<path d="M' + fx(x - rb * 0.9) + " " + fx(y - 0.2 * s) + "l" + fx(rb * 0.3) + " " + fx(-rb * 0.5) + "M" + fx(x + rb * 0.8) + " " + fx(y - 0.2 * s) + "l" + fx(-rb * 0.25) + " " + fx(-rb * 0.55) + '" stroke="' + e.b[0] + '" stroke-width="' + fx(0.4 * s) + '"/>';
+    }
+    if (esp === "noisetier") {
+      // Une cépée : plusieurs tiges qui partent du pied, une masse large et basse.
+      var rn = 5 * s, yn = y - rn * 0.95;
+      cl = [[x - rn * 0.6, yn + rn * 0.15, rn * 0.55, rn * 0.5], [x + rn * 0.6, yn + rn * 0.1, rn * 0.55, rn * 0.5], [x, yn - rn * 0.25, rn * 0.65, rn * 0.55], [x - rn * 0.1 * k, yn + rn * 0.3, rn * 0.6, rn * 0.42]];
+      return ombre(rn * 1.1) + branche(x, y, x - rn * 0.7, yn + rn * 0.4, 0.5 * s, e) + branche(x, y, x + rn * 0.7, yn + rn * 0.4, 0.5 * s, e) + branche(x, y, x + 0.4 * s, yn, 0.55 * s, e) + houppe(cl, e, s, plumeFeuilles(cl, g));
+    }
+    if (esp === "aulne") {
+      // Houppier ovoïde étroit, sombre ; souvent deux troncs gris.
+      var ra = 4.2 * s, ya = y - 10 * s;
+      cl = [[x, ya - ra * 0.55, ra * 0.62, ra * 0.7], [x - ra * 0.38 * k, ya + ra * 0.3, ra * 0.6, ra * 0.62], [x + ra * 0.4 * k, ya + ra * 0.15, ra * 0.55, ra * 0.62], [x, ya + ra * 0.75, ra * 0.62, ra * 0.4]];
+      return ombre(ra) + tronc([[x - 0.6 * s, y, 0.6 * s], [x - 0.9 * s, ya + ra * 0.6, 0.35 * s]], e, s) + tronc([[x + 0.7 * s, y, 0.55 * s], [x + 1.1 * s, ya + ra * 0.6, 0.32 * s]], e, s) + houppe(cl, e, s, plumeFeuilles(cl, g));
+    }
+    if (esp === "orme") {
+      // En vase : le fût se divise bas en grosses branches qui montent, la cime s'évase.
+      var ro = 5.6 * s, yo = y - 12 * s, fo = y - 4.5 * s;
+      cl = [[x - ro * 0.75, yo + ro * 0.1, ro * 0.5, ro * 0.42], [x + ro * 0.75, yo + ro * 0.05, ro * 0.5, ro * 0.42], [x - ro * 0.25, yo - ro * 0.35, ro * 0.55, ro * 0.45], [x + ro * 0.35, yo - ro * 0.3, ro * 0.5, ro * 0.42], [x, yo + ro * 0.2, ro * 0.5, ro * 0.35]];
+      return ombre(ro) + tronc([[x, y, 0.9 * s], [x, fo, 0.7 * s]], e, s) + branche(x, fo, x - ro * 0.65, yo + ro * 0.3, 0.6 * s, e) + branche(x, fo, x + ro * 0.65, yo + ro * 0.3, 0.6 * s, e) + branche(x, fo, x + 0.3 * s, yo, 0.55 * s, e) + houppe(cl, e, s, plumeFeuilles(cl, g));
+    }
+    if (esp === "tilleul") {
+      // Un dôme régulier, vert tendre.
+      var rt = 5.2 * s, yt = y - 9.5 * s;
+      cl = [[x, yt - rt * 0.45, rt * 0.62, rt * 0.5], [x - rt * 0.55, yt, rt * 0.55, rt * 0.52], [x + rt * 0.55, yt, rt * 0.55, rt * 0.52], [x - rt * 0.25, yt + rt * 0.45, rt * 0.6, rt * 0.4], [x + rt * 0.3, yt + rt * 0.42, rt * 0.55, rt * 0.4]];
+      return ombre(rt * 1.1) + tronc([[x, y, 0.8 * s], [x, yt + rt * 0.5, 0.55 * s]], e, s) + houppe(cl, e, s, plumeFeuilles(cl, g));
+    }
+    // Le chêne : fût court et trapu, cime large et bosselée, irrégulière.
+    var r = 5.6 * s, yc = y - 9 * s;
+    cl = [[x - r * 0.68 * k, yc + r * 0.08, r * (0.5 + j(3) * 0.2), r * 0.45], [x + r * 0.66 * k, yc - r * 0.02, r * (0.48 + j(5) * 0.2), r * 0.42], [x + r * 0.05 * k, yc - r * 0.5, r * 0.62, r * 0.5], [x - r * 0.3 * k, yc + r * 0.35, r * 0.55, r * 0.38], [x + r * 0.35 * k, yc + r * 0.32, r * 0.5, r * 0.36], [x + r * 0.62 * k, yc - r * 0.48, r * 0.32, r * 0.28]];
+    return ombre(r * 1.15) + tronc([[x, y, 1.05 * s], [x + 0.2 * k * s, yc + r * 0.3, 0.75 * s]], e, s) + branche(x, yc + r * 0.45, x - r * 0.65 * k, yc + r * 0.1, 0.5 * s, e) + houppe(cl, e, s, plumeFeuilles(cl, g));
+  }
+  // Les essences présentes à un âge (rang) : jamais un arbre que la bibliothèque n'a pas encore à cette époque.
+  // `sorte` : "feuillu", "pin" ou "eau" (bord du marais). Avant le rang 1, l'île est une steppe froide : le bouleau nain.
+  function essenceIle(sorte, rang, g) {
+    if (rang < 1) return "bouleau-nain";
+    if (sorte === "eau") return "aulne";
+    if (sorte === "pin") return rang >= 7 && g % 3 ? "pin-maritime" : "pin-sylvestre";
+    if (rang < 2) return g % 3 ? "pin-sylvestre" : "aulne";
+    var t = (g >>> 7) % 20; return t < 9 ? "chene" : t < 12 ? "orme" : t < 15 ? "tilleul" : t < 18 ? "noisetier" : "aulne";
+  }
+  // Les anciennes signatures, pour les scènes qui ne connaissent pas l'âge (lisière des quartiers).
+  function svgFeuillu(x, y, r, g, rang) { return arbreIle(essenceIle("feuillu", rang == null ? 3 : rang, g), x, y + r, r / 5.8, g); }
+  function svgSapin(x, y, h, g, rang) { return arbreIle(essenceIle("pin", rang == null ? 3 : rang, g), x, y, h / 14, g); }
   // Victor (2026-11-29) : « les grottes sont trop similaires et pas assez intégrées ». Chaque grotte s'ouvre dans un
   // affleurement de granit qui sort de la lande : quatre silhouettes (dôme, chaos haut, dalle basse, bloc penché), quatre
   // roches, une bouche propre à chacune, de l'herbe au sommet, des blocs éboulés et un buisson au pied.
@@ -7095,7 +7191,21 @@ function demarrerJeu() {
     // Un buisson rond peint au sol (haies, ajoncs, fourrés) : une ombre, une masse sombre, un reflet, parfois des fleurs.
     function buisson(x, y, r, g, fleur) {
       r *= loin(y);
-      return '<ellipse cx="' + fx(x + r * 0.5) + '" cy="' + fx(y + r * 0.55) + '" rx="' + fx(r * 1.1) + '" ry="' + fx(r * 0.45) + '" fill="rgba(45,50,25,.28)"/><ellipse cx="' + fx(x) + '" cy="' + fx(y) + '" rx="' + fx(r) + '" ry="' + fx(r * 0.8) + '" fill="' + ["#36792F", "#46872F", "#2B6E32", "#5B902E"][g % 4] + '"/><ellipse cx="' + fx(x - r * 0.3) + '" cy="' + fx(y - r * 0.3) + '" rx="' + fx(r * 0.5) + '" ry="' + fx(r * 0.36) + '" fill="#9FBB39" opacity=".85"/>' + (fleur ? '<circle cx="' + fx(x + r * 0.3) + '" cy="' + fx(y - r * 0.1) + '" r=".9" fill="' + fleur + '"/><circle cx="' + fx(x - r * 0.1) + '" cy="' + fx(y + r * 0.3) + '" r=".8" fill="' + fleur + '"/>' : "");
+      // Victor (2026-12-16) : les buissons dans le style des planches, chacun une espèce de l'âge : ajonc (fleur jaune),
+      // bruyère (fleur mauve), ronce, aubépine ou prunellier ; à l'âge glaciaire, bouleau nain et dryade.
+      var esp = ag < 1 ? (g % 3 ? "bouleau-nain" : "dryade") : fleur === "#FFD823" && ag >= 2 ? "ajonc" : fleur && ag >= 2 ? "bruyere" : ag < 2 || g % 3 === 0 ? "ronce" : g % 3 === 1 ? "aubepine" : "prunellier",
+        C = BUISSON_ESP[esp], w = r * 0.5, d = "", i, rx = r * (esp === "bruyere" ? 1.15 : 1), ry = r * (esp === "bruyere" ? 0.62 : 0.8);
+      if (esp === "ajonc") for (i = 0; i < 7; i++) { var aa = -2.6 + i * 0.36; d += "M" + fx(x + Math.cos(aa) * rx * 0.7) + " " + fx(y + Math.sin(aa) * ry * 0.7) + "l" + fx(Math.cos(aa) * r * 0.45) + " " + fx(Math.sin(aa) * r * 0.45); }
+      else if (esp === "bruyere") for (i = 0; i < 6; i++) { var bx = x - rx * 0.75 + rx * 1.5 * (i + 0.5) / 6; d += "M" + fx(bx) + " " + fx(y - ry * 0.2) + "v" + fx(-r * (0.7 + (g >>> i) % 3 * 0.15)); }
+      else if (esp === "ronce") d = "M" + fx(x - rx * 0.6) + " " + fx(y - ry * 0.2) + "q" + fx(rx * 0.5) + " " + fx(-ry * 1.3) + " " + fx(rx * 1.5) + " " + fx(-ry * 0.1) + "M" + fx(x - rx * 0.1) + " " + fx(y - ry * 0.5) + "q" + fx(-rx * 0.7) + " " + fx(-ry * 0.8) + " " + fx(-rx * 1.1) + " " + fx(ry * 0.5);
+      else d = "M" + fx(x - w) + " " + fx(y + ry * 0.35) + "q" + fx(w) + " " + fx(w * 0.8) + " " + fx(2 * w) + " 0M" + fx(x + w * 0.1) + " " + fx(y - ry * 0.15) + "q" + fx(w * 0.7) + " " + fx(w * 0.6) + " " + fx(1.4 * w) + " 0";
+      var fl = C.f ? [[0.3, -0.1], [-0.25, 0.2], [0.05, -0.45], [-0.5, -0.2], [0.55, 0.25]].slice(0, esp === "ajonc" ? 5 : esp === "dryade" ? 2 : 3).map(function (p) { return "M" + fx(x + rx * p[0]) + " " + fx(y + ry * p[1]) + "h0"; }).join("") : "";
+      return '<ellipse cx="' + fx(x + r * 0.5) + '" cy="' + fx(y + r * 0.55) + '" rx="' + fx(r * 1.1) + '" ry="' + fx(r * 0.45) + '" fill="rgba(45,50,25,.28)"/>' +
+        '<ellipse cx="' + fx(x) + '" cy="' + fx(y) + '" rx="' + fx(rx) + '" ry="' + fx(ry) + '" fill="' + C.v[3] + '" stroke="' + ENCRE_ARBRE + '" stroke-width=".55"/>' +
+        '<ellipse cx="' + fx(x - rx * 0.14) + '" cy="' + fx(y - ry * 0.16) + '" rx="' + fx(rx * 0.78) + '" ry="' + fx(ry * 0.74) + '" fill="' + C.v[0] + '"/>' +
+        '<ellipse cx="' + fx(x - rx * 0.34) + '" cy="' + fx(y - ry * 0.36) + '" rx="' + fx(rx * 0.4) + '" ry="' + fx(ry * 0.34) + '" fill="' + C.v[2] + '"/>' +
+        '<path d="' + d + '" stroke="' + C.t + '" stroke-width=".4" fill="none" stroke-linecap="round" opacity=".8"/>' +
+        (fl ? '<path d="' + fl + '" stroke="' + C.f + '" stroke-width="' + (esp === "dryade" ? 1.8 : 1.3) + '" stroke-linecap="round"/>' : "");
     }
     // La mer, les hauts-fonds, la plage, la terre.
     o += '<defs><linearGradient id="ile-mer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8E9B7"/><stop offset=".1" stop-color="#70DCBC"/><stop offset=".3" stop-color="#2EC5B7"/><stop offset=".66" stop-color="#0A9CA9"/><stop offset="1" stop-color="#015D83"/></linearGradient><linearGradient id="ile-loin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".5"/><stop offset=".45" stop-color="#FFE9A8" stop-opacity="0"/><stop offset=".7" stop-color="#643720" stop-opacity="0"/><stop offset="1" stop-color="#643720" stop-opacity=".1"/></linearGradient></defs>' + DEFS_ILE;
@@ -7319,23 +7429,23 @@ function demarrerJeu() {
     }
     for (var t = 0; t < 520; t++) { var gb = graine("bois" + t), tx0 = BOIS[0] - BOIS[2] + gb % (BOIS[2] * 2), ty0 = BOIS[1] - BOIS[3] + (gb >>> 9) % (BOIS[3] * 2);
       if (dansOvale(tx0, ty0, BOIS) && libre(tx0, ty0, -6) && !debout(gb)) { sol += souche(tx0, ty0); continue; }
-      if (dansOvale(tx0, ty0, BOIS) && libre(tx0, ty0, -6)) plan.push([ty0, gb % 5 < 2 ? svgSapin(tx0, ty0, (13 + gb % 5) * loin(ty0), gb) : svgFeuillu(tx0, ty0 - 5, (5.2 + (gb >>> 4) % 2) * loin(ty0), gb)]); }
+      if (dansOvale(tx0, ty0, BOIS) && libre(tx0, ty0, -6)) plan.push([ty0, gb % 5 < 2 ? svgSapin(tx0, ty0, (13 + gb % 5) * loin(ty0), gb, ag) : svgFeuillu(tx0, ty0 - 5, (5.2 + (gb >>> 4) % 2) * loin(ty0), gb, ag)]); }
     for (var s = 0; s < 440; s++) { var gs = graine("arb" + s), sx = 48 + gs % (W - 96), sy = 100 + (gs >>> 9) % (H - 200);
       if (!libre(sx, sy, 2) || dansOvale(sx, sy, MARAIS)) continue;
       if (s % 4 === 0) { sol += svgFleurs(sx, sy, gs); continue; }
       if (!gardeAge(gs)) continue;
       if (!debout(gs)) { if (s % 2) sol += souche(sx, sy); continue; }
-      plan.push([sy, gs % 7 === 0 ? svgSapin(sx, sy, (13 + gs % 4) * loin(sy), gs) : svgFeuillu(sx, sy - 5, (5 + (gs >>> 4) % 2.4) * loin(sy), gs)]); }
+      plan.push([sy, gs % 7 === 0 ? svgSapin(sx, sy, (13 + gs % 4) * loin(sy), gs, ag) : svgFeuillu(sx, sy - 5, (5 + (gs >>> 4) % 2.4) * loin(sy), gs, ag)]); }
     // Des bosquets : des arbres serrés par petits groupes, comme sur les îles où le vent ne laisse pousser qu'à l'abri.
     for (var bq = 0; bq < 34; bq++) { var gq = graine("bosquet" + bq), qx = 70 + gq % (W - 140), qy = 130 + (gq >>> 9) % (H - 260);
       if (!libre(qx, qy, 14) || dansOvale(qx, qy, MARAIS) || dansOvale(qx, qy, BOIS)) continue;
       for (var qa = 0, qn = 4 + (gq >>> 5) % 5; qa < qn; qa++) { var ga = graine("bq" + bq + "-" + qa), ax = qx + (ga % 31) - 15, ay = qy + ((ga >>> 6) % 19) - 9;
         if (!libre(ax, ay, 2) || !gardeAge(ga)) continue;
         if (!debout(ga)) { sol += souche(ax, ay); continue; }
-        plan.push([ay, ga % 6 === 0 ? svgSapin(ax, ay, (13 + ga % 4) * loin(ay), ga) : svgFeuillu(ax, ay - 5, (5.4 + (ga >>> 4) % 2.6) * loin(ay), ga)]); }
+        plan.push([ay, ga % 6 === 0 ? svgSapin(ax, ay, (13 + ga % 4) * loin(ay), ga, ag) : svgFeuillu(ax, ay - 5, (5.4 + (ga >>> 4) % 2.6) * loin(ay), ga, ag)]); }
       sol += buisson(qx - 12, qy + 8, 4, gq) + buisson(qx + 13, qy + 7, 3.4, gq + 1); }
     for (var z = 0; z < 150; z++) { var gz = graine("ros" + z), zx = MARAIS[0] - MARAIS[2] + gz % (MARAIS[2] * 2), zy = MARAIS[1] - MARAIS[3] + (gz >>> 9) % (MARAIS[3] * 2);
-      if (dansOvale(zx, zy, MARAIS) && surTerre(zx, zy, 0.93)) plan.push([zy, z % 5 === 4 ? svgFeuillu(zx, zy - 4, 4, 2) : svgRoseaux(zx, zy, gz)]); }
+      if (dansOvale(zx, zy, MARAIS) && surTerre(zx, zy, 0.93)) plan.push([zy, z % 5 === 4 ? arbreIle(essenceIle("eau", ag, gz), zx, zy, 0.75 * loin(zy), gz) : svgRoseaux(zx, zy, gz)]); }
     // Des mégalithes, comme sur les îles de granit de l'Atlantique : un dolmen sur la côte basse, visible de la mer,
     // et deux pierres levées sur le plateau. Décor seulement, sous le brouillard tant qu'on n'est pas passé par là.
     function megalithe(x, y, genre) {
