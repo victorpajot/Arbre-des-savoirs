@@ -1377,7 +1377,7 @@ svg.grille .interro { transition: opacity .3s; }
 .ile-quete-sac span.ok { border-style: solid; border-color: var(--good); } .ile-quete-sac span.ok svg { opacity: 1; filter: none; } .ile-quete-sac small { font-size: 12px; line-height: 1.2; }
 .explorer { position: fixed; inset: 0; z-index: 57; background: #2F7FB0; display: flex; flex-direction: column; }
 .ex-vue { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; } .ex-vue > svg { display: block; position: relative; width: 100%; height: 100%; } .ex-decor { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .ex-sc text { font-family: var(--f-body); }
-.explorer .ile-etiquette { transform-box: fill-box; transform-origin: 50% 50%; transform: scale(var(--ek, 1)); } .explorer.pres .ile-pastille, .explorer.dedans .ile-etiquette { display: none; } .explorer .ile-parcelle { pointer-events: none; outline: none; } .explorer .ile-hm { transition: opacity .4s, visibility 0s; } .explorer.dedans .ile-hm { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s, visibility 0s .4s; }
+.explorer .ile-etiquette { transform-box: fill-box; transform-origin: 50% 50%; transform: scale(var(--ek, 1)); } .explorer.pres .ile-pastille, .explorer.dedans .ile-etiquette { display: none; } .explorer .ile-parcelle { pointer-events: none; outline: none; } .explorer .ile-hm { transition: opacity .4s, visibility 0s; } .explorer.dedans .ile-hm { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s, visibility 0s .4s; } .explorer.reel.dedans .ile-hm { opacity: 1; visibility: visible; }
 .explorer .ex-vue .hc { display: none !important; }
 /* Dans un dessin vectoriel, une animation continue de tourner sous un parent caché : on la met en pause. */
 .explorer .ex-vue .hc *, .explorer:not(.dedans) .ex-scene * { animation-play-state: paused !important; }
@@ -2958,12 +2958,12 @@ function demarrerJeu() {
     return true;
   }
   function detailsIle() {
-    if (DETAILS_ILE) return DETAILS_ILE;
+    var Fd = echVivant(); if (DETAILS_ILE && DETAILS_ILE.f === Fd) return DETAILS_ILE.s;
     var h = "";
     for (var i = 0; i < 1700; i++) {
       var g = graine("detail" + i), x = 28 + g % (ILE_W - 56), y = 60 + (g >>> 9) % (ILE_H - 120), t = (g >>> 20) % 7, a = (g >>> 5) % 360;
       if (!terreIle(x, y)) continue;
-      h += '<g transform="translate(' + x + "," + y + ")" + (t < 2 ? " rotate(" + a + ")" : "") + '">' + (
+      h += '<g transform="translate(' + x + "," + y + ")" + (Fd < 1 ? " scale(" + Fd + ")" : "") + (t < 2 ? " rotate(" + a + ")" : "") + '">' + (
         t === 0 ? '<path d="M-2 1 L-1.4 -1.4 L1 -1.8 L2.2 .4 L.6 1.8 Z" fill="#8E8A82"/><path d="M-1.4 -1.4 L1 -1.8 L.2 -.2 Z" fill="#B9B4AA"/>' :
         t === 1 ? '<path d="M-1.4 .8 L-.8 -1 L.9 -1.1 L1.5 .5 Z" fill="#A49C8E"/>' :
         t === 2 ? '<ellipse rx="2" ry="1.3" fill="#7A5230"/><ellipse rx="1.2" ry=".7" fill="#C9A26B"/>' :
@@ -2972,7 +2972,7 @@ function demarrerJeu() {
         t === 5 ? '<path d="M-1.6 1 L-1.2 -1.4 M0 1 L0 -1.8 M1.6 1 L1.1 -1.3" stroke="#4E8A3C" stroke-width=".6" stroke-linecap="round"/>' :
         '<path d="M-2 .6 L2 -.6 M-.6 -.9 L.2 1" stroke="#8A6240" stroke-width=".55" stroke-linecap="round"/>') + "</g>";
     }
-    return (DETAILS_ILE = '<g class="ex-details" pointer-events="none">' + h + "</g>");
+    DETAILS_ILE = { f: Fd, s: '<g class="ex-details" pointer-events="none">' + h + "</g>" }; return DETAILS_ILE.s;
   }
   // Victor (2026-11-13) : « Explorer en plein écran ». Un doigt déplace, deux doigts zooment, + et − aussi. Les détails
   // n'apparaissent qu'à mi-chemin, les objets de quête que de tout près ; avant, un éclat signale qu'il y a quelque chose.
@@ -2988,16 +2988,20 @@ function demarrerJeu() {
     if (document.querySelector(".explorer")) return;
     fermerFeuille();
     var I = campIle(M.ile(C, P, maintenant()));
-    var z = el('<div class="explorer" role="dialog" aria-modal="true" aria-label="' + __("Explorer l'île") + '"><div class="ex-vue"><canvas class="ex-decor"></canvas>' + svgCarteIle(I) + '<canvas class="ex-fog"></canvas></div><div class="ex-haut"><b>' + __("Explorer l'île") + '</b><button type="button" class="ex-x" aria-label="' + __("Fermer") + '">✕</button></div>' +
+    // F : l'échelle du vivant (explorateur, bêtes, objets, distances, vitesses) ; FQ : celle des hameaux ; FG : grottes.
+    var F = echVivant(), FQ = echHameau(), FG = echGrotte();
+    var z = el('<div class="explorer' + (F < 1 ? " reel" : "") + '" role="dialog" aria-modal="true" aria-label="' + __("Explorer l'île") + '"><div class="ex-vue"><canvas class="ex-decor"></canvas>' + svgCarteIle(I) + '<canvas class="ex-fog"></canvas></div><div class="ex-haut"><b>' + __("Explorer l'île") + '</b><button type="button" class="ex-x" aria-label="' + __("Fermer") + '">✕</button></div>' +
       '<div class="ex-zoom"><button type="button" data-z="1" aria-label="' + __("Zoomer") + '">+</button><button type="button" data-z="-1" aria-label="' + __("Dézoomer") + '">−</button></div><div class="ex-bas"></div></div>');
     var vueE = z.querySelector(".ex-vue"), svg = vueE.querySelector("svg"), bas = z.querySelector(".ex-bas");
     svg.removeAttribute("width"); svg.removeAttribute("height"); svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
     // Victor (2026-11-13) : en zoomant fort, on doit voir autant qu'en entrant dans le quartier. La scène de chaque
     // quartier fondé (bâtiments, habitants qui vont et viennent) se pose sur son hameau et apparaît de tout près.
     var scenes = '<defs><filter id="ex-flou" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>' + I.quartiers.map(function (q, i) {
-      if (!(q.fonde || q.camp) || !q.position) return "";
+      // À l'échelle réelle, la scène dessinée du quartier (à l'échelle du jeu) n'a plus sa place : le hameau de la carte,
+      // ses maisons et ses habitants sont déjà à la bonne taille.
+      if (!(q.fonde || q.camp) || !q.position || F < 1) return "";
       var sq = svgQuartier(q, true, vieuxCampDe(q, I)), m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(sq); if (!m) return "";
-      var w = 48, h = w * m[2] / m[1], x = q.position[0] * ILE_W - w / 2, y = q.position[1] * ILE_H - h / 2;
+      var w = 48 * FQ, h = w * m[2] / m[1], x = q.position[0] * ILE_W - w / 2, y = q.position[1] * ILE_H - h / 2;
       return '<mask id="exm' + i + '"><rect x="' + (x + 2).toFixed(1) + '" y="' + (y + 2).toFixed(1) + '" width="' + (w - 4) + '" height="' + (h - 4).toFixed(1) + '" rx="5" fill="#fff" filter="url(#ex-flou)"/></mask>' +
         '<g class="ex-scene" data-scene="' + esc(q.id) + '" mask="url(#exm' + i + ')">' + sq.replace(/^<svg /, '<svg x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w + '" height="' + h.toFixed(1) + '" ') + "</g>"; }).join("").replace(/class="ile-scene"/g, 'class="ex-sc"');
     svg.insertAdjacentHTML("beforeend", detailsIle() + scenes + '<g class="ex-interdit" pointer-events="none"></g><g class="ex-objets"></g><g class="ex-acteurs"></g>');
@@ -3008,11 +3012,11 @@ function demarrerJeu() {
       if (!brume) return;
       var b = base(), w = Math.max(1, Math.round(b.r.width)), h = Math.max(1, Math.round(b.r.height)), e = b.r.width / (b.w / S.k), x0 = S.x - b.w / S.k / 2, y0 = S.y - b.h / S.k / 2;
       if (toile.width !== w || toile.height !== h) { toile.width = w; toile.height = h; }
-      var T = I.quartiers.filter(function (q) { return (q.fonde || q.camp) && q.position; }).map(function (q) { return [(q.position[0] * ILE_W - x0) * e, (q.position[1] * ILE_H + 4 - y0) * e, 96 * e]; });
+      var T = I.quartiers.filter(function (q) { return (q.fonde || q.camp) && q.position; }).map(function (q) { return [(q.position[0] * ILE_W - x0) * e, (q.position[1] * ILE_H + 4 * FQ - y0) * e, 96 * FQ * e]; });
       if (X) T.push([(X.x - x0) * e, (X.y - 4 - y0) * e, vueExp() * 1.9 * e]);
       peindreBrouillard(toile.getContext("2d"), w, h, T);
     }
-    var S = { x: ILE_W / 2, y: ILE_H / 2, k: 1 / ILE_K }, KMAX = 12, message = "";
+    var S = { x: ILE_W / 2, y: ILE_H / 2, k: 1 / ILE_K }, KMAX = 12 / F, message = "";
     // Victor (2026-11-14, soir) : « pourquoi tu ne redessines pas que ce qui est visible ? ». Le navigateur ne peint pas
     // le hors-champ, mais il le garde vivant (styles, animations, masques). Chaque morceau de la carte (hameau, arbre,
     // rocher, scène de quartier, petit détail) connaît donc son cadre ; hors de la vue (avec une marge pour ce qui
@@ -3045,11 +3049,15 @@ function demarrerJeu() {
       var xs = p.map(function (q) { return q[0]; }), ys = p.map(function (q) { return q[1]; }), M = 4;
       return [Math.min.apply(null, xs) - M, Math.min.apply(null, ys) - M, Math.max.apply(null, xs) + M, Math.max.apply(null, ys) + M];
     }
-    function corpsDecor(wx, wy, wx1, wy1) {
+    function corpsDecor(wx, wy, wx1, wy1, e) {
       // Les morceaux d'un même groupe découpé (clip-path) restent ensemble : un découpage par morceau coûterait très cher.
-      var o = MORCEAUX.fixe, cp = null;
+      // Victor (2026-12-16) : « la carte devient immense mais il ne faut charger que ce qui est à l'écran ». De près, la
+      // canopée (sol et arbres à l'échelle réelle) n'est plus prise dans les bandes de la carte entière : elle est
+      // retracée pour la fenêtre seule, à la finesse de l'écran.
+      var o = MORCEAUX.fixe, cp = null, cano = (e || 0) > CANO_RES * 1.5 ? null : false;
       MORCEAUX.liste.forEach(function (p) {
         if (p.b && !(p.b[2] >= wx && p.b[0] <= wx1 && p.b[3] >= wy && p.b[1] <= wy1)) return;
+        if (p.cano && cano !== false) { if (cano) return; cano = canopeeVue(wx, wy, wx1, wy1, Math.min(e, 160)); if (!cano) { cano = false; } else { if ((p.cp || null) !== cp) { if (cp) o += "</g>"; cp = p.cp || null; if (cp) o += '<g clip-path="' + cp + '">'; } o += cano; return; } }
         if ((p.cp || null) !== cp) { if (cp) o += "</g>"; cp = p.cp || null; if (cp) o += '<g clip-path="' + cp + '">'; }
         o += p.s;
       });
@@ -3086,7 +3094,7 @@ function demarrerJeu() {
         [].forEach.call(fond.children, function (n) {
           var t = n.tagName.toLowerCase(), cp = n.getAttribute("clip-path");
           if (t === "defs" || t === "clippath") fixe += xs.serializeToString(n);
-          else if (t === "g" && cp && n.attributes.length === 1 && n.children.length > 20) [].forEach.call(n.children, function (k) { liste.push({ s: ser(k), cp: cp, b: cadre(k) }); });
+          else if (t === "g" && cp && n.attributes.length === 1 && n.children.length > 20) [].forEach.call(n.children, function (k) { liste.push({ s: ser(k), cp: cp, b: cadre(k), cano: k.hasAttribute && k.hasAttribute("data-cano") }); });
           else liste.push({ s: ser(n), b: cadre(n) });
         });
         pls.forEach(function (g) { liste.push({ s: ser(g), b: cadre(g) }); });
@@ -3125,7 +3133,7 @@ function demarrerJeu() {
       wx1 = wx + pw / e; wy1 = wy + ph / e;
       demande = { x: wx, y: wy, x1: wx1, y1: wy1, e: e, m: m, t: performance.now() };
       function rate() { if (n !== nDecor || !z.isConnected) return; demande = null; setTimeout(function () { if (n === nDecor && z.isConnected) { if (decor) peindreDecor(); else tracerDecor(m); } }, 400); }
-      chargerSvg(svgDecor(wx, wy, wx1 - wx, wy1 - wy, pw, ph, corpsDecor(wx, wy, wx1, wy1)), function (im) {
+      chargerSvg(svgDecor(wx, wy, wx1 - wx, wy1 - wy, pw, ph, corpsDecor(wx, wy, wx1, wy1, e)), function (im) {
         if (n !== nDecor || !z.isConnected) return;
         var c;
         try { c = toileLibre(pw, ph); var cx = c.getContext("2d"); cx.clearRect(0, 0, pw, ph); cx.drawImage(im, 0, 0); } catch (x) { rate(); return; }
@@ -3176,7 +3184,7 @@ function demarrerJeu() {
       var b = base(), w = b.w / S.k, h = b.h / S.k;
       S.x = borne(S.x, w / 2, ILE_W - w / 2); S.y = borne(S.y, h / 2, ILE_H - h / 2);
       svg.setAttribute("viewBox", (S.x - w / 2).toFixed(2) + " " + (S.y - h / 2).toFixed(2) + " " + w.toFixed(2) + " " + h.toFixed(2));
-      z.classList.toggle("pres", S.k >= 2); z.classList.toggle("tout-pres", S.k >= 3.2); z.classList.toggle("dedans", S.k >= 4.5); elaguer(S.x - w / 2, S.y - h / 2, w, h);
+      z.classList.toggle("pres", S.k >= 2 / F); z.classList.toggle("tout-pres", S.k >= 3.2 / F); z.classList.toggle("dedans", S.k >= 4.5 / F); elaguer(S.x - w / 2, S.y - h / 2, w, h);
       var ek = Math.min(1, 1.3 / (S.k * ILE_K)).toFixed(3); if (ek !== S.ek) { S.ek = ek; svg.style.setProperty("--ek", ek); }
       peindreDecor(); peindreFog();
     }
@@ -3198,10 +3206,12 @@ function demarrerJeu() {
     var SAC_SOL = '<ellipse cy="3" rx="5" ry="1.4" fill="rgba(0,0,0,.25)"/><path d="M-4 3 C-5.4 -1 -3.4 -3.6 -1.6 -4 L1.6 -4 C3.4 -3.6 5.4 -1 4 3 Z" fill="#9A6B3F"/><path d="M-1.8 -4 L-2.6 -6 L2.6 -6 L1.8 -4 Z" fill="#7A5230"/><path d="M-2.2 -4 H2.2" stroke="#E6D2B0" stroke-width=".8"/><path d="M-2.4 -.6 C-1 .6 1 .6 2.4 -.6" stroke="#7A5230" stroke-width=".7" fill="none"/>';
     function objets() {
       var q = queteActive();
-      svg.querySelector(".ex-objets").innerHTML = sacsPerdus().map(function (k) { var x = Math.round(k.x * ILE_W), y = Math.round(k.y * ILE_H);
-        return '<path class="ex-brille" transform="translate(' + x + "," + y + ')" d="M0 -5 L1.2 -1.2 L5 0 L1.2 1.2 L0 5 L-1.2 1.2 L-5 0 L-1.2 -1.2 Z" fill="#FFF3B0" stroke="#E0A800" stroke-width=".5" pointer-events="none"/><g transform="translate(' + x + "," + y + ') scale(.8)">' + SAC_SOL + "</g>"; }).join("") + (X ? '<g transform="translate(' + FX.toFixed(1) + "," + FY.toFixed(1) + ') scale(.45)">' + PANIER + "</g>" : "") + baiesVues().filter(function (b) { return !(X && X.baies.indexOf(b.id) >= 0) && !baieAuSol(b.id); }).map(function (b) { return '<g class="ex-baie" transform="translate(' + b.x + "," + b.y + ')">' + BUISSON + "</g>"; }).join("") + (X ? X.vus.map(function (v) { return '<g transform="translate(' + v.x.toFixed(1) + "," + v.y.toFixed(1) + ')"><path d="M0 1 V-9" stroke="#5A3B1E" stroke-width="1.3" stroke-linecap="round"/><path d="M0 -9 L7 -7 L0 -4.6 Z" fill="#D94141"/></g>'; }).join("") : "") + (q ? q.objets.filter(function (o) { return !o.chasse && !o.pris && !auSol(o.id) && !(X && X.sac.indexOf(o.id) >= 0); }).map(function (o) {
-        var x = Math.round(o.position[0] * ILE_W), y = Math.round(o.position[1] * ILE_H);
-        return '<path class="ex-brille" transform="translate(' + x + "," + y + ')" d="M0 -5 L1.2 -1.2 L5 0 L1.2 1.2 L0 5 L-1.2 1.2 L-5 0 L-1.2 -1.2 Z" fill="#FFF3B0" stroke="#E0A800" stroke-width=".5" pointer-events="none"/>' + svgObjetQuete(o, x, y, 0.42); }).join("") : "");
+      svg.querySelector(".ex-objets").innerHTML = sacsPerdus().map(function (k) { var x = fx(k.x * ILE_W), y = fx(k.y * ILE_H);
+        return '<path class="ex-brille" transform="translate(' + x + "," + y + ')" d="M0 -5 L1.2 -1.2 L5 0 L1.2 1.2 L0 5 L-1.2 1.2 L-5 0 L-1.2 -1.2 Z" fill="#FFF3B0" stroke="#E0A800" stroke-width=".5" pointer-events="none"/><g transform="translate(' + x + "," + y + ') scale(.8)">' + SAC_SOL + "</g>"; }).join("") + (X ? '<g transform="translate(' + FX.toFixed(1) + "," + FY.toFixed(1) + ') scale(' + (0.45 * (F < 1 ? 2 * F : 1)) + ')">' + PANIER + "</g>" : "") + baiesVues().filter(function (b) { return !(X && X.baies.indexOf(b.id) >= 0) && !baieAuSol(b.id); }).map(function (b) { return '<g class="ex-baie" transform="translate(' + b.x + "," + b.y + ')">' + BUISSON + "</g>"; }).join("") + (X ? X.vus.map(function (v) { return '<g transform="translate(' + v.x.toFixed(1) + "," + v.y.toFixed(1) + ')"><path d="M0 1 V-9" stroke="#5A3B1E" stroke-width="1.3" stroke-linecap="round"/><path d="M0 -9 L7 -7 L0 -4.6 Z" fill="#D94141"/></g>'; }).join("") : "") + (q ? q.objets.filter(function (o) { return !o.chasse && !o.pris && !auSol(o.id) && !(X && X.sac.indexOf(o.id) >= 0); }).map(function (o) {
+        var x = fx(o.position[0] * ILE_W), y = fx(o.position[1] * ILE_H);
+        return '<path class="ex-brille" transform="translate(' + x + "," + y + ')" d="M0 -5 L1.2 -1.2 L5 0 L1.2 1.2 L0 5 L-1.2 1.2 L-5 0 L-1.2 -1.2 Z" fill="#FFF3B0" stroke="#E0A800" stroke-width=".5" pointer-events="none"/>' + svgObjetQuete(o, x, y, 0.42 * F); }).join("") : "");
+      // À l'échelle réelle, éclats et sacs rapetissent comme le reste (l'objet de quête a déjà son échelle).
+      if (F < 1) { var eob = svg.querySelector(".ex-objets"); eob.innerHTML = eob.innerHTML.replace(/transform="translate\(([^)]*)\)"/g, 'transform="translate($1) scale(' + F + ')"'); }
     }
     function panneau(fini) {
       var q = queteActive(), h = "";
@@ -3242,15 +3252,22 @@ function demarrerJeu() {
     // Victor (2026-11-13) : l'expédition. Un habitant part du village ; on touche la carte, il y va. Il ne voit qu'autour
     // de lui, le brouillard se referme derrière. Ce qu'il ramasse ne compte qu'une fois rapporté au village. Des
     // prédateurs rôdent dans le brouillard : s'ils le rattrapent, il est perdu (un habitant de moins), son sac aussi.
-    var X = null, raf = 0, acteurs = svg.querySelector(".ex-acteurs"), EXP = { vue: 34, vite: 21, rode: 8, chasse: 15, flair: 22, lache: 40, betes: 6, portee: 9, dos: 6, surprise: 1 / 3, repere: 1 / 6, bisons: 6, broute: 4, detale: 19, craint: 40, voit: 16, coup: 0.6 };
+    var X = null, raf = 0, acteurs = svg.querySelector(".ex-acteurs"), EXP = { vue: 34 * F, vite: 21 * F, rode: 8 * F, chasse: 15 * F, flair: 22 * F, lache: 40 * F, betes: 6, portee: 9 * F, dos: 6 * F, surprise: 1 / 3, repere: 1 / 6, bisons: 6, broute: 4 * F, detale: 19 * F, craint: 40 * F, voit: 16 * F, coup: 0.6 };
     var fondes = I.quartiers.filter(function (q) { return (q.fonde || q.camp) && q.position; });
     var foyer = fondes.slice().sort(function (a, b) { return (b.habitants || 0) - (a.habitants || 0); })[0] || null;
-    var FX = foyer ? foyer.position[0] * ILE_W : 0, FY = foyer ? foyer.position[1] * ILE_H + 8 : 0;
-    function abri(x, y, m) { return fondes.some(function (q) { return Math.hypot(x - q.position[0] * ILE_W, y - q.position[1] * ILE_H) < m; }); }
+    var FX = foyer ? foyer.position[0] * ILE_W : 0, FY = foyer ? foyer.position[1] * ILE_H + 8 * FQ : 0;
+    // Les rayons d'abri (autour des hameaux) suivent l'échelle des hameaux.
+    function abri(x, y, m) { m *= FQ; return fondes.some(function (q) { return Math.hypot(x - q.position[0] * ILE_W, y - q.position[1] * ILE_H) < m; }); }
     function praticable(x, y) { return surTerre(x, y, 0.95) && !dansOvale(x, y, LAC); }
-    function pointLibre() { for (var n = 0; n < 300; n++) { var x = 30 + Math.random() * (ILE_W - 60), y = 40 + Math.random() * (ILE_H - 80); if (praticable(x, y) && !abri(x, y, 75)) return [x, y]; } return [ILE_CX, 140]; }
+    // À l'échelle réelle, l'île est seize fois plus grande pour l'explorateur : les bêtes vivent autour de lui (même
+    // rapport à sa vue qu'avant sur l'île entière), et non éparpillées sur des kilomètres.
+    function pointLibre() {
+      var cx = X ? X.x : FX, cy = X ? X.y : FY, Rp = F < 1 ? 520 * F : 0;
+      for (var n = 0; n < 300; n++) { var x = Rp ? cx + (Math.random() * 2 - 1) * Rp : 30 + Math.random() * (ILE_W - 60), y = Rp ? cy + (Math.random() * 2 - 1) * Rp : 40 + Math.random() * (ILE_H - 80); if (praticable(x, y) && !abri(x, y, 75) && (!X || !Rp || Math.hypot(x - X.x, y - X.y) > EXP.vue)) return [x, y]; }
+      return Rp ? [cx + Rp, cy] : [ILE_CX, 140];
+    }
     function pas(o, tx, ty, d) {
-      var dx = tx - o.x, dy = ty - o.y, L = Math.hypot(dx, dy); if (L < 0.6) return false;
+      var dx = tx - o.x, dy = ty - o.y, L = Math.hypot(dx, dy); if (L < 0.6 * F) return false;
       var k = Math.min(1, d / L), nx = o.x + dx * k, ny = o.y + dy * k; o.sens = dx < 0 ? -1 : 1;
       // Un obstacle (la mer, le lac) : on le longe, en essayant des caps de plus en plus écartés.
       var cap = Math.atan2(dy, dx), l = Math.min(L, d), ecarts = [0, 0.6, -0.6, 1.2, -1.2, 1.7, -1.7];
@@ -3263,7 +3280,7 @@ function demarrerJeu() {
       var B = foyer ? M.baiesIle(C, P, maintenant()) : null; if (!B) return [];
       return B.buissons.filter(function (b) { return !b.prise; }).map(function (b) {
         for (var k = 0; k < 60; k++) { var g1 = graine("bx" + b.graine + "|" + k), g2 = graine("by" + b.graine + "|" + k), x = 34 + g1 % (ILE_W - 68), y = 50 + g2 % (ILE_H - 100);
-          if (praticable(x, y) && surTerre(x, y, 0.86) && !abri(x, y, 100) && !enMarais(x, y) && !(C.ile.grottes || []).some(function (g) { return Math.hypot(x - g.position[0] * ILE_W, y - g.position[1] * ILE_H) < 24; })) return { id: b.id, x: x, y: y }; }
+          if (praticable(x, y) && surTerre(x, y, 0.86) && !abri(x, y, 100) && !enMarais(x, y) && !(C.ile.grottes || []).some(function (g) { return Math.hypot(x - g.position[0] * ILE_W, y - g.position[1] * ILE_H) < 24 * FG; })) return { id: b.id, x: x, y: y }; }
         return null; }).filter(Boolean);
     }
     // Le dépôt : un panier au centre du village. C'est lui qu'on vise pour rendre ce qu'on rapporte.
@@ -3273,7 +3290,7 @@ function demarrerJeu() {
     function sitesPrets() { return M.ile(C, P, maintenant()).quartiers.filter(function (q) { return q.aOuvrir && !q.aExplorer; }); }
     function lieuRefuse(q, x, y) {
       var r = M.siteRefuse(C, P, q.id, [x / ILE_W, y / ILE_H], maintenant());
-      if (r === "proche" || X.vus.some(function (v) { return v.id !== q.id && Math.hypot(v.x - x, v.y - y) < 70; })) return __("Trop près d'un autre quartier : il faut de la place autour.");
+      if (r === "proche" || X.vus.some(function (v) { return v.id !== q.id && Math.hypot(v.x - x, v.y - y) < 70 * FQ; })) return __("Trop près d'un autre quartier : il faut de la place autour.");
       if (r === "loin") return __("{q} ne se fonde pas ici : son emplacement est {ou}.", { q: tx(q.nomFinal), ou: versOu({ x: q.position[0], y: q.position[1] }) });
       if (r) return __("Trop près du bord de la carte.");
       var port = q.decor === "quai", ray = port ? 16 : 30, ok = true;
@@ -3463,7 +3480,7 @@ function demarrerJeu() {
     function montrer(e, o) { if (o.vueMontree === o.vue) return; o.vueMontree = o.vue; [].forEach.call(e.querySelectorAll(".ex-v"), function (g) { g.style.display = g.getAttribute("data-v") === o.vue ? "" : "none"; }); }
     // Victor (2026-11-14) : l'explorateur paraissait bien plus grand que les survivants. Il est dessiné à l'échelle de
     // la carte, eux à celle de la scène du quartier, bien plus petite : sa taille fond donc à mesure qu'on zoome.
-    function taille() { var h = S.k <= 2.5 ? 6.5 : S.k >= 4.5 ? 3.2 : 6.5 - (S.k - 2.5) / 2 * 3.3; return h / 9.92; }
+    function taille() { var k = S.k * F, h = k <= 2.5 ? 6.5 : k >= 4.5 ? 3.2 : 6.5 - (k - 2.5) / 2 * 3.3; return h / 9.92 * F; }
     // Victor (2026-11-15) : en partant, on peut prendre une torche contre des crédits. Elle éclaire plus loin dans le
     // brouillard et fait reculer les prédateurs qui chargent (effets choisis par Claude, chiffres dans regles.torche).
     var TORCHE = null;
@@ -3494,11 +3511,11 @@ function demarrerJeu() {
       // suffit de passer à côté pour l'observer (bibliothèque Nature).
       X.obs = placerEspeces(); X.vuesEsp = {};
       acteurs.innerHTML = '<g class="ex-gizmo" style="display:none" pointer-events="none"><ellipse rx="30" ry="21" class="ex-gz-sol"/><ellipse rx="30" ry="21" class="ex-gz-bord"/><path d="M0 2 V-13" stroke="#5A3B1E" stroke-width="1.3" stroke-linecap="round"/><path class="ex-gz-fanion" d="M0 -13 L8 -10.6 L0 -8 Z"/></g><circle class="ex-cible" r="2.4"/>' +
-        X.obs.map(function (o) { return '<g class="ex-esp" pointer-events="none" transform="translate(' + o.x.toFixed(1) + "," + o.y.toFixed(1) + ')">' + imageBete(o.id, 0.17) + "</g>"; }).join("") +
-        X.betes.map(function (b) { return '<g class="ex-bete' + (b.bison ? " ex-bison" : "") + '"><g class="ex-corps">' + svgBete(b.esp) + '</g><text class="ex-alerte" y="-7" text-anchor="middle" font-size="7" font-weight="800" fill="#D92B2B">!</text></g>'; }).join("") +
+        X.obs.map(function (o) { return '<g class="ex-esp" pointer-events="none" transform="translate(' + o.x.toFixed(1) + "," + o.y.toFixed(1) + ')">' + imageBete(o.id, 0.17 * F) + "</g>"; }).join("") +
+        X.betes.map(function (b) { return '<g class="ex-bete' + (b.bison ? " ex-bison" : "") + '"><g class="ex-corps">' + svgBete(b.esp) + '</g><text class="ex-alerte" y="' + fx(-7 * F) + '" text-anchor="middle" font-size="' + fx(7 * F) + '" font-weight="800" fill="#D92B2B">!</text></g>'; }).join("") +
         '<g class="ex-explo"><g class="ex-corps"></g></g>';
       X.eb = [].slice.call(acteurs.querySelectorAll(".ex-bete")); X.eo = [].slice.call(acteurs.querySelectorAll(".ex-esp")); X.ee = acteurs.querySelector(".ex-explo"); X.ec = acteurs.querySelector(".ex-cible"); X.eg = acteurs.querySelector(".ex-gizmo"); habiller(); preparerDevant(); peindreInterdit();
-      z.classList.add("expe"); S.k = Math.max(S.k, 4.6); S.x = FX; S.y = FY;
+      z.classList.add("expe"); S.k = Math.max(S.k, 4.6 / F); S.x = FX; S.y = FY;
       message = __("Touche la carte : l'explorateur y va. Ce qu'il trouve se rapporte au panier, au centre du village.") + (nbP ? " " + __("Fuis les prédateurs, marqués d'un « ! » quand ils te chassent.") : "") + (nbB + nbS ? " " + __("Le gibier donne de la viande et des peaux : touche une bête en l'approchant par-derrière. Chaque bête abattue est une bête de moins sur l'île.") : "") + " " + __("Passe près d'une bête ou d'une plante pour l'observer : elle rejoint ta collection Nature.") + (torche ? " " + __("Ta torche fait reculer les bêtes, tes coups portent mieux, et elle ouvre la grotte.") : "");
       objets(); panneau(); dessiner(); appliquer(); raf = requestAnimationFrame(tour);
     }
@@ -3510,7 +3527,7 @@ function demarrerJeu() {
       // Victor (2026-11-15) : le hors-champ masqué suffit contre les clignotements ; le décor reste animé pendant la marche.
       if (X.arret !== !X.marche) { X.arret = !X.marche; X.ee.classList.toggle("arret", X.arret); }
       var vise = X.cible, cx = vise ? vise.x : X.tx, cy = vise ? vise.y : X.ty;
-      X.ec.setAttribute("cx", cx.toFixed(1)); X.ec.setAttribute("cy", cy.toFixed(1)); X.ec.setAttribute("r", vise ? "4.2" : "2.4"); X.ec.style.display = vise || Math.hypot(X.tx - X.x, X.ty - X.y) > 2 ? "" : "none";
+      X.ec.setAttribute("cx", cx.toFixed(1)); X.ec.setAttribute("cy", cy.toFixed(1)); X.ec.setAttribute("r", fx((vise ? 4.2 : 2.4) * F)); X.ec.style.display = vise || Math.hypot(X.tx - X.x, X.ty - X.y) > 2 * F ? "" : "none";
       if (X.visee !== !!vise) { X.visee = !!vise; X.ec.setAttribute("class", "ex-cible" + (vise ? " attaque" : "")); }
       batonner(); masquer();
       X.betes.forEach(function (b, i) { var e = X.eb[i], cl = "ex-bete" + (b.bison ? " ex-bison" : "") + (b.ko ? " ko" : b.chasse ? " chasse" : ""); if (b.cl !== cl) { b.cl = cl; e.setAttribute("class", cl); } if (b.ko) return; e.setAttribute("transform", "translate(" + b.x.toFixed(1) + "," + b.y.toFixed(1) + ")"); e.querySelector(".ex-corps").setAttribute("transform", "scale(" + ((b.vue === "profil" ? b.sens : 1) * f).toFixed(3) + "," + f.toFixed(3) + ")"); montrer(e, b); });
@@ -3531,7 +3548,7 @@ function demarrerJeu() {
     }
     function relever() {
       X.gel = 0; X.x = X.tx = FX; X.y = X.ty = FY; habiller();
-      X.betes.forEach(function (b) { b.chasse = false; b.alerte = 0; if (!b.bison && Math.hypot(b.x - FX, b.y - FY) < 110) { var p = pointLibre(); b.x = b.wx = p[0]; b.y = b.wy = p[1]; } });
+      X.betes.forEach(function (b) { b.chasse = false; b.alerte = 0; if (!b.bison && Math.hypot(b.x - FX, b.y - FY) < 110 * FQ) { var p = pointLibre(); b.x = b.wx = p[0]; b.y = b.wy = p[1]; } });
       S.x = FX; S.y = FY;
     }
     function tour(t) {
@@ -3547,12 +3564,14 @@ function demarrerJeu() {
       X.betes.forEach(function (b) {
         if (b.ko) return;
         var d = Math.hypot(b.x - X.x, b.y - X.y), ax = b.x, ay = b.y;
+        // Restée loin derrière (l'île est immense à cette échelle) : elle revient rôder autour de l'explorateur.
+        if (F < 1 && d > 700 * F && !b.chasse) { var pr0 = pointLibre(); b.x = b.wx = pr0[0]; b.y = b.wy = pr0[1]; d = Math.hypot(b.x - X.x, b.y - X.y); ax = b.x; ay = b.y; }
         if (b.bison) {
           // Il broute et va d'un pré à l'autre ; un prédateur proche, ou l'explorateur vu de face, et il détale à l'opposé.
           var danger = null, dm = EXP.craint;
           X.betes.forEach(function (o) { if (o.bison || o.ko) return; var dd = Math.hypot(o.x - b.x, o.y - b.y); if (dd < dm) { dm = dd; danger = o; } });
           if (!danger && (performance.now() < (b.fuite || 0) || (d < EXP.voit && (X.x - b.x) * (b.dx || 0) + (X.y - b.y) * (b.dy || 0) > 0))) danger = X;
-          if (danger) { var af = Math.atan2(b.y - danger.y, b.x - danger.x), fx = b.x + Math.cos(af) * 30, fy = b.y + Math.sin(af) * 30; if (!praticable(fx, fy)) { var pb = pointLibre(); fx = pb[0]; fy = pb[1]; } b.wx = fx; b.wy = fy; pas(b, fx, fy, EXP.detale * dt); }
+          if (danger) { var af = Math.atan2(b.y - danger.y, b.x - danger.x), fx = b.x + Math.cos(af) * 30 * F, fy = b.y + Math.sin(af) * 30 * F; if (!praticable(fx, fy)) { var pb = pointLibre(); fx = pb[0]; fy = pb[1]; } b.wx = fx; b.wy = fy; pas(b, fx, fy, EXP.detale * dt); }
           else if (!pas(b, b.wx, b.wy, EXP.broute * dt)) { var pw = pointLibre(); b.wx = pw[0]; b.wy = pw[1]; }
           if (abri(b.x, b.y, 46)) { b.x = ax; b.y = ay; var pv = pointLibre(); b.wx = pv[0]; b.wy = pv[1]; }
           if (Math.abs(b.x - ax) + Math.abs(b.y - ay) > 0.01) { b.dx = b.x - ax; b.dy = b.y - ay; }
@@ -3570,18 +3589,18 @@ function demarrerJeu() {
         if (b.chasse) pas(b, X.x, X.y, EXP.chasse * dt); else if (!pas(b, b.wx, b.wy, EXP.rode * dt)) { var p = pointLibre(); b.wx = p[0]; b.wy = p[1]; }
         if (abri(b.x, b.y, 46)) { b.x = ax; b.y = ay; b.chasse = false; var p2 = pointLibre(); b.wx = p2[0]; b.wy = p2[1]; }
         if (Math.abs(b.x - ax) + Math.abs(b.y - ay) > 0.01) { b.vue = allure(b.x - ax, b.y - ay); b.dx = b.x - ax; b.dy = b.y - ay; }
-        if (!sauf && Math.hypot(b.x - X.x, b.y - X.y) < 5) pris = true;
+        if (!sauf && Math.hypot(b.x - X.x, b.y - X.y) < 5 * F) pris = true;
       });
       if (pris) attrape();
       else {
         var q = queteActive();
         if (q) q.objets.forEach(function (o) {
-          if (o.chasse || o.pris || X.sac.indexOf(o.id) >= 0 || Math.hypot(o.position[0] * ILE_W - X.x, o.position[1] * ILE_H - X.y) > 7) return;
+          if (o.chasse || o.pris || X.sac.indexOf(o.id) >= 0 || Math.hypot(o.position[0] * ILE_W - X.x, o.position[1] * ILE_H - X.y) > 7 * F) return;
           if (auSol(o.id)) return;
           X.sac.push(o.id); message = tx(o.trouve || o.nom) + " " + __("Reste à le rapporter au village."); objets(); panneau();
         });
         // Le sac d'un explorateur perdu : on reprend tout ce qu'il contenait (ce qui a été rapporté autrement est laissé).
-        var ksol = sacsPerdus().filter(function (k) { return Math.hypot(k.x * ILE_W - X.x, k.y * ILE_H - X.y) < 7; })[0];
+        var ksol = sacsPerdus().filter(function (k) { return Math.hypot(k.x * ILE_W - X.x, k.y * ILE_H - X.y) < 7 * F; })[0];
         if (ksol) {
           P.sacsPerdus = sacsPerdus().filter(function (k) { return k !== ksol; });
           if (q) q.objets.forEach(function (o) { if (ksol.objets.indexOf(o.id) >= 0 && !o.pris && X.sac.indexOf(o.id) < 0) X.sac.push(o.id); });
@@ -3591,7 +3610,7 @@ function demarrerJeu() {
         // Les grottes : on y entre en marchant sur leur bouche. L'expédition attend dehors, puis reprend. Victor
         // (2026-11-17) : plusieurs grottes, chacune n'existe qu'à partir de son âge (lu une fois par expédition).
         X.grottes = X.grottes || M.grottesIle(C, P).filter(function (g) { return g.presente; });
-        var Ge = X.grottes.filter(function (g) { return Math.hypot(g.position[0] * ILE_W - X.x, g.position[1] * ILE_H + 4 - X.y) < 7; })[0], Gd = Ge && C.ile.grottes.filter(function (g) { return g.id === Ge.id; })[0];
+        var Ge = X.grottes.filter(function (g) { return Math.hypot(g.position[0] * ILE_W - X.x, g.position[1] * ILE_H + 4 * FG - X.y) < 7 * FG; })[0], Gd = Ge && C.ile.grottes.filter(function (g) { return g.id === Ge.id; })[0];
         if (Ge) {
           if (!Ge.ouverte) { if (!X.noir) { X.noir = true; X.y += 9; X.tx = X.x; X.ty = X.y; X.vue = "dos"; message = __("Une grotte ! ") + tx(Gd.noir || { fr: "Il fait noir là-dedans." }); panneau(); alerter(message); } }
           else if (!X.torche) { if (!X.noir) { X.noir = true; X.y += 9; X.tx = X.x; X.ty = X.y; X.vue = "dos"; M.trouverGrotte(C, P, Ge.id, maintenant()); sauver(); message = __("Une grotte ! ") + tx(Gd.sans_torche || Gd.noir || { fr: "Il fait noir là-dedans." }); panneau(); alerter(message); } }
@@ -3601,12 +3620,12 @@ function demarrerJeu() {
             return;
           }
         } else if (X.sorti || X.noir) { X.sorti = false; X.noir = false; }
-        X.betes.forEach(function (b) { if (!b.ko && Math.hypot(b.x - X.x, b.y - X.y) < 16) observer(b.esp); });
-        X.obs.forEach(function (o) { if (Math.hypot(o.x - X.x, o.y - X.y) < o.r) observer(o.id); });
+        X.betes.forEach(function (b) { if (!b.ko && Math.hypot(b.x - X.x, b.y - X.y) < 16 * F) observer(b.esp); });
+        X.obs.forEach(function (o) { if (Math.hypot(o.x - X.x, o.y - X.y) < o.r * F) observer(o.id); });
         // Le hors-champ masqué : seules les espèces fixes proches de l'explorateur restent dans le dessin.
-        if (!X.horsT || t - X.horsT > 300) { X.horsT = t; X.obs.forEach(function (o, i) { var on = Math.hypot(o.x - X.x, o.y - X.y) < 150; if (o.on !== on) { o.on = on; X.eo[i].style.display = on ? "" : "none"; } }); }
-        baiesVues().forEach(function (b) { if (X.baies.indexOf(b.id) >= 0 || Math.hypot(b.x - X.x, b.y - X.y) > 7) return; X.baies.push(b.id); message = __("Des baies mûres. Dans le sac : reste à les rapporter au village."); objets(); panneau(); });
-        if ((X.sac.length || X.vus.length || X.baies.length || X.viande) && Math.hypot(X.x - FX, X.y - FY) < 9) {
+        if (!X.horsT || t - X.horsT > 300) { X.horsT = t; X.obs.forEach(function (o, i) { var on = Math.hypot(o.x - X.x, o.y - X.y) < 150 * F; if (o.on !== on) { o.on = on; X.eo[i].style.display = on ? "" : "none"; } }); }
+        baiesVues().forEach(function (b) { if (X.baies.indexOf(b.id) >= 0 || Math.hypot(b.x - X.x, b.y - X.y) > 7 * F) return; X.baies.push(b.id); message = __("Des baies mûres. Dans le sac : reste à les rapporter au village."); objets(); panneau(); });
+        if ((X.sac.length || X.vus.length || X.baies.length || X.viande) && Math.hypot(X.x - FX, X.y - FY) < 9 * FQ) {
           var der = null, n = X.sac.length, noms = [], cb = X.baies.length ? M.cueillirBaies(C, P, X.baies, maintenant()) : null; X.baies = [];
           var cv = X.viande ? M.rapporterViande(C, P, X.viande, maintenant()) : null; X.viande = 0;
           if (q) X.sac.forEach(function (id) { der = M.ramasserIle(C, P, q.id, id, maintenant()) || der; }); X.sac = [];
@@ -6718,6 +6737,14 @@ function demarrerJeu() {
   // vers la mer, de surface égale. Ceux des arbres fermés restent sous la brume.
   // Victor (2026-11-18) : « agrandir l'île, quatre fois la taille actuelle ». Les deux côtés doublent (ILE_K) : le relief
   // suit, les hameaux, les arbres et les grottes gardent leur taille, donc quatre fois plus de place entre eux.
+  // Victor (2026-12-16) : « Rétrécis tout, les grottes, les personnages, tout. Il faudra aussi adapter les distances
+  // parcourues ». Avec les relevés réels (masque OSM chargé), tout ce qui vit passe à l'échelle de la carte (9,4 m par
+  // unité) : explorateur, bêtes, objets, distances et vitesses ×1/16 (une silhouette d'environ 3 m, un peu plus que le
+  // vrai pour rester lisible), grottes ×0,12, hameaux ×0,45 (EP de svgCarteIle). Sans relevés, rien ne change.
+  function ileReelle() { return !!(RELIEF && RELIEF.osm && RELIEF.osm.milieux && RELIEF.osm.milieux.D); }
+  function echVivant() { return ileReelle() ? 1 / 16 : 1; }
+  function echHameau() { return ileReelle() ? 0.45 : 1; }
+  function echGrotte() { return ileReelle() ? 0.12 : 1; }
   var ILE_K = 2, ILE_W = 720, ILE_H = 1220, ILE_CX = 360, ILE_CY = 624, ILE_RX = 270, ILE_RY = 536;
   // Victor (2026-11-29) : plus de volcan. L'île prend modèle sur l'île d'Yeu : une côte est basse et lisse (plages, anse
   // du port), une côte ouest « sauvage » déchiquetée (rochers, criques), longue du nord au sud.
@@ -6992,67 +7019,84 @@ function demarrerJeu() {
   // buisson y est posé à cette taille, en tampons tracés sur un canevas (des dizaines de milliers : impossible en
   // nœuds SVG). Le résultat, découpé en bandes, entre dans la carte en images : décor immobile, Explorer le trace comme
   // le reste. Une case sur quelques-unes reste vide selon l'âge (ARBRES_AGE) et la forêt qui reste (kf).
-  var CANO_RES = 4, CANO_BANDE = 160, CANO_CACHE = {};
+  var CANO_RES = 4, CANO_BANDE = 160, CANO_CACHE = {}, CANO_PARAM = null, CANO_TAMPONS = {};
   var CANO_SOL = { 1: [94, 122, 42, 1], 2: [214, 150, 56, 0.6], 3: [170, 172, 64, 0.75], 4: [168, 168, 70, 0.85], 5: [31, 187, 194, 1], 7: [222, 214, 90, 0.5], 8: [158, 148, 132, 1] };
+  // Un tampon par essence et par taille (en pixels) : ombre portée au sud-est, trait d'encre, masse, côté ombré, reflet.
+  function canoTampon(esp, r) {
+    var c = CANO_TAMPONS[esp + r]; if (c) return c;
+    var v = ARBRE_ESP[esp].v, n = Math.ceil(r * 2.6 + 4), cv = document.createElement("canvas"); cv.width = cv.height = n; var g = cv.getContext("2d"), m = Math.round(n / 2.6);
+    var ep = Math.max(0.7, r * 0.12);
+    function rond(x, y, rr, f) { g.beginPath(); g.arc(x, y, rr, 0, 6.2832); g.fillStyle = f; g.fill(); }
+    rond(m + r * 0.45, m + r * 0.5, r, "rgba(30,40,18,.38)");
+    rond(m, m, r + ep, "#2B2A17"); rond(m, m, r, v[3]); rond(m - r * 0.18, m - r * 0.2, r * 0.78, v[0]); rond(m - r * 0.38, m - r * 0.42, r * 0.34, v[2]);
+    // De près, le houppier se lit en touffes, comme les arbres dessinés de la carte.
+    if (r > 14) for (var k = 0; k < 7; k++) { var a = k * 0.9 + 0.3, d = r * (k % 2 ? 0.5 : 0.28); rond(m + Math.cos(a) * d - r * 0.08, m + Math.sin(a) * d - r * 0.1, r * 0.2, k % 3 ? v[1] : v[2]); }
+    return (CANO_TAMPONS[esp + r] = { cv: cv, m: m });
+  }
+  function canoHache(i, j, s) { var x = Math.imul(i * 73856093 ^ j * 19349663 ^ s * 83492791, 2654435761); x ^= x >>> 15; x = Math.imul(x, 2246822519); return (x ^ (x >>> 13)) >>> 0; }
+  // Le sol (aplats nets) et les arbres d'un rectangle de la carte [X0, X1[ × [Y0, Y1[, à R pixels par unité, sur un
+  // canevas opaque (fond d'herbe). Les arbres viennent d'une grille commune à toute la carte : une même fenêtre, à
+  // n'importe quel zoom, montre les mêmes arbres aux mêmes places.
+  function canopeeFenetre(rang, garde, kf, X0, Y0, X1, Y1, R) {
+    var Mi = RELIEF.osm.milieux, L = Mi.l, H = Mi.h, D = Mi.D;
+    var cw = Math.max(1, Math.round((X1 - X0) * R)), ch = Math.max(1, Math.round((Y1 - Y0) * R));
+    var cv = document.createElement("canvas"); cv.width = cw; cv.height = ch; var g = cv.getContext("2d");
+    g.fillStyle = "#EED74F"; g.fillRect(0, 0, cw, ch);
+    if (rang >= 2) {
+      // Les cases du masque qui touchent le rectangle, plus une de marge pour le lissage, posées sur l'herbe.
+      var i0 = Math.max(0, Math.floor(X0) - 1), j0 = Math.max(0, Math.floor(Y0) - 1), i1 = Math.min(L, Math.ceil(X1) + 1), j1 = Math.min(H, Math.ceil(Y1) + 1), lw = i1 - i0, lh = j1 - j0;
+      if (lw > 0 && lh > 0) {
+        var pc = document.createElement("canvas"); pc.width = lw; pc.height = lh; var pg = pc.getContext("2d"), id = pg.createImageData(lw, lh), px = id.data;
+        for (var y = 0; y < lh; y++) for (var x = 0; x < lw; x++) { var c = CANO_SOL[D[(j0 + y) * L + i0 + x]]; if (!c) continue; var q = (y * lw + x) * 4;
+          px[q] = c[0] * c[3] + 238 * (1 - c[3]); px[q + 1] = c[1] * c[3] + 215 * (1 - c[3]); px[q + 2] = c[2] * c[3] + 79 * (1 - c[3]); px[q + 3] = 255; }
+        pg.putImageData(id, 0, 0);
+        // Agrandi avec un léger flou puis seuillé : des contours nets et arrondis, sans marches d'escalier ni fondu.
+        var ac = document.createElement("canvas"); ac.width = cw; ac.height = ch; var a2 = ac.getContext("2d");
+        a2.filter = "blur(" + (R * 0.6).toFixed(1) + "px)"; a2.imageSmoothingEnabled = true; a2.drawImage(pc, (i0 - X0) * R, (j0 - Y0) * R, lw * R, lh * R); a2.filter = "none";
+        var ad = a2.getImageData(0, 0, cw, ch), ap = ad.data; for (var k2 = 3; k2 < ap.length; k2 += 4) ap[k2] = ap[k2] >= 128 ? 255 : 0;
+        a2.putImageData(ad, 0, 0); g.drawImage(ac, 0, 0);
+      }
+    }
+    // Les arbres, rangée par rangée (ceux du bas recouvrent ceux du haut), avec deux unités de marge autour du
+    // rectangle pour que les houppiers coupés par le bord se prolongent.
+    var pas = 1.1;
+    for (var j = Math.floor((Y0 - 2) / pas); j * pas < Y1 + 2; j++) for (var i = Math.floor((X0 - 2) / pas); i * pas < X1 + 2; i++) {
+      var hs = canoHache(i, j, 7), tx = i * pas + ((hs & 255) / 255 - 0.5) * 0.9, ty = j * pas + (((hs >>> 8) & 255) / 255 - 0.5) * 0.9;
+      var ci = Math.round(tx), cj = Math.round(ty); if (ci < 0 || cj < 0 || ci >= L || cj >= H) continue;
+      var code = D[cj * L + ci], p = (hs >>> 16) % 100, esp, r;
+      if (code === 1) { if (p >= (rang < 1 ? 14 : rang < 2 ? 45 : 100 * garde)) continue; if ((hs >>> 3) % 100 >= kf * 100 && rang >= 2) continue;
+        esp = (hs >>> 5) % 5 < 2 ? essenceIle("pin", rang, hs) : essenceIle("feuillu", rang, hs); r = rang < 1 ? 0.35 : 0.55 + ((hs >>> 24) % 3) * 0.125; }
+      else if (code === 3) { if (p >= (rang < 2 ? 25 : 55)) continue; esp = rang < 1 ? "bouleau-nain" : (hs >>> 5) % 3 ? "noisetier" : essenceIle("feuillu", rang, hs); r = rang < 1 ? 0.3 : 0.375 + ((hs >>> 24) % 2) * 0.1; }
+      else if (code === 4) { if (p >= 30) continue; esp = rang < 1 ? "bouleau-nain" : "aulne"; r = 0.45; }
+      else if (code === 2 || code === 7) { if (p >= 6) continue; esp = rang < 1 ? "bouleau-nain" : "noisetier"; r = 0.3; }
+      else continue;
+      var t = canoTampon(esp, Math.max(0.6, Math.round(r * R * 2) / 2)); g.drawImage(t.cv, Math.round((tx - X0) * R - t.m), Math.round((ty - Y0) * R - t.m));
+    }
+    return cv;
+  }
+  // Pour la carte : la canopée de toute l'île en bandes d'images, à CANO_RES pixels par unité, en cache par âge.
+  // Explorer, de près, retrace seulement la fenêtre à l'écran (canopeeVue), à la finesse de l'écran.
   function canopeeIle(rang, garde, kf) {
     var Mi = RELIEF.osm.milieux, cle = rang + "|" + Math.round(garde * 20) + "|" + Math.round(kf * 20);
+    CANO_PARAM = [rang, garde, kf];
     if (CANO_CACHE[cle] != null) return CANO_CACHE[cle];
-    var L = Mi.l, H = Mi.h, D = Mi.D, R = CANO_RES, x0 = L, x1 = 0, y0 = H, y1 = 0;
+    var L = Mi.l, H = Mi.h, D = Mi.D, x0 = L, x1 = 0, y0 = H, y1 = 0;
     for (var k = 0; k < D.length; k++) if (D[k]) { var xx = k % L, yy = (k / L) | 0; if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
     if (x1 < x0) return (CANO_CACHE[cle] = "");
-    x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(L - 1, x1 + 2); y1 = Math.min(H - 1, y1 + 2);
-    var lw = x1 - x0 + 1, ESP = {}, ENC = "#2B2A17";
-    // Un tampon par essence et par taille : ombre portée au sud-est, trait d'encre, masse, côté ombré, reflet.
-    function tampon(esp, r) {
-      var c = ESP[esp + r]; if (c) return c;
-      var v = ARBRE_ESP[esp].v, n = Math.ceil(r * 2 + 4), cv = document.createElement("canvas"); cv.width = cv.height = n; var g = cv.getContext("2d"), m = n / 2 - 0.6;
-      function rond(x, y, rr, f) { g.beginPath(); g.arc(x, y, rr, 0, 6.2832); g.fillStyle = f; g.fill(); }
-      rond(m + r * 0.45, m + r * 0.5, r, "rgba(30,40,18,.38)");
-      rond(m, m, r + 0.7, ENC); rond(m, m, r, v[3]); rond(m - r * 0.18, m - r * 0.2, r * 0.78, v[0]); rond(m - r * 0.38, m - r * 0.42, r * 0.34, v[2]);
-      return (ESP[esp + r] = { cv: cv, m: m });
-    }
-    function h(i, j, s) { var x = Math.imul(i * 73856093 ^ j * 19349663 ^ s * 83492791, 2654435761); x ^= x >>> 15; x = Math.imul(x, 2246822519); return (x ^ (x >>> 13)) >>> 0; }
+    x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(L, x1 + 3); y1 = Math.min(H, y1 + 3);
     var out = "";
-    for (var b0 = y0; b0 <= y1; b0 += CANO_BANDE) {
+    for (var b0 = y0; b0 < y1; b0 += CANO_BANDE) {
       // Chaque bande déborde d'une unité sur la suivante : deux images bord à bord laissent un filet au lissage.
-      var b1 = Math.min(y1 + 1, b0 + CANO_BANDE), lh = Math.min(H - b0, b1 - b0 + 1);
-      // Les aplats : une case par unité, agrandie avec lissage (bords nets à l'échelle de la carte, sans fondu).
-      // Une rangée de plus de chaque côté, pour que le lissage ne marque pas la jointure entre deux bandes.
-      var pc = document.createElement("canvas"); pc.width = lw; pc.height = lh + 2; var pg = pc.getContext("2d"), id = pg.createImageData(lw, lh + 2), px = id.data;
-      if (rang >= 2) for (var y = 0; y < lh + 2; y++) { var yr = b0 - 1 + y; if (yr < 0 || yr >= H) continue;
-        for (var x = 0; x < lw; x++) { var c = CANO_SOL[D[yr * L + x0 + x]]; if (!c) continue; var q = (y * lw + x) * 4;
-          // Couleur déjà posée sur l'herbe (238, 215, 79) : l'aplat est opaque, son contour peut être seuillé.
-          px[q] = c[0] * c[3] + 238 * (1 - c[3]); px[q + 1] = c[1] * c[3] + 215 * (1 - c[3]); px[q + 2] = c[2] * c[3] + 79 * (1 - c[3]); px[q + 3] = 255; } }
-      pg.putImageData(id, 0, 0);
-      // Agrandi avec un léger flou puis seuillé : des contours nets et arrondis, sans marches d'escalier ni fondu.
-      var ac = document.createElement("canvas"); ac.width = lw * R; ac.height = lh * R; var ag2 = ac.getContext("2d");
-      ag2.filter = "blur(" + (R * 0.6) + "px)"; ag2.imageSmoothingEnabled = true; ag2.drawImage(pc, 0, -R, lw * R, (lh + 2) * R); ag2.filter = "none";
-      var ad = ag2.getImageData(0, 0, ac.width, ac.height), ap = ad.data; for (var k2 = 3; k2 < ap.length; k2 += 4) ap[k2] = ap[k2] >= 128 ? 255 : 0;
-      ag2.putImageData(ad, 0, 0);
-      // Sur le fond d'herbe de la carte (#EED74F) : l'image est opaque, la mer est hors du découpage ile-terre.
-      var cv = document.createElement("canvas"); cv.width = lw * R; cv.height = lh * R; var g = cv.getContext("2d");
-      g.fillStyle = "#EED74F"; g.fillRect(0, 0, cv.width, cv.height);
-      g.drawImage(ac, 0, 0);
-      // Les arbres, rangée par rangée (ceux du bas recouvrent ceux du haut), sur une grille commune à toutes les
-      // bandes, avec deux unités de marge de part et d'autre pour que les houppiers coupés par une bande se prolongent.
-      var pas = 1.1;
-      for (var j = Math.floor((b0 - 2) / pas); j * pas < b1 + 2; j++) for (var i = Math.floor(x0 / pas); i * pas <= x1; i++) {
-        var xx2 = i * pas, yy2 = j * pas, hs = h(i, j, 7), tx = xx2 + ((hs & 255) / 255 - 0.5) * 0.9, ty = yy2 + (((hs >>> 8) & 255) / 255 - 0.5) * 0.9;
-        var ci = Math.round(tx), cj = Math.round(ty); if (ci < 0 || cj < 0 || ci >= L || cj >= H) continue;
-        var code = D[cj * L + ci], p = (hs >>> 16) % 100, esp, r;
-        if (code === 1) { if (p >= (rang < 1 ? 14 : rang < 2 ? 45 : 100 * garde)) continue; if ((hs >>> 3) % 100 >= kf * 100 && rang >= 2) continue;
-          esp = (hs >>> 5) % 5 < 2 ? essenceIle("pin", rang, hs) : essenceIle("feuillu", rang, hs); r = rang < 1 ? 1.4 : 2.2 + ((hs >>> 24) % 3) * 0.5; }
-        else if (code === 3) { if (p >= (rang < 2 ? 25 : 55)) continue; esp = rang < 1 ? "bouleau-nain" : (hs >>> 5) % 3 ? "noisetier" : essenceIle("feuillu", rang, hs); r = rang < 1 ? 1.2 : 1.5 + ((hs >>> 24) % 2) * 0.4; }
-        else if (code === 4) { if (p >= 30) continue; esp = rang < 1 ? "bouleau-nain" : "aulne"; r = 1.8; }
-        else if (code === 2 || code === 7) { if (p >= 6) continue; esp = rang < 1 ? "bouleau-nain" : "noisetier"; r = 1.2; }
-        else continue;
-        var t = tampon(esp, r); g.drawImage(t.cv, Math.round((tx - x0) * R - t.m), Math.round((ty - b0) * R - t.m));
-      }
-      // En JPEG : dix fois plus rapide à écrire que le WebP, trois fois plus léger que le PNG.
-      var url = cv.toDataURL("image/jpeg", 0.86);
-      out += '<image href="' + url + '" x="' + x0 + '" y="' + b0 + '" width="' + lw + '" height="' + lh + '" preserveAspectRatio="none"/>';
+      var b1 = Math.min(H, b0 + CANO_BANDE + 1), cv = canopeeFenetre(rang, garde, kf, x0, b0, x1, b1, CANO_RES);
+      out += '<image data-cano="1" href="' + cv.toDataURL("image/jpeg", 0.86) + '" x="' + x0 + '" y="' + b0 + '" width="' + (x1 - x0) + '" height="' + (b1 - b0) + '" preserveAspectRatio="none"/>';
     }
     return (CANO_CACHE[cle] = out);
+  }
+  // La canopée d'une fenêtre d'Explorer, à `e` pixels par unité (null si la carte n'en a pas).
+  function canopeeVue(X0, Y0, X1, Y1, e) {
+    if (!CANO_PARAM || !ileReelle()) return null;
+    var cv = canopeeFenetre(CANO_PARAM[0], CANO_PARAM[1], CANO_PARAM[2], X0, Y0, X1, Y1, e);
+    return '<image href="' + cv.toDataURL("image/jpeg", 0.88) + '" x="' + X0 + '" y="' + Y0 + '" width="' + (X1 - X0) + '" height="' + (Y1 - Y0) + '" preserveAspectRatio="none"/>';
   }
   // Les anciennes signatures, pour les scènes qui ne connaissent pas l'âge (lisière des quartiers).
   function svgFeuillu(x, y, r, g, rang) { return arbreIle(essenceIle("feuillu", rang == null ? 3 : rang, g), x, y + r, r / 5.8, g); }
@@ -7248,7 +7292,7 @@ function demarrerJeu() {
     // (une maison de 10 unités dessinées → 1,4 unité, 13 m) ; EP : écart entre les bâtiments d'un quartier (un bourg
     // tient sur quelques centaines de mètres) ; ER : largeur des routes et des jetées ; EF : champs et vergers.
     // Les personnages, les bêtes, les grottes et les noms gardent leur taille de jeu, pour rester visibles.
-    var REEL = !!(RELIEF && RELIEF.osm && RELIEF.osm.milieux && RELIEF.osm.milieux.D), EB = REEL ? 0.14 : 1, EP = REEL ? 0.45 : 1, ER = REEL ? 0.2 : 1, EF = REEL ? 0.5 : 1;
+    var REEL = ileReelle(), EV = echVivant(), EG = echGrotte(), EB = REEL ? 0.14 : 1, EP = REEL ? 0.45 : 1, ER = REEL ? 0.2 : 1, EF = REEL ? 0.5 : 1;
     function aEch(x, y, k, svg) { return k === 1 ? svg : '<g transform="translate(' + fx(x) + " " + fx(y) + ") scale(" + k + ") translate(" + fx(-x) + " " + fx(-y) + ')">' + svg + "</g>"; }
     // Victor (2026-12-03) : « l'île doit changer entre chaque âge », jusqu'à « un âge futuriste et une île complètement
     // modifiée ». AG est le rang de l'âge (0 survivants … 5 royaume, puis 6 découvertes, 7 machines, 8 atome, 9 réseaux,
@@ -7592,7 +7636,7 @@ function demarrerJeu() {
           for (var mp = 0; mp < enPlus; mp++) { var pm = places[mp * 4 + 3], gm = graine(q.id + "maison" + mp); if (!pm) continue; degages.push([pm[0], pm[1]]);
             plan.push([pm[1], svgImmeuble(pm[0], pm[1], (8.5 + gm % 3) * loin(pm[1]) * EB, niveauMaison(gm, false), gm)]); } }
         var hab = vusCarte[i];
-        for (var h = 0; h < hab; h++) { var gh2 = graine(q.id + "hab" + h), hx = x + ((gh2 % 52) - 26) * EP, hy = y + (12 + ((gh2 >>> 8) % 12)) * EP; plan.push([hy + 9, marcheur(gh2, 9, 3) + svgHabitant(Math.round(hx), Math.round(hy), gh2, 1.1) + "</g></g>"]); }
+        for (var h = 0; h < hab; h++) { var gh2 = graine(q.id + "hab" + h), hx = x + ((gh2 % 52) - 26) * EP, hy = y + (12 + ((gh2 >>> 8) % 12)) * EP; plan.push([hy + 9, aEch(hx, hy, EV, marcheur(gh2, 9, 3) + svgHabitant(REEL ? hx : Math.round(hx), REEL ? hy : Math.round(hy), gh2, 1.1) + "</g></g>")]); }
       } else if (q.ouvert || q.camp) {
         // Rien encore : un campement, sa tente et son feu, en attendant le premier savoir.
         plan.push([y + 6, aEch(x, y + 6, EB, '<ellipse cx="' + fx(x) + '" cy="' + fx(y + 6) + '" rx="9" ry="2.6" fill="rgba(30,45,30,.2)"/><path d="M' + fx(x - 8) + " " + fx(y + 6) + "L" + fx(x) + " " + fx(y - 7) + "L" + fx(x + 8) + " " + fx(y + 6) + 'Z" fill="#FCE6B7"/><path d="M' + fx(x - 2.4) + " " + fx(y + 6) + "L" + fx(x) + " " + fx(y - 2) + "L" + fx(x + 2.4) + " " + fx(y + 6) + 'Z" fill="#996131"/>' +
@@ -7600,7 +7644,7 @@ function demarrerJeu() {
         // Victor (2026-11-14) : les survivants se voient aussi sur la carte, autant qu'ils sont, vêtus de peaux.
         if (q.camp) for (var hc = 0, nc = Math.min(VISIBLES.exact, nbVisibles(q.habitants)); hc < nc; hc++) {
           var gc = graine(q.id + "danse" + hc), ac = Math.PI * 2 * hc / nc + 0.3, rc = (nc > 10 && hc % 2 ? 30 : 20) * EP, xc = x + Math.cos(ac) * rc, yc = y + 8 * EP + Math.sin(ac) * rc * 0.45, bc = ["#8A5A2B", "#A67444", "#6E4A26", "#9C7A52"][gc % 4], pc = PEAUX[(gc >>> 3) % PEAUX.length];
-          plan.push([yc + 9, marcheur(gc, 9, 3) + pixels(femme(gc) ? HABITANTE2 : HABITANT2, { h: CHEVEUX[gc % 3], s: pc, v: bc, w: ombre(bc), k: "#2B2B33", j: pc }, null, Math.round(xc - 3), Math.round(yc), 0.55) + "</g></g>"]);
+          plan.push([yc + 9, aEch(xc, yc, EV, marcheur(gc, 9, 3) + pixels(femme(gc) ? HABITANTE2 : HABITANT2, { h: CHEVEUX[gc % 3], s: pc, v: bc, w: ombre(bc), k: "#2B2B33", j: pc }, null, REEL ? xc - 3 : Math.round(xc - 3), REEL ? yc : Math.round(yc), 0.55) + "</g></g>")]);
         }
       } else {
         for (var u = 0; u < 8; u++) { var gu = graine(q.id + "b" + u); brume += '<ellipse cx="' + fx(x - 30 + gu % 60) + '" cy="' + fx(y - 16 + (gu >>> 7) % 34) + '" rx="' + (15 + (gu >>> 8) % 9) + '" ry="' + (8 + (gu >>> 12) % 5) + '" fill="#F3F7F7" opacity=".85"/>'; }
@@ -7619,12 +7663,12 @@ function demarrerJeu() {
       dessus += '<g pointer-events="none">' + g + "</g>";
       // Tout ce qui est debout dans le hameau porte une classe : l'explorateur l'efface quand la scène du quartier prend sa place.
       for (var pp = p0; pp < plan.length; pp++) plan[pp][1] = '<g class="ile-hm">' + plan[pp][1] + "</g>";
-      zones += '<ellipse class="ile-parcelle" data-q="' + esc(q.id) + '" role="button" tabindex="0" aria-label="' + nom + '" cx="' + fx(x) + '" cy="' + fx(y + 14) + '" rx="62" ry="58" fill="transparent"/>';
+      zones += '<ellipse class="ile-parcelle" data-q="' + esc(q.id) + '" role="button" tabindex="0" aria-label="' + nom + '" cx="' + fx(x) + '" cy="' + fx(y + 14 * EP) + '" rx="' + fx(62 * EP) + '" ry="' + fx(58 * EP) + '" fill="transparent"/>';
     });
     // La grotte des mythologies (Victor, 2026-11-14) : une bouche sombre au flanc du volcan. Elle reste sous le
     // brouillard : seul un explorateur qui passe près d'elle la voit, et il y entre en marchant dessus.
     (C.ile && C.ile.grottes ? M.grottesIle(C, P) : []).forEach(function (Gr) { if (!Gr.presente) return; var gx = Gr.position[0] * W, gy = Gr.position[1] * H;
-      plan.push([gy + 7, svgGrotte(gx, gy + 7, graine("grotte" + Gr.id), loin(gy))]); });
+      plan.push([gy + 7 * EG, svgGrotte(gx, gy + 7 * EG, graine("grotte" + Gr.id), loin(gy) * EG)]); });
     // Les lieux des collections (Victor, 2026-11-10 : « dans les quartiers existants, pour donner plus de vie ») : sur la
     // carte, le bâtiment se pose au bord du hameau de son quartier, une fois celui-ci fondé ; on y entre par le quartier.
     var parQ = {};
