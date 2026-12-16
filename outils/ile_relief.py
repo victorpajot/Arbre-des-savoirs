@@ -14,11 +14,16 @@ carte, Port-Joinville (nord-est) la droite, comme sur la carte d'avant. Une seul
               ILE_RX × ILE_RY de web/index.html (coteIle les interpole) ;
   courbes   : { altitude en m : chemin SVG des terres au-dessus } pour le relief (5, 10, … 30 m) ;
   rivages   : { niveau en m : chemin SVG des terres émergées } pour les âges où la mer était plus basse ;
+  terre     : chemin SVG du trait de côte réel (0 m) ; plage : des terres au-dessus de 2 m (entre les deux, le sable) ;
+  fonds     : { profondeur : chemin des fonds moins profonds } (-2, -5, -10) pour peindre les hauts-fonds ;
+  falaises  : polylignes du rivage là où la terre monte vite, avec la hauteur (m) à chaque point ;
+  sdf       : distance signée au rivage (unités de carte, + à terre, - en mer, bornée à ±127) sur une grille de
+              PAS_SDF, en base64 d'octets signés : surTerre et pointIle la lisent ;
   echelle   : mètres par unité de carte.
 
     python3 outils/ile_relief.py
 """
-import json, math, os, urllib.request
+import base64, json, math, os, urllib.request
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -30,6 +35,8 @@ URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 W, H, CX, CY, RX, RY = 720, 1220, 360, 624, 270, 536
 LONGUEUR = 1010  # longueur de l'île sur la carte, en unités
 PAS = 5           # maille de l'échantillonnage, en unités de carte
+PAS_COTE = 2      # maille plus fine pour le trait de côte et la plage
+PAS_SDF = 4       # maille de la distance au rivage
 COURBES = [5, 10, 15, 20, 25, 30]
 RIVAGES = [-5, -10, -20, -30, -60]
 BORNES = (46.60, 46.80, -2.52, -2.16)
@@ -125,6 +132,7 @@ def chemin(lignes, x0, y0, pas, mini=6):
 
 
 def main():
+    T14, tx14, ty14 = mosaique(14)
     T, tx13, ty13 = mosaique(13)
     B, tx10, ty10 = mosaique(10)
     terre = T > 0.3
@@ -166,6 +174,68 @@ def main():
     Gb = np.pad(G, 1, constant_values=-500.0)
     x0, y0 = -marge - PAS, -marge - PAS
 
+    def altitude(MX, MY):
+        """Altitude (m) aux points de carte : terres au zoom 14, fonds au zoom 10."""
+        PX, PY = vers_tuile(MX, MY)
+        a14 = echantillon(T14, PX * 2 + (tx13 * 2 - tx14) * 256, PY * 2 + (ty13 * 2 - ty14) * 256)
+        ab = echantillon(B, (PX + (tx13 - tx10 * f) * 256) / f, (PY + (ty13 - ty10 * f) * 256) / f)
+        return np.where(a14 > 0.3, a14, np.minimum(ab, -0.5))
+
+    fx_ = np.arange(-marge, W + marge + 1, PAS_COTE); fy_ = np.arange(-marge, H + marge + 1, PAS_COTE)
+    FX, FY = np.meshgrid(fx_, fy_)
+    F = altitude(FX, FY)
+    Fb = np.pad(F, 1, constant_values=-500.0)
+    xf0, yf0 = -marge - PAS_COTE, -marge - PAS_COTE
+    terre = chemin(contours(Fb, 0.0), xf0, yf0, PAS_COTE, mini=8)
+    plage = chemin(contours(Fb, 2.0), xf0, yf0, PAS_COTE, mini=8)
+    fonds = {str(n): chemin(contours(Gb, n), x0, y0, PAS, mini=4) for n in (-2, -5, -10)}
+
+    # Distance signée au rivage (chanfrein 3-4), en unités de carte.
+    sx_ = np.arange(0, W + 1, PAS_SDF); sy_ = np.arange(0, H + 1, PAS_SDF)
+    SX, SY = np.meshgrid(sx_, sy_)
+    M = altitude(SX, SY) > 0
+    def chanfrein(m):
+        h, w = m.shape; d = np.where(m, 0.0, 1e9)
+        for i in range(h):
+            for j in range(w):
+                v = d[i, j]
+                if i: v = min(v, d[i - 1, j] + 3, d[i - 1, j - 1] + 4 if j else 1e9, d[i - 1, j + 1] + 4 if j < w - 1 else 1e9)
+                if j: v = min(v, d[i, j - 1] + 3)
+                d[i, j] = v
+        for i in range(h - 1, -1, -1):
+            for j in range(w - 1, -1, -1):
+                v = d[i, j]
+                if i < h - 1: v = min(v, d[i + 1, j] + 3, d[i + 1, j + 1] + 4 if j < w - 1 else 1e9, d[i + 1, j - 1] + 4 if j else 1e9)
+                if j < w - 1: v = min(v, d[i, j + 1] + 3)
+                d[i, j] = v
+        return d / 3 * PAS_SDF
+    sdf = np.where(M, chanfrein(~M), -chanfrein(M))
+    sdf8 = np.clip(np.round(sdf), -127, 127).astype(np.int8)
+
+    # Les falaises : le long du rivage, la hauteur atteinte 6 unités (environ 55 m) à l'intérieur des terres.
+    falaises = []
+    for l in contours(Fb, 0.0):
+        if len(l) < 30:
+            continue
+        pts = [(xf0 + p[0] * PAS_COTE, yf0 + p[1] * PAS_COTE) for p in l[::2]]
+        hs = []
+        for i, (x, y) in enumerate(pts):
+            a, b = pts[i - 1], pts[(i + 1) % len(pts)]
+            tx, ty = b[0] - a[0], b[1] - a[1]; n = math.hypot(tx, ty) or 1
+            nx, ny = -ty / n, tx / n
+            h1 = altitude(np.array([x + nx * 6]), np.array([y + ny * 6]))[0]; h2 = altitude(np.array([x - nx * 6]), np.array([y - ny * 6]))[0]
+            hs.append(max(h1, h2, 0))
+        cour = []
+        for (x, y), hh in zip(pts + pts[:1], hs + hs[:1]):
+            if hh >= 9:
+                cour.append([round(x, 1), round(y, 1), round(float(hh), 1)])
+            else:
+                if len(cour) >= 4:
+                    falaises.append(cour)
+                cour = []
+        if len(cour) >= 4:
+            falaises.append(cour)
+
     # Les rayons du rivage actuel, depuis le centre, rapportés à l'ellipse de la carte.
     cote = []
     for i in range(720):
@@ -185,7 +255,9 @@ def main():
     sortie = {
         "source": "Terrain Tiles (Terrarium), registry.opendata.aws/terrain-tiles : SRTM, GMTED, ETOPO1…",
         "echelle": round(float(k * m_px), 2),
-        "cote": cote, "courbes": courbes, "rivages": rivages,
+        "cote": cote, "courbes": courbes, "rivages": rivages, "terre": terre, "plage": plage, "fonds": fonds,
+        "falaises": falaises, "sdf": {"pas": PAS_SDF, "l": int(len(sx_)), "h": int(len(sy_)),
+                                      "d": base64.b64encode(sdf8.tobytes()).decode()},
         "max": round(float(G.max()), 1), "min": round(float(G.min()), 1),
     }
     (RACINE / "data" / "ile_relief.json").write_text(json.dumps(sortie, ensure_ascii=False, separators=(",", ":")))

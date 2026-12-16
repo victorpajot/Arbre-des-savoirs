@@ -6746,8 +6746,17 @@ function demarrerJeu() {
     return rx == null ? q : [q[0], q[1], rx * Math.min(1, k), ry * Math.min(1, k)];
   }
   function ICIs(pts) { return pts.map(function (p) { return p.length > 2 ? p : ICI(p[0], p[1]); }); }
-  function pointIle(a, s) { var k = coteIle(a) * s; return [ILE_CX + ILE_RX * k * Math.cos(a), ILE_CY + ILE_RY * k * Math.sin(a)]; }
+  function pointIle(a, s) {
+    if (RELIEF && RELIEF.sdf) {
+      // Le long du rayon, le dernier point avant de passer sous la marge voulue (côte réelle, anses comprises).
+      var cx = Math.cos(a) * ILE_RX / ILE_RY, cy = Math.sin(a), n = Math.hypot(cx, cy), m = margeRivage(s), r = 0, dern = 0;
+      cx /= n; cy /= n;
+      while (r < 760) { if (distRivage(ILE_CX + cx * r, ILE_CY + cy * r) > m) dern = r; else if (r - dern > 40) break; r += 2; }
+      return [ILE_CX + cx * dern, ILE_CY + cy * dern];
+    } var k = coteIle(a) * s; return [ILE_CX + ILE_RX * k * Math.cos(a), ILE_CY + ILE_RY * k * Math.sin(a)]; }
+  var CONTOURS = {};
   function contourIle(s, pas) {
+    if (RELIEF && CONTOURS[s]) return CONTOURS[s];
     var d = "";
     for (var i = 0, n = RELIEF ? 720 : 360; i < n; i++) { var p = pointIle(i / n * 2 * Math.PI, s); d += (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }
     return d + "Z";
@@ -6755,7 +6764,44 @@ function demarrerJeu() {
   // Les rochers de la côte sauvage (ouest) : une frange de granit à la place de la plage, des blocs sur l'estran et
   // quelques écueils au large.
   // `sec` : âges glaciaires, la mer est loin (falaises au-dessus d'une plaine, sans écume).
+  // Les vraies falaises (outils/ile_relief.py) : là où, au bord de l'eau, la terre monte à 9 m ou plus en 55 m. La
+  // hauteur dessinée suit l'altitude relevée (exagérée pour la vue en perspective) ; même palette que l'ancienne côte.
+  function svgFalaises(sec) {
+    var o = "", faces = "", pied = "", ebo = "", hautL = "", pal = function (t, n) { return t[n % t.length]; };
+    var HAUT = ["#FBA75B", "#EC8A46", "#FFBC71", "#DE783E"], HAUT_O = ["#B6654E", "#A4554C", "#C37354", "#964C4C"];
+    var BAS = ["#964E5A", "#85435E", "#A35860", "#773F65"], BAS_O = ["#64376D", "#553266", "#704070", "#4C2C60"];
+    function pt(q) { return fx(q[0]) + " " + fx(q[1]); }
+    function entre(u, v, r) { return [u[0] + (v[0] - u[0]) * r, u[1] + (v[1] - u[1]) * r]; }
+    var segs = [];
+    RELIEF.falaises.forEach(function (ch, c) {
+      var T = ch.map(function (q) { return [q[0], q[1]]; }), Bq = ch.map(function (q) { var h = 2.4 * q[2]; return [q[0] - 0.42 * h, q[1] + h]; }),
+        Mi = ch.map(function (q, k) { return 0.34 + (graine("str" + c + "-" + k) % 100) / 420; });
+      for (var k = 0; k + 1 < ch.length; k++) segs.push([T[k], T[k + 1], Bq[k], Bq[k + 1], Mi[k], Mi[k + 1], c * 1000 + k]);
+      pied += "M" + Bq.map(function (q) { return fx(q[0] - 1) + " " + fx(q[1] + 2); }).join("L");
+      hautL += "M" + T.map(pt).join("L");
+      Bq.forEach(function (q, k) { var ge = graine("ebo" + c + "-" + k); if (ge % 3 === 0) { var er = 3 + (ge >>> 9) % 5; ebo += bloc(q[0] + ((ge >>> 12) % 9) - 6, q[1] + ((ge >>> 16) % 5) - 1, er, er * 0.7, ge); } });
+    });
+    segs.sort(function (u, v) { return Math.max(u[0][1], u[1][1]) - Math.max(v[0][1], v[1][1]); });
+    segs.forEach(function (sg) {
+      var gf = graine("face" + Math.floor(sg[6] / 3)), dx = sg[1][0] - sg[0][0], dy = sg[1][1] - sg[0][1];
+      var ombre = Math.abs(dy) > Math.abs(dx) * 1.1, m1 = entre(sg[0], sg[2], sg[4]), m2 = entre(sg[1], sg[3], sg[5]);
+      var c1 = pal(ombre ? HAUT_O : HAUT, gf), c2 = pal(ombre ? BAS_O : BAS, gf >>> 3);
+      faces += '<path d="M' + pt(sg[0]) + "L" + pt(sg[1]) + "L" + pt(m2) + "L" + pt(m1) + 'Z" fill="' + c1 + '" stroke="' + c1 + '" stroke-width=".7"/>' +
+        '<path d="M' + pt(m1) + "L" + pt(m2) + "L" + pt(sg[3]) + "L" + pt(sg[2]) + 'Z" fill="' + c2 + '" stroke="' + c2 + '" stroke-width=".7"/>';
+      if (sg[6] % 3 === 0) faces += '<path d="M' + pt(sg[0]) + "L" + pt(sg[2]) + '" stroke="#4C2C60" stroke-width="1.1" opacity=".45"/>';
+    });
+    o += '<clipPath id="ile-large"><path clip-rule="evenodd" d="M-40 -40H' + (ILE_W + 40) + "V" + (ILE_H + 40) + "H-40Z" + RELIEF.terre + '"/></clipPath><g clip-path="url(#ile-large)">' +
+      (sec ? "" : '<path d="' + pied + '" fill="none" stroke="#E6FDEF" stroke-width="9" stroke-linejoin="round" opacity=".5"/>') + faces +
+      (sec ? "" : '<path d="' + pied + '" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="9 5" opacity=".8"/>') + ebo + "</g>";
+    // Le rebord du plateau : un liseré clair sur l'arête.
+    o += '<path d="' + hautL + '" fill="none" stroke="#FFDBA9" stroke-width="2" stroke-linejoin="round" opacity=".95"/>';
+    function bloc(x, y, rx, ry, g) {
+      return '<path d="M' + fx(x - rx) + " " + fx(y) + "L" + fx(x - rx * 0.5) + " " + fx(y - ry * 1.3) + "L" + fx(x + rx * 0.3) + " " + fx(y - ry * 1.5) + "L" + fx(x + rx) + " " + fx(y - ry * 0.4) + "L" + fx(x + rx * 0.8) + " " + fx(y + ry * 0.5) + "L" + fx(x - rx * 0.7) + " " + fx(y + ry * 0.5) + 'Z" fill="' + pal(["#643F67", "#844751", "#72424E"], g) + '"/><path d="M' + fx(x - rx * 0.5) + " " + fx(y - ry * 1.3) + "L" + fx(x + rx * 0.3) + " " + fx(y - ry * 1.5) + "L" + fx(x + rx) + " " + fx(y - ry * 0.4) + "L" + fx(x + rx * 0.1) + " " + fx(y - ry * 0.2) + 'Z" fill="' + pal(["#EB9F68", "#DC8755", "#F2B37A"], g >>> 3) + '"/>';
+    }
+    return o;
+  }
   function svgRochers(sec) {
+    if (RELIEF && RELIEF.falaises) return svgFalaises(sec);
     var o = "", k, a, p, N = 200, A0 = 1.42, AL = 3.08, i;
     // Victor (2026-11-29) : « une légère perspective », puis « copie encore plus sur l'affiche pour les falaises, ça ne
     // doit pas être juste un liseré ». La côte sauvage est une vraie falaise, vue un peu du sud-ouest : de hautes parois
@@ -7045,7 +7091,17 @@ function demarrerJeu() {
   function svgBarque(x, y, coque) {
     return '<path d="M' + fx(x - 7) + " " + fx(y) + "q7 5 14 0l-2 3.4h-10z" + '" fill="' + (coque || "#CA6F35") + '"/><path d="M' + fx(x) + " " + fx(y - 10) + "v10M" + fx(x) + " " + fx(y - 10) + "l6 8h-6z" + '" stroke="#774826" stroke-width=".8" fill="#FFF7E6"/>';
   }
+  // Distance signée au vrai rivage (unités de carte, + à terre), lue sur la grille de data/ile_relief.json.
+  function distRivage(x, y) {
+    var S = RELIEF.sdf, u = x / S.pas, v = y / S.pas, i = Math.floor(u), j = Math.floor(v);
+    if (i < 0 || j < 0 || i >= S.l - 1 || j >= S.h - 1) return -127;
+    var D = S.D, fu = u - i, fv = v - j, k = j * S.l + i;
+    return D[k] * (1 - fu) * (1 - fv) + D[k + 1] * fu * (1 - fv) + D[k + S.l] * (1 - fu) * fv + D[k + S.l + 1] * fu * fv;
+  }
+  // La marge d'avant (part du rayon jusqu'à la côte) devient une distance au rivage : 0,93 → 14 unités dans les terres.
+  function margeRivage(m) { return (1 - (m || 0.93)) * 200; }
   function surTerre(x, y, marge) {
+    if (RELIEF && RELIEF.sdf) return distRivage(x, y) > margeRivage(marge);
     var dx = (x - ILE_CX) / ILE_RX, dy = (y - ILE_CY) / ILE_RY, a = Math.atan2(dy, dx);
     return Math.hypot(dx, dy) / coteIle(a) < (marge || 0.93);
   }
@@ -7254,16 +7310,26 @@ function demarrerJeu() {
     o += '<rect width="' + W + '" height="' + H + '" fill="url(#ile-mer)"/>';
     if (AG >= 10) o += '<rect width="' + W + '" height="' + H + '" fill="#2A1F7A" opacity=".42"/>';
     for (var r = 0; r < 80; r++) { var gx = (graine("v" + r) % (W - 20)) + 6, gy = (graine("w" + r) % (H - 20)) + 8; if (gy > 50 && !surTerre(gx + 8, gy, 1.14)) o += '<path d="M' + gx + " " + gy + 'q4 -3 8 0t8 0" stroke="#E8FBE5" stroke-width="1.3" fill="none" opacity=".5" stroke-linecap="round"/>'; }
-    o += '<path d="' + contourIle(1.1) + '" fill="#38DDBB" opacity=".6"/><path d="' + contourIle(1.055) + '" fill="#84F1C2" opacity=".75"/>';
+    // Les hauts-fonds : avec les relevés, les vrais fonds de -10 et -5 m (relevés au pas de 100 m environ) ; sinon des anneaux autour de la côte.
+    if (RELIEF && RELIEF.fonds) o += '<path d="' + RELIEF.fonds["-10"] + '" fill="#38DDBB" opacity=".6" fill-rule="evenodd"/><path d="' + RELIEF.fonds["-5"] + '" fill="#84F1C2" opacity=".75" fill-rule="evenodd"/>';
+    else o += '<path d="' + contourIle(1.1) + '" fill="#38DDBB" opacity=".6"/><path d="' + contourIle(1.055) + '" fill="#84F1C2" opacity=".75"/>';
     // Au village (jusqu'à -3300), la mer est encore environ 5 m plus bas qu'aujourd'hui au Néolithique moyen
     // (fr.wikipedia.org/wiki/Île_d'Yeu, « Histoire géologique ») : un large estran découvert autour de l'île.
     if (RELIEF && AG === 2 && RELIEF.rivages["-5"]) o += '<path d="' + RELIEF.rivages["-5"] + '" fill="#E3CF86" fill-rule="evenodd"/>';
     }
     // L'horizon : un ciel jaune pâle, et la côte du continent au loin (aux âges glaciaires, la plaine y mène).
     o += '<rect width="' + W + '" height="34" fill="#FFEDB0"/><rect y="20" width="' + W + '" height="14" fill="#FFDF91" opacity=".8"/><path d="M0 34V27q60 -7 130 -3t150 -4q90 -8 170 2t150 -3q70 -5 120 1V34Z" fill="#D2B797" opacity=".75"/><rect y="33" width="' + W + '" height="2.4" fill="#FFF7DA" opacity=".8"/>';
-    if (GLACE) o += '<path d="' + contourIle(1.03) + '" fill="#A89A5E"/><path d="' + contourIle(1.012) + '" fill="#D7C277"/><path d="' + contourIle(0.985) + '" fill="#E2CE6A"/>';
-    else o += '<path d="' + contourIle(1.012) + '" fill="#DB9131" transform="translate(-3 10)"/><path d="' + contourIle(1.012) + '" fill="#FFDE8C"/><path d="' + contourIle(0.985) + '" fill="#FFC450"/>';
-    o += '<path d="' + contourIle(0.945) + '" fill="#EED74F"/>';
+    // Le rivage : avec les relevés, le vrai trait de côte (0 m) en sable et les terres au-dessus de 2 m en herbe : la plage
+    // s'élargit d'elle-même sur les côtes basses et disparaît au pied des falaises.
+    if (RELIEF && RELIEF.terre) {
+      if (GLACE) o += '<path d="' + RELIEF.terre + '" fill="#A89A5E" transform="translate(-2 5)"/><path d="' + RELIEF.terre + '" fill="#D7C277"/>';
+      else o += '<path d="' + RELIEF.terre + '" fill="#DB9131" transform="translate(-3 8)"/><path d="' + RELIEF.terre + '" fill="#FFDE8C"/><path d="' + RELIEF.terre + '" fill="none" stroke="#FFF4C8" stroke-width="1.4" opacity=".8"/>';
+      o += '<path d="' + RELIEF.plage + '" fill="' + (GLACE ? "#E2CE6A" : "#FFC450") + '" transform="translate(0 -1.5)"/><path d="' + RELIEF.plage + '" fill="#EED74F"/>';
+    } else {
+      if (GLACE) o += '<path d="' + contourIle(1.03) + '" fill="#A89A5E"/><path d="' + contourIle(1.012) + '" fill="#D7C277"/><path d="' + contourIle(0.985) + '" fill="#E2CE6A"/>';
+      else o += '<path d="' + contourIle(1.012) + '" fill="#DB9131" transform="translate(-3 10)"/><path d="' + contourIle(1.012) + '" fill="#FFDE8C"/><path d="' + contourIle(0.985) + '" fill="#FFC450"/>';
+      o += '<path d="' + contourIle(0.945) + '" fill="#EED74F"/>';
+    }
     // Le relief : sans relevés, les buttes dessinées d'avant ; avec, les courbes de niveau de l'île d'Yeu tous les 5 m
     // (outils/ile_relief.py), en gradins : chaque palier un peu plus clair, son rebord dans l'ombre vers le bas.
     if (RELIEF) ["5", "10", "15", "20", "25", "30"].forEach(function (n, i) { var d = RELIEF.courbes[n]; if (!d) return;
@@ -7512,7 +7578,7 @@ function demarrerJeu() {
     plan.sort(function (a, b) { return a[0] - b[0]; });
     return '<svg class="ile-scene ile-carte' + (P.options && P.options.sansNoms ? " sans-noms" : "") + '" viewBox="0 0 ' + W + " " + H + '" role="group" aria-label="' + esc(__("Carte de l'île")) + '">' +
       '<defs><filter id="ile-brume" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.5"/></filter></defs>' +
-      (imageIle("carte") ? svgImageIle("carte", 0, 0, W, H, "slice") + vivant.map(enPlan).join("") : '<g class="ile-fond">' + o + '<clipPath id="ile-terre"><path d="' + contourIle(0.945) + '"/></clipPath><g clip-path="url(#ile-terre)">' + sol + "</g>" + svgRochers(GLACE) + '<rect width="' + W + '" height="' + H + '" fill="url(#ile-loin)" pointer-events="none"/></g>' + plan.map(enPlan).join("")) + '<g filter="url(#ile-brume)">' + brume + "</g>" + brouillardIle(I, lieux) + dessus + zones + visites + "</svg>";
+      (imageIle("carte") ? svgImageIle("carte", 0, 0, W, H, "slice") + vivant.map(enPlan).join("") : '<g class="ile-fond">' + o + '<clipPath id="ile-terre"><path d="' + (RELIEF && RELIEF.plage ? RELIEF.plage : contourIle(0.945)) + '"/></clipPath><g clip-path="url(#ile-terre)">' + sol + "</g>" + svgRochers(GLACE) + '<rect width="' + W + '" height="' + H + '" fill="url(#ile-loin)" pointer-events="none"/></g>' + plan.map(enPlan).join("")) + '<g filter="url(#ile-brume)">' + brume + "</g>" + brouillardIle(I, lieux) + dessus + zones + visites + "</svg>";
   }
   // Un quartier vu de près : un village dans son pré. Un chemin de terre le traverse, les installations se posent de
   // part et d'autre (les plus savantes au fond), des maisons poussent entre elles à mesure que les habitants arrivent.
@@ -14645,7 +14711,7 @@ function demarrerJeu() {
   var chargeRelief = fetch("data/ile_relief.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   Promise.all(FICHIERS.map(charger).concat([chargeSprites, chargeEspeces, chargeRelief])).then(function (d) {
     SPRITES = d[FICHIERS.length]; SPR_ESP = d[FICHIERS.length + 1] || {};
-    if (d[FICHIERS.length + 2]) { RELIEF = d[FICHIERS.length + 2]; placerMilieux(); }
+    if (d[FICHIERS.length + 2]) { RELIEF = d[FICHIERS.length + 2]; if (RELIEF.sdf) RELIEF.sdf.D = new Int8Array(Uint8Array.from(atob(RELIEF.sdf.d), function (c) { return c.charCodeAt(0); }).buffer); placerMilieux(); }
     BRUT = {}; FICHIERS.forEach(function (f, i) { BRUT[f] = M.traduireChaines(d[i]); });
     INDEX = BRUT["packs.json"];
     // v35 : les packs éteints dans les réglages sont retirés avant d'indexer ; on les lit dans la partie enregistrée.
