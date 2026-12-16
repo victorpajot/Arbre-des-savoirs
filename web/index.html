@@ -6736,7 +6736,8 @@ function demarrerJeu() {
   }
   // Les rochers de la côte sauvage (ouest) : une frange de granit à la place de la plage, des blocs sur l'estran et
   // quelques écueils au large.
-  function svgRochers() {
+  // `sec` : âges glaciaires, la mer est loin (falaises au-dessus d'une plaine, sans écume).
+  function svgRochers(sec) {
     var o = "", k, a, p, N = 200, A0 = 1.42, AL = 3.08, i;
     // Victor (2026-11-29) : « une légère perspective », puis « copie encore plus sur l'affiche pour les falaises, ça ne
     // doit pas être juste un liseré ». La côte sauvage est une vraie falaise, vue un peu du sud-ouest : de hautes parois
@@ -6764,8 +6765,8 @@ function demarrerJeu() {
     for (k = 0; k <= N; k++) pied += (k ? "L" : "M") + fx(Bq[k][0] - 1) + " " + fx(Bq[k][1] + 2);
     // Les parois ne se peignent qu'au large de la côte : jamais par-dessus la terre.
     o += '<clipPath id="ile-large"><path clip-rule="evenodd" d="M-40 -40H' + (ILE_W + 40) + "V" + (ILE_H + 40) + "H-40Z" + contourIle(1.0) + '"/></clipPath><g clip-path="url(#ile-large)">' +
-      '<path d="' + pied + '" fill="none" stroke="#E6FDEF" stroke-width="9" stroke-linejoin="round" opacity=".5"/>' + faces +
-      '<path d="' + pied + '" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="9 5" opacity=".8"/>';
+      (sec ? "" : '<path d="' + pied + '" fill="none" stroke="#E6FDEF" stroke-width="9" stroke-linejoin="round" opacity=".5"/>') + faces +
+      (sec ? "" : '<path d="' + pied + '" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="9 5" opacity=".8"/>');
     // Les éboulis au pied des parois.
     for (k = 0; k < 110; k++) { var ge = graine("ebo" + k); i = 4 + ge % (N - 8); var e0 = Bq[i], er = 3 + (ge >>> 9) % 5;
       o += bloc(e0[0] + ((ge >>> 12) % 9) - 6, e0[1] + ((ge >>> 16) % 5) - 1, er, er * 0.7, ge); }
@@ -6786,7 +6787,7 @@ function demarrerJeu() {
     for (k = 0; k < 90; k++) { var g = graine("roc" + k); a = A0 + 0.03 + (g % 1000) / 1000 * (AL - 0.06); p = pointIle(a, 0.96 + ((g >>> 10) % 100) / 100 * 0.05);
       o += bloc(p[0], p[1], 3.5 + (g >>> 17) % 6, 2.4 + (g >>> 20) % 4, g); }
     for (k = 0; k < 16; k++) { var g2 = graine("ecu" + k); i = 10 + g2 % (N - 20); var ex = Bq[i][0] - 16 - (g2 >>> 9) % 34, ey = Bq[i][1] + 6 + (g2 >>> 14) % 26, erx = 7 + (g2 >>> 18) % 8, ery = 6 + (g2 >>> 21) % 7;
-      o += '<ellipse cx="' + fx(ex) + '" cy="' + fx(ey + ery * 0.5) + '" rx="' + fx(erx + 5) + '" ry="' + fx(ery * 0.45 + 2) + '" fill="#E6FDEF" opacity=".65"/>' + bloc(ex, ey, erx, ery, g2) + (k % 2 ? bloc(ex + erx * 0.9, ey + 2, erx * 0.5, ery * 0.5, g2 >>> 2) : ""); }
+      o += (sec ? "" : '<ellipse cx="' + fx(ex) + '" cy="' + fx(ey + ery * 0.5) + '" rx="' + fx(erx + 5) + '" ry="' + fx(ery * 0.45 + 2) + '" fill="#E6FDEF" opacity=".65"/>') + bloc(ex, ey, erx, ery, g2) + (k % 2 ? bloc(ex + erx * 0.9, ey + 2, erx * 0.5, ery * 0.5, g2 >>> 2) : ""); }
     return o;
   }
   // --- Le paysage (Victor, 2026-11-10 : « pousser le réalisme : une forêt, un marais, un lac ; un petit monde
@@ -7077,6 +7078,8 @@ function demarrerJeu() {
     // Ce qui change : la part d'arbres, les cultures, le revêtement des routes, les ouvrages de chaque époque (ils
     // restent debout aux âges suivants : rien de ce qui a été bâti ne disparaît), et la lumière.
     var AG = I.ageVu != null ? I.ageVu : window.ILE_AGE_VU != null ? window.ILE_AGE_VU : I.ages ? I.ages.courant : null, ag = AG == null ? 3 : AG;
+    // Aux âges glaciaires (survivants, campement), la mer est loin : voir plus bas.
+    var GLACE = AG != null && ag < 2;
     var ARBRES_AGE = [1, 1, 0.9, 0.76, 0.62, 0.5, 0.42, 0.28, 0.3, 0.4, 0.72][Math.min(10, ag)];
     function gardeAge(g) { return AG == null || (g >>> 3) % 100 < ARBRES_AGE * 100; }
     function PAYSAGE_AGE() {
@@ -7209,13 +7212,32 @@ function demarrerJeu() {
     }
     // La mer, les hauts-fonds, la plage, la terre.
     o += '<defs><linearGradient id="ile-mer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8E9B7"/><stop offset=".1" stop-color="#70DCBC"/><stop offset=".3" stop-color="#2EC5B7"/><stop offset=".66" stop-color="#0A9CA9"/><stop offset="1" stop-color="#015D83"/></linearGradient><linearGradient id="ile-loin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".5"/><stop offset=".45" stop-color="#FFE9A8" stop-opacity="0"/><stop offset=".7" stop-color="#643720" stop-opacity="0"/><stop offset="1" stop-color="#643720" stop-opacity=".1"/></linearGradient></defs>' + DEFS_ILE;
+    // Victor (2026-12-16, « La vraie histoire du lieu ») : aux âges glaciaires, la mer est bien plus basse (environ
+    // -120 m vers 16000 av. J.-C. : archeologie.culture.gouv.fr/megalithes, « Sea level and shoreline ») ; l'île n'est
+    // qu'une butte de granit au-dessus d'une plaine froide rattachée au continent. Au campement (jusqu'à -9000), la mer
+    // remonte : elle borde déjà l'ouest. Ensuite seulement, l'île est une île.
+    if (GLACE) {
+      o += '<rect width="' + W + '" height="' + H + '" fill="#CBBE7E"/>';
+      for (var gp0 = 0; gp0 < 46; gp0++) { var gg = graine("plaine" + gp0), gx0 = gg % W, gy0 = 40 + (gg >>> 9) % (H - 40);
+        if (!surTerre(gx0, gy0, 1.08)) o += '<path d="' + tache(gx0, gy0, 40 + (gg >>> 4) % 50, 18 + (gg >>> 6) % 20, "pl" + gp0) + '" fill="' + ["#BDB172", "#D8CB8E", "#B9B67C", "#D2C07A"][gp0 % 4] + '" opacity=".8"/>'; }
+      // Des mares de dégel.
+      for (var mr = 0; mr < 22; mr++) { var gm = graine("mare" + mr), mx = gm % W, my = 60 + (gm >>> 9) % (H - 80);
+        if (!surTerre(mx, my, 1.12)) o += '<path d="' + tache(mx, my, 6 + (gm >>> 4) % 9, 3 + (gm >>> 6) % 4, "mr" + mr) + '" fill="#A9D3CC" stroke="#7E9E86" stroke-width="1"/>'; }
+      if (ag >= 1) o += '<path d="M-10 ' + (H + 10) + 'V140Q30 300 22 520T40 860T18 ' + (H + 10) + 'Z" fill="url(#ile-mer)"/><path d="M-10 140Q30 300 22 520T40 860T18 ' + (H + 10) + '" stroke="#E9DDA5" stroke-width="6" fill="none"/><path d="M-10 140Q30 300 22 520T40 860T18 ' + (H + 10) + '" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-dasharray="8 5" opacity=".8" transform="translate(-6 0)"/>';
+      // La plaine porte la même steppe que la butte : herbes rases et bouleaux nains.
+      for (var pb = 0; pb < 260; pb++) { var gb2 = graine("steppe" + pb), sx2 = gb2 % W, sy2 = 50 + (gb2 >>> 9) % (H - 60);
+        if (surTerre(sx2, sy2, 1.1) || (ag >= 1 && sx2 < 60)) continue;
+        o += pb % 3 ? '<path d="M' + fx(sx2 - 2) + " " + fx(sy2) + "l-.8 -3.4M" + fx(sx2) + " " + fx(sy2) + "v-4.4M" + fx(sx2 + 2) + " " + fx(sy2) + 'l.9 -3.2" stroke="#9C9A62" stroke-width="1" stroke-linecap="round" fill="none"/>' : buisson(sx2, sy2, 3 + gb2 % 3, gb2); }
+    } else {
     o += '<rect width="' + W + '" height="' + H + '" fill="url(#ile-mer)"/>';
     if (AG >= 10) o += '<rect width="' + W + '" height="' + H + '" fill="#2A1F7A" opacity=".42"/>';
-    // L'horizon : un ciel jaune pâle, et la côte du continent au loin.
-    o += '<rect width="' + W + '" height="34" fill="#FFEDB0"/><rect y="20" width="' + W + '" height="14" fill="#FFDF91" opacity=".8"/><path d="M0 34V27q60 -7 130 -3t150 -4q90 -8 170 2t150 -3q70 -5 120 1V34Z" fill="#D2B797" opacity=".75"/><rect y="33" width="' + W + '" height="2.4" fill="#FFF7DA" opacity=".8"/>';
     for (var r = 0; r < 80; r++) { var gx = (graine("v" + r) % (W - 20)) + 6, gy = (graine("w" + r) % (H - 20)) + 8; if (gy > 50 && !surTerre(gx + 8, gy, 1.14)) o += '<path d="M' + gx + " " + gy + 'q4 -3 8 0t8 0" stroke="#E8FBE5" stroke-width="1.3" fill="none" opacity=".5" stroke-linecap="round"/>'; }
     o += '<path d="' + contourIle(1.1) + '" fill="#38DDBB" opacity=".6"/><path d="' + contourIle(1.055) + '" fill="#84F1C2" opacity=".75"/>';
-    o += '<path d="' + contourIle(1.012) + '" fill="#DB9131" transform="translate(-3 10)"/><path d="' + contourIle(1.012) + '" fill="#FFDE8C"/><path d="' + contourIle(0.985) + '" fill="#FFC450"/>';
+    }
+    // L'horizon : un ciel jaune pâle, et la côte du continent au loin (aux âges glaciaires, la plaine y mène).
+    o += '<rect width="' + W + '" height="34" fill="#FFEDB0"/><rect y="20" width="' + W + '" height="14" fill="#FFDF91" opacity=".8"/><path d="M0 34V27q60 -7 130 -3t150 -4q90 -8 170 2t150 -3q70 -5 120 1V34Z" fill="#D2B797" opacity=".75"/><rect y="33" width="' + W + '" height="2.4" fill="#FFF7DA" opacity=".8"/>';
+    if (GLACE) o += '<path d="' + contourIle(1.03) + '" fill="#A89A5E"/><path d="' + contourIle(1.012) + '" fill="#D7C277"/><path d="' + contourIle(0.985) + '" fill="#E2CE6A"/>';
+    else o += '<path d="' + contourIle(1.012) + '" fill="#DB9131" transform="translate(-3 10)"/><path d="' + contourIle(1.012) + '" fill="#FFDE8C"/><path d="' + contourIle(0.985) + '" fill="#FFC450"/>';
     o += '<path d="' + contourIle(0.945) + '" fill="#EED74F"/>';
     // Des prés plus clairs ou plus sombres, sans aucune régularité.
     for (var pr = 0; pr < 56; pr++) { var gp = graine("pre" + pr), px = 80 + gp % (W - 160), py = 140 + (gp >>> 9) % (H - 280); if (surTerre(px, py, 0.78)) sol += '<path d="' + tache(px, py, 32 + (gp >>> 4) % 34, 20 + (gp >>> 6) % 20, "p" + pr) + '" fill="' + ["#FFCD3E", "#D7D048", "#FFDD5D", "#F7BC34"][pr % 4] + '" opacity=".62"/>'; }
@@ -7225,7 +7247,9 @@ function demarrerJeu() {
     for (var ld = 0; ld < 170; ld++) { var gl0 = graine("lande" + ld), lx = 60 + gl0 % 260, ly = 150 + (gl0 >>> 9) % (H - 300), la = Math.atan2((ly - ILE_CY) / ILE_RY, (lx - ILE_CX) / ILE_RX), lr = Math.hypot((lx - ILE_CX) / ILE_RX, (ly - ILE_CY) / ILE_RY) / coteIle(la);
       if (Math.cos(la) > -0.35 || lr < 0.6 || lr > 0.93) continue;
       sol += '<path d="' + tache(lx, ly, 14 + (gl0 >>> 4) % 16, 8 + (gl0 >>> 6) % 9, "ld" + ld) + '" fill="' + ["#FFB933", "#ED9758", "#FFD151", "#E2A12B"][ld % 4] + '" opacity="' + (ld % 4 === 0 ? ".7" : ".55") + '"/>';
-      if (ld % 2) sol += '<circle cx="' + fx(lx - 4) + '" cy="' + fx(ly - 2) + '" r="1.3" fill="' + (ld % 4 === 1 ? "#9F60C4" : "#FFD823") + '"/><circle cx="' + fx(lx + 5) + '" cy="' + fx(ly + 1) + '" r="1.1" fill="' + (ld % 4 === 1 ? "#AB6ECE" : "#FFE24B") + '"/><circle cx="' + fx(lx + 1) + '" cy="' + fx(ly - 4) + '" r="1" fill="#9F60C4"/>';
+      // Fleurs de bruyère et d'ajonc à partir du village ; avant, la dryade (blanche) seule, à l'âge glaciaire.
+      if (ld % 2 && ag >= 2) sol += '<circle cx="' + fx(lx - 4) + '" cy="' + fx(ly - 2) + '" r="1.3" fill="' + (ld % 4 === 1 ? "#9F60C4" : "#FFD823") + '"/><circle cx="' + fx(lx + 5) + '" cy="' + fx(ly + 1) + '" r="1.1" fill="' + (ld % 4 === 1 ? "#AB6ECE" : "#FFE24B") + '"/><circle cx="' + fx(lx + 1) + '" cy="' + fx(ly - 4) + '" r="1" fill="#9F60C4"/>';
+      else if (ld % 2 && ag < 1) sol += '<circle cx="' + fx(lx - 4) + '" cy="' + fx(ly - 2) + '" r="1.3" fill="#FFFBEF"/><circle cx="' + fx(lx + 5) + '" cy="' + fx(ly + 1) + '" r="1.1" fill="#FFFBEF"/>';
       if (libre(lx, ly, 10)) sol += buisson(lx + 9, ly + 3, 3.6 + ld % 3, ld, "#FFD823") + (ld % 3 ? buisson(lx - 8, ly + 5, 3 + ld % 2, ld + 1, ld % 2 ? "#FFD823" : null) : ""); }
     // Les buttes : celle du phare au nord-ouest, la crête du moulin à l'ouest. Un versant clair, un versant à l'ombre.
     [[230, 262, 74, 50], [204, 632, 66, 44], [330, 700, 50, 30]].forEach(function (b, i) {
@@ -7290,7 +7314,8 @@ function demarrerJeu() {
       // Une image de hameau fournie : elle remplace les maisons dessinées (sur une carte fournie elle aussi, ou non).
       // Victor (2026-11-29) : pas de fond sous un quartier (« il coupe ce qu'il y a en dessous ») : on coupe seulement les
       // arbres et les buissons de la zone.
-      if (q.decor === "quai") {
+      // Aux âges glaciaires, la mer est loin : ni jetées ni ponton.
+      if (q.decor === "quai" && !GLACE) {
         // Victor (2026-11-29) : « retravaille la forme du port ». Un bassin fermé par deux jetées de pierre, un feu au
         // bout de chacune (rouge au nord, vert au sud), un quai maçonné le long de l'anse, une cale et des corps-morts.
         var PA = -0.35, s1 = pointIle(PA - 0.135, 1.0), s2 = pointIle(PA + 0.135, 1.0), pu = [Math.cos(PA) * ILE_RX, Math.sin(PA) * ILE_RY], pl0 = Math.hypot(pu[0], pu[1]); pu = [pu[0] / pl0, pu[1] / pl0];
@@ -7445,7 +7470,7 @@ function demarrerJeu() {
         plan.push([ay, ga % 6 === 0 ? svgSapin(ax, ay, (13 + ga % 4) * loin(ay), ga, ag) : svgFeuillu(ax, ay - 5, (5.4 + (ga >>> 4) % 2.6) * loin(ay), ga, ag)]); }
       sol += buisson(qx - 12, qy + 8, 4, gq) + buisson(qx + 13, qy + 7, 3.4, gq + 1); }
     for (var z = 0; z < 150; z++) { var gz = graine("ros" + z), zx = MARAIS[0] - MARAIS[2] + gz % (MARAIS[2] * 2), zy = MARAIS[1] - MARAIS[3] + (gz >>> 9) % (MARAIS[3] * 2);
-      if (dansOvale(zx, zy, MARAIS) && surTerre(zx, zy, 0.93)) plan.push([zy, z % 5 === 4 ? arbreIle(essenceIle("eau", ag, gz), zx, zy, 0.75 * loin(zy), gz) : svgRoseaux(zx, zy, gz)]); }
+      if (dansOvale(zx, zy, MARAIS) && surTerre(zx, zy, 0.93)) plan.push([zy, z % 5 === 4 ? arbreIle(essenceIle("eau", ag, gz), zx, zy, 0.75 * loin(zy), gz) : ag < 1 ? buisson(zx, zy, 3, gz) : svgRoseaux(zx, zy, gz)]); }
     // Des mégalithes, comme sur les îles de granit de l'Atlantique : un dolmen sur la côte basse, visible de la mer,
     // et deux pierres levées sur le plateau. Décor seulement, sous le brouillard tant qu'on n'est pas passé par là.
     function megalithe(x, y, genre) {
@@ -7458,7 +7483,7 @@ function demarrerJeu() {
     plan.sort(function (a, b) { return a[0] - b[0]; });
     return '<svg class="ile-scene ile-carte' + (P.options && P.options.sansNoms ? " sans-noms" : "") + '" viewBox="0 0 ' + W + " " + H + '" role="group" aria-label="' + esc(__("Carte de l'île")) + '">' +
       '<defs><filter id="ile-brume" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.5"/></filter></defs>' +
-      (imageIle("carte") ? svgImageIle("carte", 0, 0, W, H, "slice") + vivant.map(enPlan).join("") : '<g class="ile-fond">' + o + '<clipPath id="ile-terre"><path d="' + contourIle(0.945) + '"/></clipPath><g clip-path="url(#ile-terre)">' + sol + "</g>" + svgRochers() + '<rect width="' + W + '" height="' + H + '" fill="url(#ile-loin)" pointer-events="none"/></g>' + plan.map(enPlan).join("")) + '<g filter="url(#ile-brume)">' + brume + "</g>" + brouillardIle(I, lieux) + dessus + zones + visites + "</svg>";
+      (imageIle("carte") ? svgImageIle("carte", 0, 0, W, H, "slice") + vivant.map(enPlan).join("") : '<g class="ile-fond">' + o + '<clipPath id="ile-terre"><path d="' + contourIle(0.945) + '"/></clipPath><g clip-path="url(#ile-terre)">' + sol + "</g>" + svgRochers(GLACE) + '<rect width="' + W + '" height="' + H + '" fill="url(#ile-loin)" pointer-events="none"/></g>' + plan.map(enPlan).join("")) + '<g filter="url(#ile-brume)">' + brume + "</g>" + brouillardIle(I, lieux) + dessus + zones + visites + "</svg>";
   }
   // Un quartier vu de près : un village dans son pré. Un chemin de terre le traverse, les installations se posent de
   // part et d'autre (les plus savantes au fond), des maisons poussent entre elles à mesure que les habitants arrivent.
