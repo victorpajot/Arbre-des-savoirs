@@ -6986,6 +6986,74 @@ function demarrerJeu() {
     if (rang < 2) return g % 3 ? "pin-sylvestre" : "aulne";
     var t = (g >>> 7) % 20; return t < 9 ? "chene" : t < 12 ? "orme" : t < 15 ? "tilleul" : t < 18 ? "noisetier" : "aulne";
   }
+  // Victor (2026-12-16) : « l'échelle des arbres fait fausse leur densité aussi. Essaie d'être sur une échelle
+  // réelle ». Une unité de carte vaut 9,4 m (outils/ile_relief.py) : un houppier de 8 à 15 m y tient sur une unité. Les
+  // milieux d'OpenStreetMap (masque fin, une case par unité) sont peints en aplats nets, puis chaque arbre et chaque
+  // buisson y est posé à cette taille, en tampons tracés sur un canevas (des dizaines de milliers : impossible en
+  // nœuds SVG). Le résultat, découpé en bandes, entre dans la carte en images : décor immobile, Explorer le trace comme
+  // le reste. Une case sur quelques-unes reste vide selon l'âge (ARBRES_AGE) et la forêt qui reste (kf).
+  var CANO_RES = 4, CANO_BANDE = 160, CANO_CACHE = {};
+  var CANO_SOL = { 1: [94, 122, 42, 1], 2: [214, 150, 56, 0.6], 3: [170, 172, 64, 0.75], 4: [168, 168, 70, 0.85], 5: [31, 187, 194, 1], 7: [222, 214, 90, 0.5], 8: [158, 148, 132, 1] };
+  function canopeeIle(rang, garde, kf) {
+    var Mi = RELIEF.osm.milieux, cle = rang + "|" + Math.round(garde * 20) + "|" + Math.round(kf * 20);
+    if (CANO_CACHE[cle] != null) return CANO_CACHE[cle];
+    var L = Mi.l, H = Mi.h, D = Mi.D, R = CANO_RES, x0 = L, x1 = 0, y0 = H, y1 = 0;
+    for (var k = 0; k < D.length; k++) if (D[k]) { var xx = k % L, yy = (k / L) | 0; if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    if (x1 < x0) return (CANO_CACHE[cle] = "");
+    x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(L - 1, x1 + 2); y1 = Math.min(H - 1, y1 + 2);
+    var lw = x1 - x0 + 1, ESP = {}, ENC = "#2B2A17";
+    // Un tampon par essence et par taille : ombre portée au sud-est, trait d'encre, masse, côté ombré, reflet.
+    function tampon(esp, r) {
+      var c = ESP[esp + r]; if (c) return c;
+      var v = ARBRE_ESP[esp].v, n = Math.ceil(r * 2 + 4), cv = document.createElement("canvas"); cv.width = cv.height = n; var g = cv.getContext("2d"), m = n / 2 - 0.6;
+      function rond(x, y, rr, f) { g.beginPath(); g.arc(x, y, rr, 0, 6.2832); g.fillStyle = f; g.fill(); }
+      rond(m + r * 0.45, m + r * 0.5, r, "rgba(30,40,18,.38)");
+      rond(m, m, r + 0.7, ENC); rond(m, m, r, v[3]); rond(m - r * 0.18, m - r * 0.2, r * 0.78, v[0]); rond(m - r * 0.38, m - r * 0.42, r * 0.34, v[2]);
+      return (ESP[esp + r] = { cv: cv, m: m });
+    }
+    function h(i, j, s) { var x = Math.imul(i * 73856093 ^ j * 19349663 ^ s * 83492791, 2654435761); x ^= x >>> 15; x = Math.imul(x, 2246822519); return (x ^ (x >>> 13)) >>> 0; }
+    var out = "";
+    for (var b0 = y0; b0 <= y1; b0 += CANO_BANDE) {
+      // Chaque bande déborde d'une unité sur la suivante : deux images bord à bord laissent un filet au lissage.
+      var b1 = Math.min(y1 + 1, b0 + CANO_BANDE), lh = Math.min(H - b0, b1 - b0 + 1);
+      // Les aplats : une case par unité, agrandie avec lissage (bords nets à l'échelle de la carte, sans fondu).
+      // Une rangée de plus de chaque côté, pour que le lissage ne marque pas la jointure entre deux bandes.
+      var pc = document.createElement("canvas"); pc.width = lw; pc.height = lh + 2; var pg = pc.getContext("2d"), id = pg.createImageData(lw, lh + 2), px = id.data;
+      if (rang >= 2) for (var y = 0; y < lh + 2; y++) { var yr = b0 - 1 + y; if (yr < 0 || yr >= H) continue;
+        for (var x = 0; x < lw; x++) { var c = CANO_SOL[D[yr * L + x0 + x]]; if (!c) continue; var q = (y * lw + x) * 4;
+          // Couleur déjà posée sur l'herbe (238, 215, 79) : l'aplat est opaque, son contour peut être seuillé.
+          px[q] = c[0] * c[3] + 238 * (1 - c[3]); px[q + 1] = c[1] * c[3] + 215 * (1 - c[3]); px[q + 2] = c[2] * c[3] + 79 * (1 - c[3]); px[q + 3] = 255; } }
+      pg.putImageData(id, 0, 0);
+      // Agrandi avec un léger flou puis seuillé : des contours nets et arrondis, sans marches d'escalier ni fondu.
+      var ac = document.createElement("canvas"); ac.width = lw * R; ac.height = lh * R; var ag2 = ac.getContext("2d");
+      ag2.filter = "blur(" + (R * 0.6) + "px)"; ag2.imageSmoothingEnabled = true; ag2.drawImage(pc, 0, -R, lw * R, (lh + 2) * R); ag2.filter = "none";
+      var ad = ag2.getImageData(0, 0, ac.width, ac.height), ap = ad.data; for (var k2 = 3; k2 < ap.length; k2 += 4) ap[k2] = ap[k2] >= 128 ? 255 : 0;
+      ag2.putImageData(ad, 0, 0);
+      // Sur le fond d'herbe de la carte (#EED74F) : l'image est opaque, la mer est hors du découpage ile-terre.
+      var cv = document.createElement("canvas"); cv.width = lw * R; cv.height = lh * R; var g = cv.getContext("2d");
+      g.fillStyle = "#EED74F"; g.fillRect(0, 0, cv.width, cv.height);
+      g.drawImage(ac, 0, 0);
+      // Les arbres, rangée par rangée (ceux du bas recouvrent ceux du haut), sur une grille commune à toutes les
+      // bandes, avec deux unités de marge de part et d'autre pour que les houppiers coupés par une bande se prolongent.
+      var pas = 1.1;
+      for (var j = Math.floor((b0 - 2) / pas); j * pas < b1 + 2; j++) for (var i = Math.floor(x0 / pas); i * pas <= x1; i++) {
+        var xx2 = i * pas, yy2 = j * pas, hs = h(i, j, 7), tx = xx2 + ((hs & 255) / 255 - 0.5) * 0.9, ty = yy2 + (((hs >>> 8) & 255) / 255 - 0.5) * 0.9;
+        var ci = Math.round(tx), cj = Math.round(ty); if (ci < 0 || cj < 0 || ci >= L || cj >= H) continue;
+        var code = D[cj * L + ci], p = (hs >>> 16) % 100, esp, r;
+        if (code === 1) { if (p >= (rang < 1 ? 14 : rang < 2 ? 45 : 100 * garde)) continue; if ((hs >>> 3) % 100 >= kf * 100 && rang >= 2) continue;
+          esp = (hs >>> 5) % 5 < 2 ? essenceIle("pin", rang, hs) : essenceIle("feuillu", rang, hs); r = rang < 1 ? 1.4 : 2.2 + ((hs >>> 24) % 3) * 0.5; }
+        else if (code === 3) { if (p >= (rang < 2 ? 25 : 55)) continue; esp = rang < 1 ? "bouleau-nain" : (hs >>> 5) % 3 ? "noisetier" : essenceIle("feuillu", rang, hs); r = rang < 1 ? 1.2 : 1.5 + ((hs >>> 24) % 2) * 0.4; }
+        else if (code === 4) { if (p >= 30) continue; esp = rang < 1 ? "bouleau-nain" : "aulne"; r = 1.8; }
+        else if (code === 2 || code === 7) { if (p >= 6) continue; esp = rang < 1 ? "bouleau-nain" : "noisetier"; r = 1.2; }
+        else continue;
+        var t = tampon(esp, r); g.drawImage(t.cv, Math.round((tx - x0) * R - t.m), Math.round((ty - b0) * R - t.m));
+      }
+      // En JPEG : dix fois plus rapide à écrire que le WebP, trois fois plus léger que le PNG.
+      var url = cv.toDataURL("image/jpeg", 0.86);
+      out += '<image href="' + url + '" x="' + x0 + '" y="' + b0 + '" width="' + lw + '" height="' + lh + '" preserveAspectRatio="none"/>';
+    }
+    return (CANO_CACHE[cle] = out);
+  }
   // Les anciennes signatures, pour les scènes qui ne connaissent pas l'âge (lisière des quartiers).
   function svgFeuillu(x, y, r, g, rang) { return arbreIle(essenceIle("feuillu", rang == null ? 3 : rang, g), x, y + r, r / 5.8, g); }
   function svgSapin(x, y, h, g, rang) { return arbreIle(essenceIle("pin", rang == null ? 3 : rang, g), x, y, h / 14, g); }
@@ -7127,7 +7195,7 @@ function demarrerJeu() {
   }
   // Le milieu réel sous un point : 1 bois, 2 lande, 3 fourrés, 4 zone humide, 5 eau douce, 6 bâti, 7 prairie, 0 rien.
   function milieuIle(x, y) {
-    var Mq = RELIEF && RELIEF.osm && RELIEF.osm.masque; if (!Mq || !Mq.D) return -1;
+    var Mq = RELIEF && RELIEF.osm && RELIEF.osm.milieux; if (!Mq || !Mq.D) return -1;
     var i = Math.round(x / Mq.pas), j = Math.round(y / Mq.pas);
     return i < 0 || j < 0 || i >= Mq.l || j >= Mq.h ? 0 : Mq.D[j * Mq.l + i];
   }
@@ -7323,16 +7391,15 @@ function demarrerJeu() {
     // remonte : elle borde déjà l'ouest. Ensuite seulement, l'île est une île.
     if (GLACE) {
       o += '<rect width="' + W + '" height="' + H + '" fill="#C4B676"/>';
-      // Le relief de la plaine est celui des fonds d'aujourd'hui, en dégradé ombré.
-      if (RELIEF && RELIEF.ombre_glace) { var og = RELIEF.ombre_glace; o += '<image href="data:image/png;base64,' + og.png + '" x="' + og.x + '" y="' + og.y + '" width="' + og.l + '" height="' + og.h + '" preserveAspectRatio="none"/>'; }
       for (var gp0 = 0; gp0 < 46; gp0++) { var gg = graine("plaine" + gp0), gx0 = gg % W, gy0 = 40 + (gg >>> 9) % (H - 40);
         if (!surTerre(gx0, gy0, 1.08)) o += '<path d="' + tache(gx0, gy0, 40 + (gg >>> 4) % 50, 18 + (gg >>> 6) % 20, "pl" + gp0) + '" fill="' + ["#BDB172", "#D8CB8E", "#B9B67C", "#D2C07A"][gp0 % 4] + '" opacity=".8"/>'; }
       // Des mares de dégel.
       for (var mr = 0; mr < 22; mr++) { var gm = graine("mare" + mr), mx = gm % W, my = 60 + (gm >>> 9) % (H - 80);
         if (!surTerre(mx, my, 1.12)) o += '<path d="' + tache(mx, my, 6 + (gm >>> 4) % 9, 3 + (gm >>> 6) % 4, "mr" + mr) + '" fill="#A9D3CC" stroke="#7E9E86" stroke-width="1"/>'; }
       if (ag >= 1 && !RELIEF) o += '<path d="M-10 ' + (H + 10) + 'V140Q30 300 22 520T40 860T18 ' + (H + 10) + 'Z" fill="url(#ile-mer)"/><path d="M-10 140Q30 300 22 520T40 860T18 ' + (H + 10) + '" stroke="#E9DDA5" stroke-width="6" fill="none"/><path d="M-10 140Q30 300 22 520T40 860T18 ' + (H + 10) + '" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-dasharray="8 5" opacity=".8" transform="translate(-6 0)"/>';
-      // La plaine porte la même steppe que la butte : herbes rases et bouleaux nains.
-      for (var pb = 0; pb < 260; pb++) { var gb2 = graine("steppe" + pb), sx2 = gb2 % W, sy2 = 50 + (gb2 >>> 9) % (H - 60);
+      // La plaine porte la même steppe que la butte : herbes rases et bouleaux nains. Avec les relevés, à l'échelle
+      // réelle, ils ne se voient plus d'ici : seule la butte en porte (canopeeIle).
+      for (var pb = 0; pb < (RELIEF && RELIEF.osm && RELIEF.osm.milieux ? 0 : 260); pb++) { var gb2 = graine("steppe" + pb), sx2 = gb2 % W, sy2 = 50 + (gb2 >>> 9) % (H - 60);
         if (surTerre(sx2, sy2, 1.1) || (ag >= 1 && sx2 < 60)) continue;
         o += pb % 3 ? '<path d="M' + fx(sx2 - 2) + " " + fx(sy2) + "l-.8 -3.4M" + fx(sx2) + " " + fx(sy2) + "v-4.4M" + fx(sx2 + 2) + " " + fx(sy2) + 'l.9 -3.2" stroke="#9C9A62" stroke-width="1" stroke-linecap="round" fill="none"/>' : buisson(sx2, sy2, 3 + gb2 % 3, gb2); }
     } else {
@@ -7359,15 +7426,15 @@ function demarrerJeu() {
       else o += '<path d="' + contourIle(1.012) + '" fill="#DB9131" transform="translate(-3 10)"/><path d="' + contourIle(1.012) + '" fill="#FFDE8C"/><path d="' + contourIle(0.985) + '" fill="#FFC450"/>';
       o += '<path d="' + contourIle(0.945) + '" fill="#EED74F"/>';
     }
-    // Le relief : sans relevés, les buttes dessinées d'avant.
-    // Victor (2026-12-16) : « plutôt des dégradés » que des gradins : l'ombrage des relevés (outils/ile_relief.py),
-    // lumière du nord-ouest, teinte qui chauffe avec l'altitude.
-    var OSM = RELIEF && RELIEF.osm && RELIEF.osm.milieux ? RELIEF.osm : null;
-    // Les milieux réels d'OpenStreetMap (bois, fourrés, lande, zones humides, rochers, plages, étangs), peints en
-    // aplats aux bords fondus, sous l'ombrage du relief. Seulement à partir du village : avant, la steppe.
-    if (OSM && !(AG != null && ag < 2)) sol += '<image href="data:image/png;base64,' + OSM.milieux.png + '" x="' + OSM.milieux.x + '" y="' + OSM.milieux.y + '" width="' + OSM.milieux.l + '" height="' + OSM.milieux.h + '" preserveAspectRatio="none"/>';
-    if (RELIEF && RELIEF.ombre) sol += '<image href="data:image/png;base64,' + RELIEF.ombre.png + '" x="' + RELIEF.ombre.x + '" y="' + RELIEF.ombre.y + '" width="' + RELIEF.ombre.l + '" height="' + RELIEF.ombre.h + '" preserveAspectRatio="none"/>';
-    else
+    // Le relief : sans relevés, les buttes dessinées d'avant. Avec eux, rien (Victor, 2026-12-16 : ni gradins, ni
+    // « dégradés pas esthétiques ») : l'île culmine à 32 m pour 10 km, à l'échelle elle est plate ; ses falaises
+    // seules la montrent.
+    var OSM = RELIEF && RELIEF.osm && RELIEF.osm.milieux && RELIEF.osm.milieux.D ? RELIEF.osm : null;
+    // Victor (2026-12-16) : « l'échelle des arbres fait fausse leur densité », « être sur une échelle réelle ». Les
+    // milieux réels en aplats nets et, dessus, chaque arbre et chaque buisson à sa taille (canopeeIle).
+    var MilC = I.ressources && I.ressources.milieux;
+    if (OSM) sol = canopeeIle(ag, AG == null ? 1 : ARBRES_AGE, MilC ? Math.max(0, Math.min(1, MilC.foret / MilC.ref.foret)) : 1) + sol;
+    if (!(RELIEF && RELIEF.sdf))
     [[230, 262, 74, 50], [204, 632, 66, 44], [330, 700, 50, 30]].forEach(function (b, i) {
       sol += '<path d="' + tache(b[0] + 4, b[1] + 18 * loin(b[1]), b[2], b[3], "bto" + i) + '" fill="#B3952B" opacity=".85"/><path d="' + tache(b[0], b[1], b[2], b[3], "bt" + i) + '" fill="#F8E060" opacity=".95"/><path d="' + tache(b[0] - 4, b[1] - 4, b[2] * 0.66, b[3] * 0.62, "bt2" + i) + '" fill="#FFE877" opacity=".9"/><path d="' + tache(b[0] - 7, b[1] - 7, b[2] * 0.34, b[3] * 0.3, "bt3" + i) + '" fill="#FFEF97" opacity=".9"/>'; });
     // Des prés plus clairs ou plus sombres, sans aucune régularité.
@@ -7375,19 +7442,19 @@ function demarrerJeu() {
     // Victor (2026-11-29) : « le graphisme de l'île est trop simple et pas assez détaillé ». Le relief et les milieux
     // d'une île de granit : la lande rase et fleurie de la côte sauvage, les buttes, les murets de pierre sèche du
     // plateau, les dunes et leurs oyats le long de la côte basse.
-    for (var ld = 0; ld < (OSM ? 420 : 170); ld++) { var gl0 = graine("lande" + ld), lx = OSM ? 40 + gl0 % (W - 80) : 60 + gl0 % 260, ly = 150 + (gl0 >>> 9) % (H - 300), la = Math.atan2((ly - ILE_CY) / ILE_RY, (lx - ILE_CX) / ILE_RX), lr = Math.hypot((lx - ILE_CX) / ILE_RX, (ly - ILE_CY) / ILE_RY) / coteIle(la);
-      if (OSM ? [2, 3].indexOf(milieuIle(lx, ly)) < 0 || !surTerre(lx, ly, 0.95) : Math.cos(la) > -0.35 || lr < 0.6 || lr > 0.93) continue;
+    for (var ld = 0; ld < (OSM ? 0 : 170); ld++) { var gl0 = graine("lande" + ld), lx = 60 + gl0 % 260, ly = 150 + (gl0 >>> 9) % (H - 300), la = Math.atan2((ly - ILE_CY) / ILE_RY, (lx - ILE_CX) / ILE_RX), lr = Math.hypot((lx - ILE_CX) / ILE_RX, (ly - ILE_CY) / ILE_RY) / coteIle(la);
+      if (Math.cos(la) > -0.35 || lr < 0.6 || lr > 0.93) continue;
       sol += '<path d="' + tache(lx, ly, 14 + (gl0 >>> 4) % 16, 8 + (gl0 >>> 6) % 9, "ld" + ld) + '" fill="' + ["#FFB933", "#ED9758", "#FFD151", "#E2A12B"][ld % 4] + '" opacity="' + (ld % 4 === 0 ? ".7" : ".55") + '"/>';
       // Fleurs de bruyère et d'ajonc à partir du village ; avant, la dryade (blanche) seule, à l'âge glaciaire.
       if (ld % 2 && ag >= 2) sol += '<circle cx="' + fx(lx - 4) + '" cy="' + fx(ly - 2) + '" r="1.3" fill="' + (ld % 4 === 1 ? "#9F60C4" : "#FFD823") + '"/><circle cx="' + fx(lx + 5) + '" cy="' + fx(ly + 1) + '" r="1.1" fill="' + (ld % 4 === 1 ? "#AB6ECE" : "#FFE24B") + '"/><circle cx="' + fx(lx + 1) + '" cy="' + fx(ly - 4) + '" r="1" fill="#9F60C4"/>';
       else if (ld % 2 && ag < 1) sol += '<circle cx="' + fx(lx - 4) + '" cy="' + fx(ly - 2) + '" r="1.3" fill="#FFFBEF"/><circle cx="' + fx(lx + 5) + '" cy="' + fx(ly + 1) + '" r="1.1" fill="#FFFBEF"/>';
       if (libre(lx, ly, 10)) sol += buisson(lx + 9, ly + 3, 3.6 + ld % 3, ld, "#FFD823") + (ld % 3 ? buisson(lx - 8, ly + 5, 3 + ld % 2, ld + 1, ld % 2 ? "#FFD823" : null) : ""); }
     // Les murets de pierre sèche du plateau : des parcelles irrégulières, entre le bourg, les champs et les fours.
-    for (var mu = 0; mu < (AG != null && AG < 2 ? 0 : 46); mu++) { var gm0 = graine("muret" + mu), mx0 = 250 + gm0 % 250, my0 = 330 + (gm0 >>> 9) % 370, ml = 22 + (gm0 >>> 4) % 30, ma = ((gm0 >>> 7) % 4) * 0.785 + ((gm0 >>> 12) % 10) / 30;
+    for (var mu = 0; mu < (AG != null && AG < 2 || OSM ? 0 : 46); mu++) { var gm0 = graine("muret" + mu), mx0 = 250 + gm0 % 250, my0 = 330 + (gm0 >>> 9) % 370, ml = 22 + (gm0 >>> 4) % 30, ma = ((gm0 >>> 7) % 4) * 0.785 + ((gm0 >>> 12) % 10) / 30;
       if (!surTerre(mx0, my0, 0.8)) continue;
       var mx1 = mx0 + Math.cos(ma) * ml, my1 = my0 + Math.sin(ma) * ml * 0.7;
       sol += '<path d="M' + fx(mx0) + " " + fx(my0) + "L" + fx(mx1) + " " + fx(my1) + '" stroke="#8E8A7C" stroke-width="2.2" stroke-linecap="round" opacity=".35"/><path d="M' + fx(mx0) + " " + fx(my0 - 0.8) + "L" + fx(mx1) + " " + fx(my1 - 0.8) + '" stroke="#DED5BA" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3.2 1" opacity=".9"/>';
-      for (var hh = 0; hh < 5; hh++) { var hr = (hh + 0.3 + (gm0 >>> (hh * 3)) % 5 / 10) / 5, hx1 = mx0 + (mx1 - mx0) * hr, hy1 = my0 + (my1 - my0) * hr - 2; if (libre(hx1, hy1, 4)) sol += buisson(hx1, hy1, 3.4 + (gm0 >>> (hh * 2)) % 3, gm0 + hh); } }
+      for (var hh = 0; hh < 5; hh++) { var hr = (hh + 0.3 + (gm0 >>> (hh * 3)) % 5 / 10) / 5, hx1 = mx0 + (mx1 - mx0) * hr, hy1 = my0 + (my1 - my0) * hr - 2; if (!OSM && libre(hx1, hy1, 4)) sol += buisson(hx1, hy1, 3.4 + (gm0 >>> (hh * 2)) % 3, gm0 + hh); } }
     // Les dunes de la côte basse : du sable clair qui déborde sur l'herbe, et des touffes d'oyats.
     for (var du = 0; du < 70; du++) { var gd0 = graine("dune" + du), da0 = -1.45 + (gd0 % 1000) / 1000 * 2.9, dp = pointIle(da0, 0.9 + ((gd0 >>> 10) % 60) / 1000);
       sol += '<path d="' + tache(dp[0], dp[1], 9 + (gd0 >>> 4) % 10, 6 + (gd0 >>> 7) % 6, "du" + du) + '" fill="#FFE193" opacity=".85"/>';
@@ -7579,36 +7646,36 @@ function demarrerJeu() {
     var Mil = I.ressources && I.ressources.milieux, kf = Mil ? Math.max(0, Math.min(1, Mil.foret / Mil.ref.foret)) : 1;
     function debout(g) { return (g >>> 14) % 100 < kf * 100; }
     function souche(x, y) { return '<ellipse cx="' + fx(x + 0.6) + '" cy="' + fx(y + 0.6) + '" rx="2.4" ry="1" fill="rgba(30,45,30,.2)"/><rect x="' + fx(x - 1.4) + '" y="' + fx(y - 1.8) + '" width="2.8" height="2.2" fill="#996131"/><ellipse cx="' + fx(x) + '" cy="' + fx(y - 1.8) + '" rx="1.4" ry=".6" fill="#E8BC7B"/>'; }
-    if (Mil) {
+    if (Mil && !OSM) {
       var nbF = Math.round(420 * Math.min(2.2, Mil.buissons / Mil.ref.buissons) * (AG == null ? 1 : 0.35 + 0.65 * ARBRES_AGE)), nbT = Math.round(520 * Math.min(1.6, Mil.prairie / Mil.ref.prairie) / 1.6);
       for (var ft = 0; ft < 520; ft++) { var gt = graine("touffe" + ft), hx0 = 48 + gt % (W - 96), hy0 = 100 + (gt >>> 9) % (H - 200);
         if (ft >= nbT || !libre(hx0, hy0, 2) || enMarais(hx0, hy0) || (kf > 0.5 && enBois(hx0, hy0))) continue;
         sol += '<path d="M' + fx(hx0 - 2) + " " + fx(hy0) + "l-.8 -3.4M" + fx(hx0) + " " + fx(hy0) + "v-4.4M" + fx(hx0 + 2) + " " + fx(hy0) + 'l.9 -3.2" stroke="' + (ft % 3 ? "#FFE883" : "#CAB837") + '" stroke-width="1" stroke-linecap="round" fill="none"/>'; }
       for (var fb = 0; fb < 924; fb++) { var gf = graine("fourre" + fb), bx0 = 48 + gf % (W - 96), by0 = 100 + (gf >>> 9) % (H - 200);
-        if (fb >= nbF || !libre(bx0, by0, 2) || enMarais(bx0, by0) || (OSM && fb % 3 && milieuIle(bx0, by0) !== 3)) continue;
+        if (fb >= nbF || !libre(bx0, by0, 2) || enMarais(bx0, by0)) continue;
         sol += buisson(bx0, by0, 3.6 + (gf >>> 5) % 3.4, gf, fb % 4 === 0 ? "#FFD823" : fb % 7 === 0 ? "#BA7DD5" : null); }
     }
-    // Le bois : dans l'ovale d'avant, ou partout où OpenStreetMap porte un bois (plus de tirages, il est éparpillé).
-    for (var t = 0; t < (OSM ? 2600 : 520); t++) { var gb = graine("bois" + t), tx0 = OSM ? 30 + gb % (W - 60) : BOIS[0] - BOIS[2] + gb % (BOIS[2] * 2), ty0 = OSM ? 60 + (gb >>> 9) % (H - 120) : BOIS[1] - BOIS[3] + (gb >>> 9) % (BOIS[3] * 2);
-      if (!enBois(tx0, ty0) || (OSM && !gardeAge(gb))) continue;
+    // Le bois dessiné d'avant ; avec les relevés, les arbres sont dans la canopée (canopeeIle).
+    for (var t = 0; t < (OSM ? 0 : 520); t++) { var gb = graine("bois" + t), tx0 = BOIS[0] - BOIS[2] + gb % (BOIS[2] * 2), ty0 = BOIS[1] - BOIS[3] + (gb >>> 9) % (BOIS[3] * 2);
+      if (!enBois(tx0, ty0)) continue;
       if (libre(tx0, ty0, -6) && !debout(gb)) { sol += souche(tx0, ty0); continue; }
       if (libre(tx0, ty0, -6)) plan.push([ty0, gb % 5 < 2 ? svgSapin(tx0, ty0, (13 + gb % 5) * loin(ty0), gb, ag) : svgFeuillu(tx0, ty0 - 5, (5.2 + (gb >>> 4) % 2) * loin(ty0), gb, ag)]); }
-    for (var s = 0; s < 440; s++) { var gs = graine("arb" + s), sx = 48 + gs % (W - 96), sy = 100 + (gs >>> 9) % (H - 200);
-      if (!libre(sx, sy, 2) || enMarais(sx, sy) || (OSM && enBois(sx, sy))) continue;
+    for (var s = 0; s < (OSM ? 0 : 440); s++) { var gs = graine("arb" + s), sx = 48 + gs % (W - 96), sy = 100 + (gs >>> 9) % (H - 200);
+      if (!libre(sx, sy, 2) || enMarais(sx, sy)) continue;
       if (s % 4 === 0) { sol += svgFleurs(sx, sy, gs); continue; }
       if (!gardeAge(gs)) continue;
       if (!debout(gs)) { if (s % 2) sol += souche(sx, sy); continue; }
       plan.push([sy, gs % 7 === 0 ? svgSapin(sx, sy, (13 + gs % 4) * loin(sy), gs, ag) : svgFeuillu(sx, sy - 5, (5 + (gs >>> 4) % 2.4) * loin(sy), gs, ag)]); }
     // Des bosquets : des arbres serrés par petits groupes, comme sur les îles où le vent ne laisse pousser qu'à l'abri.
-    for (var bq = 0; bq < 34; bq++) { var gq = graine("bosquet" + bq), qx = 70 + gq % (W - 140), qy = 130 + (gq >>> 9) % (H - 260);
-      if (!libre(qx, qy, 14) || enMarais(qx, qy) || enBois(qx, qy) || (OSM && [0, 7].indexOf(milieuIle(qx, qy)) < 0)) continue;
+    for (var bq = 0; bq < (OSM ? 0 : 34); bq++) { var gq = graine("bosquet" + bq), qx = 70 + gq % (W - 140), qy = 130 + (gq >>> 9) % (H - 260);
+      if (!libre(qx, qy, 14) || enMarais(qx, qy) || enBois(qx, qy)) continue;
       for (var qa = 0, qn = 4 + (gq >>> 5) % 5; qa < qn; qa++) { var ga = graine("bq" + bq + "-" + qa), ax = qx + (ga % 31) - 15, ay = qy + ((ga >>> 6) % 19) - 9;
         if (!libre(ax, ay, 2) || !gardeAge(ga)) continue;
         if (!debout(ga)) { sol += souche(ax, ay); continue; }
         plan.push([ay, ga % 6 === 0 ? svgSapin(ax, ay, (13 + ga % 4) * loin(ay), ga, ag) : svgFeuillu(ax, ay - 5, (5.4 + (ga >>> 4) % 2.6) * loin(ay), ga, ag)]); }
       sol += buisson(qx - 12, qy + 8, 4, gq) + buisson(qx + 13, qy + 7, 3.4, gq + 1); }
-    for (var z = 0; z < (OSM ? 900 : 150); z++) { var gz = graine("ros" + z), zx = OSM ? 30 + gz % (W - 60) : MARAIS[0] - MARAIS[2] + gz % (MARAIS[2] * 2), zy = OSM ? 60 + (gz >>> 9) % (H - 120) : MARAIS[1] - MARAIS[3] + (gz >>> 9) % (MARAIS[3] * 2);
-      if ((OSM ? enMarais(zx, zy) && milieuIle(zx, zy) !== 5 : dansOvale(zx, zy, MARAIS)) && surTerre(zx, zy, 0.93)) plan.push([zy, z % 5 === 4 ? arbreIle(essenceIle("eau", ag, gz), zx, zy, 0.75 * loin(zy), gz) : ag < 1 ? buisson(zx, zy, 3, gz) : svgRoseaux(zx, zy, gz)]); }
+    for (var z = 0; z < (OSM ? 0 : 150); z++) { var gz = graine("ros" + z), zx = MARAIS[0] - MARAIS[2] + gz % (MARAIS[2] * 2), zy = MARAIS[1] - MARAIS[3] + (gz >>> 9) % (MARAIS[3] * 2);
+      if (dansOvale(zx, zy, MARAIS) && surTerre(zx, zy, 0.93)) plan.push([zy, z % 5 === 4 ? arbreIle(essenceIle("eau", ag, gz), zx, zy, 0.75 * loin(zy), gz) : ag < 1 ? buisson(zx, zy, 3, gz) : svgRoseaux(zx, zy, gz)]); }
     // Des mégalithes, comme sur les îles de granit de l'Atlantique : un dolmen sur la côte basse, visible de la mer,
     // et deux pierres levées sur le plateau. Décor seulement, sous le brouillard tant qu'on n'est pas passé par là.
     function megalithe(x, y, genre) {
@@ -14752,10 +14819,22 @@ function demarrerJeu() {
   // Faune et flore de l'île (outils/sprites_especes.py) : facultatif aussi.
   var chargeEspeces = fetch("data/sprites_especes.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   // Le relief réel de l'île d'Yeu (outils/ile_relief.py) : facultatif, sans lui l'ancienne île dessinée.
-  var chargeRelief = fetch("data/ile_relief.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  var chargeRelief = fetch("data/ile_relief.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (R) {
+    // Le masque fin des milieux (une case par unité, la valeur grise est le code) : lu une fois dans un canevas.
+    var Mi = R && R.osm && R.osm.milieux; if (!Mi || !Mi.png) return R;
+    return new Promise(function (ok) {
+      var im = new Image();
+      im.onload = function () {
+        try { var cv = document.createElement("canvas"); cv.width = Mi.l; cv.height = Mi.h; var cx = cv.getContext("2d"); cx.drawImage(im, 0, 0);
+          var px = cx.getImageData(0, 0, Mi.l, Mi.h).data, D = new Uint8Array(Mi.l * Mi.h); for (var k = 0; k < D.length; k++) D[k] = px[k * 4]; Mi.D = D; } catch (e) { R.osm.milieux = null; }
+        ok(R); };
+      im.onerror = function () { R.osm.milieux = null; ok(R); };
+      im.src = "data:image/png;base64," + Mi.png;
+    });
+  }).catch(function () { return null; });
   Promise.all(FICHIERS.map(charger).concat([chargeSprites, chargeEspeces, chargeRelief])).then(function (d) {
     SPRITES = d[FICHIERS.length]; SPR_ESP = d[FICHIERS.length + 1] || {};
-    if (d[FICHIERS.length + 2]) { RELIEF = d[FICHIERS.length + 2]; if (RELIEF.sdf) RELIEF.sdf.D = new Int8Array(Uint8Array.from(atob(RELIEF.sdf.d), function (c) { return c.charCodeAt(0); }).buffer); if (RELIEF.osm && RELIEF.osm.masque) RELIEF.osm.masque.D = Uint8Array.from(atob(RELIEF.osm.masque.d), function (c) { return c.charCodeAt(0); }); placerMilieux(); }
+    if (d[FICHIERS.length + 2]) { RELIEF = d[FICHIERS.length + 2]; if (RELIEF.sdf) RELIEF.sdf.D = new Int8Array(Uint8Array.from(atob(RELIEF.sdf.d), function (c) { return c.charCodeAt(0); }).buffer); placerMilieux(); }
     BRUT = {}; FICHIERS.forEach(function (f, i) { BRUT[f] = M.traduireChaines(d[i]); });
     INDEX = BRUT["packs.json"];
     // v35 : les packs éteints dans les réglages sont retirés avant d'indexer ; on les lit dans la partie enregistrée.

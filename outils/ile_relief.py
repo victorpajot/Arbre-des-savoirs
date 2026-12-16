@@ -203,40 +203,10 @@ def main():
     plage = chemin(contours(Fb, 2.0), xf0, yf0, PAS_COTE, mini=8)
     fonds = {str(n): chemin(contours(Gb, n), x0, y0, PAS, mini=4) for n in (-2, -5, -10)}
 
-    # Le relief en dégradé (Victor, 2026-12-16 : « fais plutôt des dégradés ») : un ombrage (lumière du nord-ouest,
-    # comme les ombres de la carte) et une teinte selon l'altitude, dans une image RGBA posée sur la terre.
-    def ombrage(A, pas_m, exag, masque, teinte=True):
-        gy, gx = np.gradient(A, pas_m)
-        gx, gy = gx * exag, gy * exag
-        L = np.array([-1.0, -1.0, 1.1]); L /= np.linalg.norm(L)
-        e = (-gx * L[0] - gy * L[1] + L[2]) / np.sqrt(gx ** 2 + gy ** 2 + 1) - L[2]
-        lum = np.clip(e / 0.3, 0, 1)[..., None]; omb = np.clip(-e / 0.3, 0, 1)[..., None]
-        # Ombre et lumière par-dessus une teinte qui chauffe avec l'altitude (composition « par-dessus »).
-        h = np.clip(A / 32, 0, 1)[..., None] if teinte else np.zeros(A.shape + (1,))
-        fond_c, fond_a = np.array([186, 128, 40]), h * 0.18
-        haut_c = np.where(e[..., None] > 0, np.array([255, 248, 210]), np.array([92, 58, 22]))
-        haut_a = np.where(e[..., None] > 0, lum * 0.55, omb * 0.62)
-        a_out = haut_a + fond_a * (1 - haut_a)
-        c_out = (haut_c * haut_a + fond_c * fond_a * (1 - haut_a)) / np.maximum(a_out, 1e-6)
-        img = np.concatenate([np.clip(c_out, 0, 255), np.clip(a_out * 255, 0, 255)], axis=2).astype(np.uint8)
-        if masque is not None:
-            img[~masque, 3] = 0
-        b = io.BytesIO(); Image.fromarray(img, "RGBA").save(b, "PNG")
-        return base64.b64encode(b.getvalue()).decode()
-    # Le relief de la terre au pas de la côte (2 unités), lissé de quatre passes pour effacer le grain des mesures.
-    Fl = np.where(F > 0.3, F, 0)
-    for _ in range(4):
-        Fl = (Fl + np.roll(Fl, 1, 0) + np.roll(Fl, -1, 0) + np.roll(Fl, 1, 1) + np.roll(Fl, -1, 1)) / 5
-    ombre = {"x": float(fx_[0]), "y": float(fy_[0]), "l": float(fx_[-1] - fx_[0]), "h": float(fy_[-1] - fy_[0]),
-             "png": ombrage(Fl, PAS_COTE * 9.36, 6.0, F > 0.3)}
-    # Aux âges glaciaires, toute la plaine (fonds d'aujourd'hui) au pas de 5 unités, relief plus doux.
-    ombre_glace = {"x": float(gx[0]), "y": float(gy[0]), "l": float(gx[-1] - gx[0]), "h": float(gy[-1] - gy[0]),
-                   "png": ombrage(G, PAS * 9.36, 6.0, None, teinte=False)}
-
     # Distance signée au rivage (chanfrein 3-4), en unités de carte.
     sx_ = np.arange(0, W + 1, PAS_SDF); sy_ = np.arange(0, H + 1, PAS_SDF)
     SX, SY = np.meshgrid(sx_, sy_)
-    M = masque_ile(PAS_SDF) if osm.get("masque") else altitude(SX, SY) > 0
+    M = masque_ile(PAS_SDF) if osm.get("milieux") else altitude(SX, SY) > 0
     M = M[:len(sy_), :len(sx_)]
     def chanfrein(m):
         h, w = m.shape; d = np.where(m, 0.0, 1e9)
@@ -299,7 +269,7 @@ def main():
         "source": "Terrain Tiles (Terrarium), registry.opendata.aws/terrain-tiles : SRTM, GMTED, ETOPO1… ; occupation du sol : © les contributeurs d'OpenStreetMap (ODbL), via Overture Maps " + __import__("ile_osm").VERSION,
         "echelle": round(float(k * m_px), 2),
         "cote": cote, "rivages": rivages, "terre": terre, "plage": plage, "fonds": fonds,
-        "falaises": falaises, "ombre": ombre, "ombre_glace": ombre_glace, "osm": osm, "sdf": {"pas": PAS_SDF, "l": int(len(sx_)), "h": int(len(sy_)),
+        "falaises": falaises, "osm": osm, "sdf": {"pas": PAS_SDF, "l": int(len(sx_)), "h": int(len(sy_)),
                                       "d": base64.b64encode(sdf8.tobytes()).decode()},
         "max": round(float(G.max()), 1), "min": round(float(G.min()), 1),
     }

@@ -142,30 +142,22 @@ def occupation(cache: Path, projeter, W, H, pas_masque):
                         dm.polygon(pts, fill=255 if i == 0 else 0)
         return np.asarray(m.resize((wi, hi), Image.BOX)) > 127
 
-    # Les milieux peints (Victor, 2026-12-16 : « plutôt des dégradés ») : une image RGBA, une case par 2 unités, aux
-    # bords fondus, au lieu de milliers de polygones. Bois, fourrés, lande, zones humides, rochers, plages, eau douce.
-    pas_im, sur = 2, 3
-    wi, hi = int(W / pas_im) + 1, int(H / pas_im) + 1
-    couche = np.zeros((hi, wi, 4), np.float64)
-    for geos, coul, alpha, flou in [(fourres, (138, 160, 56), 0.5, 1.6), (lande, (206, 140, 72), 0.55, 1.6),
-                                    (bois, (84, 138, 48), 0.72, 1.4), (humide, (160, 166, 70), 0.6, 1.0),
-                                    (rochers, (158, 148, 132), 0.8, 0.6), (plages, (255, 226, 150), 0.92, 0.6),
-                                    (etangs, (31, 187, 194), 1.0, 0.5)]:
-        m = Image.new("L", (wi * sur, hi * sur), 0); dm = ImageDraw.Draw(m)
+    # Victor (2026-12-16) : « les dégradés ne sont pas esthétiques », « être sur une échelle réelle ». Plus d'image
+    # floue : un masque fin des milieux, une case par unité de carte (9,4 m), en PNG à niveaux de gris (la valeur est
+    # le code du milieu ; 8 rochers, 9 plage en plus). L'interface y peint ses aplats nets et plante les arbres à leur
+    # taille réelle.
+    sur = 2
+    fin = Image.new("L", (W * sur, H * sur), 0); df = ImageDraw.Draw(fin)
+    for code, geos in [(7, prairies), (6, bati), (2, lande), (3, fourres), (1, bois), (4, humide), (9, plages), (8, rochers), (5, etangs)]:
         for g in geos:
             for poly in anneaux(g):
                 for i, ring in enumerate(poly):
-                    pts = [(P(c)[0] / pas_im * sur, P(c)[1] / pas_im * sur) for c in ring]
+                    pts = [(P(c)[0] * sur, P(c)[1] * sur) for c in ring]
                     if len(pts) >= 3:
-                        dm.polygon(pts, fill=255 if i == 0 else 0)
-        m = m.resize((wi, hi), Image.BOX).filter(ImageFilter.GaussianBlur(flou))
-        a = np.asarray(m, np.float64)[..., None] / 255 * alpha
-        couche[..., :3] = np.array(coul) * a + couche[..., :3] * (1 - a)  # couleurs prémultipliées, « par-dessus »
-        couche[..., 3:] = a + couche[..., 3:] * (1 - a)
-    rgb = couche[..., :3] / np.maximum(couche[..., 3:], 1e-6)
-    img = np.concatenate([np.clip(rgb, 0, 255), np.clip(couche[..., 3:] * 255, 0, 255)], axis=2).astype(np.uint8)
-    b = io.BytesIO(); Image.fromarray(img, "RGBA").save(b, "PNG")
-    milieux = {"x": 0, "y": 0, "l": (wi - 1) * pas_im, "h": (hi - 1) * pas_im, "png": base64.b64encode(b.getvalue()).decode()}
+                        df.polygon(pts, fill=code if i == 0 else 0)
+    fin = fin.resize((W, H), Image.NEAREST)
+    b = io.BytesIO(); fin.save(b, "PNG", optimize=True)
+    milieux = {"pas": 1, "l": W, "h": H, "png": base64.b64encode(b.getvalue()).decode()}
 
     # Les ovales qui servent au jeu (quêtes de forêt et de marais, abords de l'étang) : posés sur le plus grand
     # massif réel de chaque milieu.
@@ -197,5 +189,4 @@ def occupation(cache: Path, projeter, W, H, pas_masque):
         "routes": {"grandes": chemin_lignes(choisir(seg, lambda r: r["class"] in ("tertiary", "secondary", "primary")), 2.5),
                    "petites": chemin_lignes(choisir(seg, lambda r: r["class"] in ("unclassified", "residential", "living_street")), 2.5)},
         "lieux": lieux, "grottes": grottes, "caps": caps,
-        "masque": {"pas": pas_masque, "l": int(w), "h": int(h), "d": base64.b64encode(masque.tobytes()).decode()},
     }, masque_ile
