@@ -213,7 +213,7 @@ def occupation(cache: Path, projeter, W, H, pas_masque, quartiers=None):
 
     # Victor (2026-12-16) : « les dégradés ne sont pas esthétiques », « être sur une échelle réelle ». Plus d'image
     # floue : un masque fin des milieux, une case par unité de carte (9,4 m), en PNG à niveaux de gris (la valeur est
-    # le code du milieu ; 8 rochers, 9 plage en plus). L'interface y peint ses aplats nets et plante les arbres à leur
+    # le code du milieu ; 8 rochers, 9 plage, 10 aérodrome en plus). L'interface y peint ses aplats nets et plante les arbres à leur
     # taille réelle.
     sur = 2
     fin = Image.new("L", (W * sur, H * sur), 0); df = ImageDraw.Draw(fin)
@@ -225,6 +225,19 @@ def occupation(cache: Path, projeter, W, H, pas_masque, quartiers=None):
                     if len(pts) >= 3:
                         df.polygon(pts, fill=code if i == 0 else 0)
     fin = fin.resize((W, H), Image.NEAREST)
+    # Victor (2026-12-16) : la croix de l'aérodrome se voyait dès les premiers âges. L'emprise de l'aérodrome (OSM
+    # aeroway=aerodrome) a son propre code, 10, là où elle n'est ni bois ni bâti ni eau : l'interface la peint en lande
+    # avant l'âge de l'atome (comme les landes qui l'entourent), en prairie ensuite.
+    aero = choisir(D.get("infrastructure", []), lambda r: r["class"] == "airport" and r["geo"]["type"] in ("Polygon", "MultiPolygon"))
+    if aero:
+        ma = Image.new("L", (W, H), 0); dma = ImageDraw.Draw(ma)
+        for g in aero:
+            for poly in anneaux(g):
+                pts = [P(c) for c in poly[0]]
+                if len(pts) >= 3:
+                    dma.polygon(pts, fill=1)
+        fa = np.asarray(fin).copy(); fa[(np.asarray(ma) == 1) & np.isin(fa, [0, 2, 7])] = 10
+        fin = Image.fromarray(fa)
     b = io.BytesIO(); fin.save(b, "PNG", optimize=True)
     milieux = {"pas": 1, "l": W, "h": H, "png": base64.b64encode(b.getvalue()).decode()}
 
