@@ -3258,7 +3258,7 @@ function demarrerJeu() {
     var FX = foyer ? foyer.position[0] * ILE_W : 0, FY = foyer ? foyer.position[1] * ILE_H + 8 * FQ : 0;
     // Les rayons d'abri (autour des hameaux) suivent l'échelle des hameaux.
     function abri(x, y, m) { m *= FQ; return fondes.some(function (q) { return Math.hypot(x - q.position[0] * ILE_W, y - q.position[1] * ILE_H) < m; }); }
-    function praticable(x, y) { return surTerre(x, y, 0.95) && !dansOvale(x, y, LAC); }
+    function praticable(x, y) { return surTerre(x, y, 0.95) && !dansOvale(x, y, LAC) && !(F < 1 && CANO_PARAM && ronceIle(Math.round(x), Math.round(y), CANO_PARAM[0])); }
     // À l'échelle réelle, l'île est seize fois plus grande pour l'explorateur : les bêtes vivent autour de lui (même
     // rapport à sa vue qu'avant sur l'île entière), et non éparpillées sur des kilomètres.
     function pointLibre() {
@@ -7021,18 +7021,83 @@ function demarrerJeu() {
   // le reste. Une case sur quelques-unes reste vide selon l'âge (ARBRES_AGE) et la forêt qui reste (kf).
   var CANO_RES = 4, CANO_BANDE = 160, CANO_CACHE = {}, CANO_PARAM = null, CANO_TAMPONS = {};
   var CANO_SOL = { 1: [94, 122, 42, 1], 2: [214, 150, 56, 0.6], 3: [170, 172, 64, 0.75], 4: [168, 168, 70, 0.85], 5: [31, 187, 194, 1], 7: [222, 214, 90, 0.5], 8: [158, 148, 132, 1] };
-  // Un tampon par essence et par taille (en pixels) : ombre portée au sud-est, trait d'encre, masse, côté ombré, reflet.
-  function canoTampon(esp, r) {
-    var c = CANO_TAMPONS[esp + r]; if (c) return c;
-    var v = ARBRE_ESP[esp].v, n = Math.ceil(r * 2.6 + 4), cv = document.createElement("canvas"); cv.width = cv.height = n; var g = cv.getContext("2d"), m = Math.round(n / 2.6);
-    var ep = Math.max(0.7, r * 0.12);
-    function rond(x, y, rr, f) { g.beginPath(); g.arc(x, y, rr, 0, 6.2832); g.fillStyle = f; g.fill(); }
-    rond(m + r * 0.45, m + r * 0.5, r, "rgba(30,40,18,.38)");
-    rond(m, m, r + ep, "#2B2A17"); rond(m, m, r, v[3]); rond(m - r * 0.18, m - r * 0.2, r * 0.78, v[0]); rond(m - r * 0.38, m - r * 0.42, r * 0.34, v[2]);
-    // De près, le houppier se lit en touffes, comme les arbres dessinés de la carte.
-    if (r > 14) for (var k = 0; k < 7; k++) { var a = k * 0.9 + 0.3, d = r * (k % 2 ? 0.5 : 0.28); rond(m + Math.cos(a) * d - r * 0.08, m + Math.sin(a) * d - r * 0.1, r * 0.2, k % 3 ? v[1] : v[2]); }
-    return (CANO_TAMPONS[esp + r] = { cv: cv, m: m });
+  // Victor (2026-12-16) : « avoir différentes espèces d'arbres dans la forêt […] qu'on voie toute la flore ». Chaque
+  // plante de la bibliothèque a son tampon vu du dessus, dans le style des arbres dessinés (trait d'encre, masse,
+  // côté ombré au sud-est, reflet au nord-ouest) : le chêne bosselé et large, l'orme en lobes fins, le tilleul en dôme
+  // lisse, l'aulne sombre et serré, le noisetier en cépée, les pins en touffes d'aiguilles (le pin sylvestre laisse voir
+  // ses branches orangées), puis les buissons et les herbes avec leurs fleurs. Trois variantes par espèce.
+  var FLORE_TEINTE = {
+    fougere: { v: ["#5E9A2E", "#6EAA38", "#A2D058", "#3C6A20"], t: "#2B2A17" },
+    roseau: { v: ["#9A9A52", "#B0AA60", "#D8CC88", "#6A6A36"], t: "#5A5028", f: "#7A4A2A" },
+    oyat: { v: ["#8EA27A", "#A2B48A", "#CED8B0", "#62785A"], t: "#4E5E40" },
+    baccharis: { v: ["#6E8452", "#7E9460", "#AABE8A", "#4C603A"], t: "#2B2A17", f: "#F4F0E0" },
+    armoise: { v: ["#98A48C", "#AAB49C", "#D4DACA", "#6C7862"], t: "#4E5646", f: "#E8D872" }
+  };
+  function canoTampon(esp, r, va) {
+    var cle = esp + r + "|" + va, c = CANO_TAMPONS[cle]; if (c) return c;
+    var T = ARBRE_ESP[esp] || BUISSON_ESP[esp] || FLORE_TEINTE[esp] || ARBRE_ESP.chene, v = T.v;
+    var n = Math.ceil(r * 2.8 + 6), cv = document.createElement("canvas"); cv.width = cv.height = n; var g = cv.getContext("2d"), m = Math.round(n / 2.6);
+    var ep = Math.max(0.6, r * 0.1), al = function (k) { var x = Math.sin((va + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+    function rond(x, y, rr, f) { g.beginPath(); g.arc(x, y, Math.max(0.3, rr), 0, 6.2832); g.fillStyle = f; g.fill(); }
+    function trait(x0, y0, x1, y1, w, f) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineWidth = w; g.strokeStyle = f; g.lineCap = "round"; g.stroke(); }
+    // Une masse en lobes : ombre portée, encre, aplat sombre, aplat, reflet ; `L` = [[dx, dy, rayon], …] en fractions de r.
+    function lobes(L, o) {
+      L.forEach(function (l) { rond(m + l[0] * r + r * 0.4, m + l[1] * r + r * 0.45, l[2] * r, "rgba(30,40,18,.34)"); });
+      L.forEach(function (l) { rond(m + l[0] * r, m + l[1] * r, l[2] * r + ep, T.t && !ARBRE_ESP[esp] ? T.t : "#2B2A17"); });
+      L.forEach(function (l) { rond(m + l[0] * r, m + l[1] * r, l[2] * r, v[3]); });
+      L.forEach(function (l) { rond(m + l[0] * r - l[2] * r * 0.16, m + l[1] * r - l[2] * r * 0.18, l[2] * r * 0.8, v[o ? 1 : 0]); });
+      if (r > 3) L.forEach(function (l) { rond(m + l[0] * r - l[2] * r * 0.36, m + l[1] * r - l[2] * r * 0.4, l[2] * r * 0.36, v[2]); });
+    }
+    function couronne(nb, d, rr, j) { var L = []; for (var k = 0; k < nb; k++) { var a = k / nb * 6.2832 + al(k) * j; L.push([Math.cos(a) * d * (1 - j * 0.3 + al(k + 9) * j * 0.6), Math.sin(a) * d * (1 - j * 0.3 + al(k + 5) * j * 0.6), rr * (1 - j * 0.25 + al(k + 3) * j * 0.5)]); } return L; }
+    function aiguilles(L, f) { if (r < 4) return; L.forEach(function (l) { var cx = m + l[0] * r, cy = m + l[1] * r, rr = l[2] * r; for (var k = 0; k < 7; k++) { var a = k * 0.9 + al(k) * 0.5; trait(cx, cy, cx + Math.cos(a) * rr * 0.85, cy + Math.sin(a) * rr * 0.85, Math.max(0.5, r * 0.035), f); } }); }
+    function fleurs(f, nb, rr) { if (!f || r < 2.5) return; for (var k = 0; k < nb; k++) { var a = al(k + 20) * 6.2832, d = Math.sqrt(al(k + 40)) * r * 0.8; rond(m + Math.cos(a) * d - r * 0.1, m + Math.sin(a) * d - r * 0.1, Math.max(0.5, r * rr), f); } }
+    if (esp === "chene") lobes([[0, 0, 0.62]].concat(couronne(6, 0.5, 0.42, 1)));
+    else if (esp === "orme") lobes([[0, 0, 0.6]].concat(couronne(9, 0.62, 0.3, 0.6)));
+    else if (esp === "tilleul") { lobes([[0, 0, 0.92]]); if (r > 5) { g.globalAlpha = 0.5; couronne(7, 0.55, 0.22, 0.3).forEach(function (l) { rond(m + l[0] * r, m + l[1] * r, l[2] * r, v[1]); }); g.globalAlpha = 1; } }
+    else if (esp === "aulne") lobes([[0, -0.15, 0.55], [-0.2, 0.2, 0.5], [0.22, 0.18, 0.48]], 1);
+    else if (esp === "noisetier") lobes(couronne(4, 0.48, 0.45, 0.7));
+    else if (esp === "pin-sylvestre") { var Ls = [[0, 0, 0.32]].concat(couronne(5, 0.6, 0.36, 0.8));
+      if (r > 4) Ls.forEach(function (l) { trait(m, m, m + l[0] * r, m + l[1] * r, Math.max(0.7, r * 0.08), "#C2673A"); });
+      Ls.forEach(function (l) { rond(m + l[0] * r + r * 0.4, m + l[1] * r + r * 0.45, l[2] * r, "rgba(30,40,18,.3)"); });
+      Ls.forEach(function (l) { rond(m + l[0] * r, m + l[1] * r, l[2] * r + ep, "#2B2A17"); rond(m + l[0] * r, m + l[1] * r, l[2] * r, v[3]); rond(m + l[0] * r - l[2] * r * 0.15, m + l[1] * r - l[2] * r * 0.15, l[2] * r * 0.75, v[0]); });
+      aiguilles(Ls, v[2]); }
+    else if (esp === "pin-maritime") { var Lm = [[0, 0, 0.7]].concat(couronne(7, 0.66, 0.34, 1)); lobes(Lm, 1); aiguilles(Lm, v[2]); }
+    else if (esp === "bouleau-nain" || esp === "dryade") { lobes(couronne(3, 0.4, 0.5, 0.8)); fleurs(T.f || "#8A3C2A", 5, 0.08); }
+    else if (esp === "fougere") { // Des frondes en étoile.
+      for (var k = 0; k < 6; k++) { var a = k / 6 * 6.2832 + al(k) * 0.6, x1 = m + Math.cos(a) * r, y1 = m + Math.sin(a) * r * 0.8;
+        g.save(); g.translate((m + x1) / 2, (m + y1) / 2); g.rotate(a); g.beginPath(); g.ellipse(0, 0, r * 0.55, r * 0.2, 0, 0, 6.2832); g.fillStyle = "#2B2A17"; g.fill();
+        g.beginPath(); g.ellipse(0, 0, r * 0.5, r * 0.15, 0, 0, 6.2832); g.fillStyle = k % 2 ? v[0] : v[1]; g.fill(); if (r > 4) { g.beginPath(); g.moveTo(-r * 0.45, 0); g.lineTo(r * 0.45, 0); g.lineWidth = Math.max(0.5, r * 0.04); g.strokeStyle = v[2]; g.stroke(); } g.restore(); } }
+    else if (esp === "roseau" || esp === "oyat") { // Une touffe de tiges, vue d'en haut et un peu de biais.
+      for (var k2 = 0; k2 < 9; k2++) { var a2 = -2.6 + k2 / 8 * 2.1 + al(k2) * 0.3, l2 = r * (0.7 + al(k2 + 3) * 0.4); trait(m, m + r * 0.3, m + Math.cos(a2) * l2, m + r * 0.3 + Math.sin(a2) * l2, Math.max(0.5, r * 0.09), k2 % 3 ? v[1] : v[2]); }
+      if (T.f && r > 3) for (var k3 = 0; k3 < 3; k3++) { var a3 = -2.2 + k3 * 0.6; rond(m + Math.cos(a3) * r, m + r * 0.3 + Math.sin(a3) * r, r * 0.12, T.f); } }
+    else { // Les buissons : ajonc, bruyère, ronce, prunellier, aubépine, baccharis, armoise.
+      lobes(couronne(esp === "bruyere" || esp === "armoise" ? 5 : 4, 0.45, 0.42, 1));
+      if (esp === "ronce" && r > 4) for (var k4 = 0; k4 < 4; k4++) { var a4 = al(k4 + 30) * 6.2832; g.beginPath(); g.moveTo(m, m); g.quadraticCurveTo(m + Math.cos(a4 + 0.6) * r * 0.9, m + Math.sin(a4 + 0.6) * r * 0.9, m + Math.cos(a4) * r * 1.1, m + Math.sin(a4) * r * 1.1); g.lineWidth = Math.max(0.5, r * 0.06); g.strokeStyle = T.t; g.stroke(); }
+      fleurs(T.f, esp === "ajonc" || esp === "bruyere" ? 9 : 6, esp === "bruyere" ? 0.07 : 0.09); }
+    return (CANO_TAMPONS[cle] = { cv: cv, m: m });
   }
+  // La flore de chaque milieu du masque OSM, d'après la bibliothèque : [espèce, poids, rayon mini, rayon maxi] (en
+  // unités de 9,4 m : un chêne de 11 à 15 m de houppier, un ajonc de 2 m, une touffe de fougère de 1 m). Seules les
+  // espèces présentes à l'âge (champs `de` et `a` de packs/ile/donnees/ile.json) sont tirées.
+  var FLORE_MILIEU = {
+    1: { arbres: [["chene", 30, 0.6, 0.8], ["orme", 9, 0.5, 0.65], ["tilleul", 9, 0.55, 0.7], ["aulne", 6, 0.4, 0.5], ["noisetier", 10, 0.3, 0.42], ["pin-sylvestre", 14, 0.45, 0.6], ["pin-maritime", 22, 0.55, 0.75], ["bouleau-nain", 30, 0.12, 0.18], ["dryade", 12, 0.07, 0.1]],
+      sous: [["fougere", 10, 0.1, 0.15], ["ronce", 6, 0.15, 0.28], ["noisetier", 3, 0.25, 0.32], ["armoise", 6, 0.07, 0.1]] },
+    2: { sous: [["ajonc", 10, 0.15, 0.26], ["bruyere", 12, 0.1, 0.16], ["fougere", 5, 0.1, 0.15], ["armoise", 8, 0.07, 0.1], ["dryade", 8, 0.07, 0.1], ["bouleau-nain", 5, 0.12, 0.18]], arbres: [["pin-maritime", 4, 0.45, 0.6], ["pin-sylvestre", 2, 0.4, 0.5]] },
+    3: { sous: [["ronce", 10, 0.18, 0.3], ["prunellier", 8, 0.2, 0.3], ["aubepine", 7, 0.25, 0.36], ["ajonc", 5, 0.15, 0.24], ["fougere", 3, 0.1, 0.15], ["bouleau-nain", 8, 0.12, 0.18]], arbres: [["noisetier", 6, 0.3, 0.42], ["chene", 2, 0.5, 0.65]] },
+    4: { sous: [["roseau", 14, 0.08, 0.12], ["baccharis", 4, 0.2, 0.3]], arbres: [["aulne", 6, 0.4, 0.5]] },
+    7: { sous: [["aubepine", 2, 0.25, 0.35], ["prunellier", 2, 0.2, 0.3], ["armoise", 3, 0.07, 0.1]] },
+    9: { sous: [["oyat", 4, 0.07, 0.1]] }
+  };
+  var FLORE_AGE = {};
+  function floreAge(rang) {
+    if (FLORE_AGE[rang]) return FLORE_AGE[rang];
+    var ix = {}; ((C.ile && C.ile.especes) || []).forEach(function (x) { ix[x.id] = x; });
+    var ok = function (id) { var x = ix[id]; return x && rang >= x.de && (x.a == null || rang < x.a); }, out = {};
+    Object.keys(FLORE_MILIEU).forEach(function (c) { var F = FLORE_MILIEU[c], o = {};
+      ["arbres", "sous"].forEach(function (k) { var L = (F[k] || []).filter(function (e) { return ok(e[0]); }), t = 0; L.forEach(function (e) { t += e[1]; }); o[k] = { L: L, t: t }; }); out[c] = o; });
+    return (FLORE_AGE[rang] = out);
+  }
+  function floreTire(T, h) { if (!T.t) return null; var p = h % T.t; for (var i = 0; i < T.L.length; i++) { p -= T.L[i][1]; if (p < 0) return T.L[i]; } return T.L[0]; }
   function canoHache(i, j, s) { var x = Math.imul(i * 73856093 ^ j * 19349663 ^ s * 83492791, 2654435761); x ^= x >>> 15; x = Math.imul(x, 2246822519); return (x ^ (x >>> 13)) >>> 0; }
   // Le sol (aplats nets) et les arbres d'un rectangle de la carte [X0, X1[ × [Y0, Y1[, à R pixels par unité, sur un
   // canevas opaque (fond d'herbe). Les arbres viennent d'une grille commune à toute la carte : une même fenêtre, à
@@ -7057,21 +7122,35 @@ function demarrerJeu() {
         a2.putImageData(ad, 0, 0); g.drawImage(ac, 0, 0);
       }
     }
-    // Les arbres, rangée par rangée (ceux du bas recouvrent ceux du haut), avec deux unités de marge autour du
-    // rectangle pour que les houppiers coupés par le bord se prolongent.
-    var pas = 1.1;
-    for (var j = Math.floor((Y0 - 2) / pas); j * pas < Y1 + 2; j++) for (var i = Math.floor((X0 - 2) / pas); i * pas < X1 + 2; i++) {
-      var hs = canoHache(i, j, 7), tx = i * pas + ((hs & 255) / 255 - 0.5) * 0.9, ty = j * pas + (((hs >>> 8) & 255) / 255 - 0.5) * 0.9;
-      var ci = Math.round(tx), cj = Math.round(ty); if (ci < 0 || cj < 0 || ci >= L || cj >= H) continue;
-      var code = D[cj * L + ci], p = (hs >>> 16) % 100, esp, r;
-      if (code === 1) { if (p >= (rang < 1 ? 14 : rang < 2 ? 45 : 100 * garde)) continue; if ((hs >>> 3) % 100 >= kf * 100 && rang >= 2) continue;
-        esp = (hs >>> 5) % 5 < 2 ? essenceIle("pin", rang, hs) : essenceIle("feuillu", rang, hs); r = rang < 1 ? 0.35 : 0.55 + ((hs >>> 24) % 3) * 0.125; }
-      else if (code === 3) { if (p >= (rang < 2 ? 25 : 55)) continue; esp = rang < 1 ? "bouleau-nain" : (hs >>> 5) % 3 ? "noisetier" : essenceIle("feuillu", rang, hs); r = rang < 1 ? 0.3 : 0.375 + ((hs >>> 24) % 2) * 0.1; }
-      else if (code === 4) { if (p >= 30) continue; esp = rang < 1 ? "bouleau-nain" : "aulne"; r = 0.45; }
-      else if (code === 2 || code === 7) { if (p >= 6) continue; esp = rang < 1 ? "bouleau-nain" : "noisetier"; r = 0.3; }
-      else continue;
-      var t = canoTampon(esp, Math.max(0.6, Math.round(r * R * 2) / 2)); g.drawImage(t.cv, Math.round((tx - X0) * R - t.m), Math.round((ty - Y0) * R - t.m));
+    // Les plantes, rangée par rangée (celles du bas recouvrent celles du haut), avec deux unités de marge autour du
+    // rectangle pour que les houppiers coupés par le bord se prolongent. Deux grilles communes à toute la carte : les
+    // arbres (pas de 1,1 unité) et, de près seulement, le sous-bois, les buissons et les herbes (pas de 0,4).
+    var FL = floreAge(rang), fin = R >= 6;
+    function poser(e, h, tx, ty) { var r = e[2] + ((h >>> 24) % 4) / 3 * (e[3] - e[2]), t = canoTampon(e[0], Math.max(0.6, Math.round(r * R * 2) / 2), (h >>> 11) % 3); g.drawImage(t.cv, Math.round((tx - X0) * R - t.m), Math.round((ty - Y0) * R - t.m)); }
+    function grille(pas, s7, cb) {
+      for (var j = Math.floor((Y0 - 2) / pas); j * pas < Y1 + 2; j++) for (var i = Math.floor((X0 - 2) / pas); i * pas < X1 + 2; i++) {
+        var hs = canoHache(i, j, s7), tx = i * pas + ((hs & 255) / 255 - 0.5) * pas * 0.8, ty = j * pas + (((hs >>> 8) & 255) / 255 - 0.5) * pas * 0.8;
+        var ci = Math.round(tx), cj = Math.round(ty); if (ci < 0 || cj < 0 || ci >= L || cj >= H) continue;
+        cb(D[cj * L + ci], hs, tx, ty, (hs >>> 16) % 100);
+      }
     }
+    // Le sous-bois d'abord : les houppiers le recouvrent.
+    var RONP = [["ronce", 0.2, 0.34], ["prunellier", 0.22, 0.32]];
+    if (fin) grille(0.4, 11, function (code, hs, tx, ty, p) {
+      if (rang >= 2 && ronceIle(Math.round(tx), Math.round(ty), rang)) { if (p < 92) { var rp = RONP[(hs >>> 5) % 10 < 7 ? 0 : 1]; poser([rp[0], 0, rp[1], rp[2]], hs, tx, ty); } return; }
+      var F = FL[code]; if (!F) return;
+      var dens = code === 1 ? 22 : code === 2 ? 55 : code === 3 ? 45 : code === 4 ? 60 : code === 9 ? 10 : 4; if (p >= dens) return;
+      var e = floreTire(F.sous, hs >>> 5); if (e) poser(e, hs, tx, ty); });
+    grille(1.1, 7, function (code, hs, tx, ty, p) {
+      // De loin, la lisière de ronces en touffes serrées (de près, la grille fine la remplit).
+      if (!fin && rang >= 2 && ronceIle(Math.round(tx), Math.round(ty), rang)) { poser(["ronce", 0, 0.45, 0.6], hs, tx, ty); return; }
+      var F = FL[code]; if (!F) return;
+      if (code === 1) { if (p >= (rang < 1 ? 14 : rang < 2 ? 45 : 100 * garde)) return; if ((hs >>> 3) % 100 >= kf * 100 && rang >= 2) return; }
+      else if (p >= (code === 3 ? (rang < 2 ? 25 : 40) : code === 4 ? 25 : code === 2 ? 5 : 0)) return;
+      var e = floreTire(F.arbres, hs >>> 5);
+      // Sans arbre possible à cet âge (steppe glaciaire), ou de loin sans sous-bois tracé : un buisson du milieu.
+      if (!e || (!fin && code !== 1 && e[2] < 0.3)) e = floreTire(F.sous, hs >>> 5);
+      if (e) poser(e, hs, tx, ty); });
     return cv;
   }
   // Pour la carte : la canopée de toute l'île en bandes d'images, à CANO_RES pixels par unité, en cache par âge.
@@ -7238,6 +7317,23 @@ function demarrerJeu() {
     BOIS = ICI.apply(null, BOIS); LAC = ICI.apply(null, LAC); MARAIS = ICI.apply(null, MARAIS);
   }
   // Le milieu réel sous un point : 1 bois, 2 lande, 3 fourrés, 4 zone humide, 5 eau douce, 6 bâti, 7 prairie, 0 rien.
+  // Victor (2026-12-16) : « devant les forêts, des zones de ronces impénétrables, je pense que c'est ce qui se passe
+  // naturellement ». Le manteau de la lisière : sur une à deux unités (10 à 20 m) hors du bois, la lande, les fourrés
+  // ou la prairie qui touchent la forêt se ferment en ronciers et prunelliers. Par plaques (bruit à l'échelle de 4
+  // unités), pour laisser des trouées où l'on entre dans le bois. Pas avant que la ronce ne soit sur l'île. Le bâti
+  // d'aujourd'hui (code 6) était encore campagne avant l'âge des machines.
+  function ronceIle(i, j, rang) {
+    var Mq = RELIEF && RELIEF.osm && RELIEF.osm.milieux; if (!Mq || !Mq.D || rang < 2) return false;
+    var L = Mq.l, H = Mq.h, D = Mq.D; if (i < 0 || j < 0 || i >= L || j >= H) return false;
+    var c = D[j * L + i]; if (c !== 2 && c !== 3 && c !== 7 && !(c === 0 && distRivage(i, j) > 1.5) && !(c === 6 && rang < 7)) return false;
+    // Des plaques : le bruit d'une grille grossière (4 unités), lissé entre ses quatre coins.
+    var u = i / 4, v = j / 4, u0 = Math.floor(u), v0 = Math.floor(v), fu = u - u0, fv = v - v0, h = function (a, b) { return (canoHache(a, b, 5) % 1000) / 1000; };
+    var n = (h(u0, v0) * (1 - fu) + h(u0 + 1, v0) * fu) * (1 - fv) + (h(u0, v0 + 1) * (1 - fu) + h(u0 + 1, v0 + 1) * fu) * fv;
+    if (n < 0.38) return false;
+    var R2 = n > 0.7 ? 2 : 1;
+    for (var dj = -R2; dj <= R2; dj++) for (var di = -R2; di <= R2; di++) { var a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < L && b < H && D[b * L + a] === 1) return true; }
+    return false;
+  }
   function milieuIle(x, y) {
     var Mq = RELIEF && RELIEF.osm && RELIEF.osm.milieux; if (!Mq || !Mq.D) return -1;
     var i = Math.round(x / Mq.pas), j = Math.round(y / Mq.pas);
