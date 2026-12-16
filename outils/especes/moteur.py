@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 class Toile:
     def __init__(s, w, h, pal, sol=True):
         s.W, s.H, s.pal, s.noms, s.sol = w, h, pal, list(pal), sol
-        s.im = Image.new('L', (w, h), 0); s.d = ImageDraw.Draw(s.im); s.prof = np.zeros((h, w), int); s.n = 0; s.plat = set()
+        s.im = Image.new('L', (w, h), 0); s.d = ImageDraw.Draw(s.im); s.prof = np.zeros((h, w), int); s.n = 0; s.plat = set(); s.contour = True
 
     def _f(s, fn, m):
         avant = np.array(s.im); fn(s.noms.index(m) + 1); s.n += 1; a = np.array(s.im); s.prof[a != avant] = s.n
@@ -71,7 +71,8 @@ class Toile:
             for x in range(W):
                 if a[y, x]: out[y, x, :3] = np.clip(ton(col[a[y, x]], t[y, x]), 0, 255); out[y, x, 3] = 255
         res = out.copy()
-        for y in range(H):
+        # Les herbes et les tiges fines n'ont pas de contour : il doublerait leur épaisseur (Victor, 2026-12-16).
+        for y in (range(H) if s.contour else ()):
             for x in range(W):
                 if a[y, x]: continue
                 v = [(yy, xx) for yy, xx in ((y, x - 1), (y, x + 1), (y - 1, x), (y + 1, x)) if 0 <= yy < H and 0 <= xx < W and a[yy, xx]]
