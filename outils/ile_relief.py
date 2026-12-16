@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Le relief réel de l'île d'Yeu pour la carte de l'île (Victor, 2026-12-16 : « régénérer le relief de l'île par rapport
+à des relevés réels », carte « L'île d'Yeu réelle »).
+
+Données : tuiles d'altitude « Terrarium » des Terrain Tiles d'AWS (registry.opendata.aws/terrain-tiles), qui assemblent
+SRTM, GMTED, ETOPO1 et d'autres relevés publics ; zoom 13 (environ 13 m par pixel) pour les terres, zoom 10 (environ
+100 m) pour les fonds marins, plus fins à ce zoom ne sont pas fournis. Les tuiles sont gardées en cache hors du dépôt.
+
+L'île est tournée pour que sa pointe nord-ouest soit en haut : la côte sauvage (sud-ouest) regarde alors la gauche de la
+carte, Port-Joinville (nord-est) la droite, comme sur la carte d'avant. Une seule échelle (pas de déformation).
+
+Écrit data/ile_relief.json :
+  cote      : 720 rayons du rivage actuel (un par demi-degré, autour du centre de la carte), rapportés à l'ellipse
+              ILE_RX × ILE_RY de web/index.html (coteIle les interpole) ;
+  courbes   : { altitude en m : chemin SVG des terres au-dessus } pour le relief (5, 10, … 30 m) ;
+  rivages   : { niveau en m : chemin SVG des terres émergées } pour les âges où la mer était plus basse ;
+  echelle   : mètres par unité de carte.
+
+    python3 outils/ile_relief.py
+"""
+import json, math, os, urllib.request
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+RACINE = Path(__file__).resolve().parent.parent
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "arbre-relief"
+URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+# La carte (web/index.html) : ILE_W, ILE_H, ILE_CX, ILE_CY, ILE_RX, ILE_RY.
+W, H, CX, CY, RX, RY = 720, 1220, 360, 624, 270, 536
+LONGUEUR = 1010  # longueur de l'île sur la carte, en unités
+PAS = 5           # maille de l'échantillonnage, en unités de carte
+COURBES = [5, 10, 15, 20, 25, 30]
+RIVAGES = [-5, -10, -20, -30, -60]
+BORNES = (46.60, 46.80, -2.52, -2.16)
+
+
+def tuile_xy(lat, lon, z):
+    n = 2 ** z
+    return (lon + 180) / 360 * n, (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n
+
+
+def mosaique(z):
+    lat0, lat1, lon0, lon1 = BORNES
+    xa, ya = tuile_xy(lat1, lon0, z); xb, yb = tuile_xy(lat0, lon1, z)
+    X = range(int(xa), int(xb) + 1); Y = range(int(ya), int(yb) + 1)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    lignes = []
+    for ty in Y:
+        ligne = []
+        for tx in X:
+            f = CACHE / f"{z}_{tx}_{ty}.png"
+            if not f.exists():
+                urllib.request.urlretrieve(URL.format(z=z, x=tx, y=ty), f)
+            a = np.asarray(Image.open(f).convert("RGB")).astype(np.float64)
+            ligne.append(a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768)
+        lignes.append(np.hstack(ligne))
+    return np.vstack(lignes), X[0], Y[0]
+
+
+def echantillon(E, px, py):
+    """Interpolation bilinéaire de E aux pixels (px, py), bornée aux bords."""
+    h, w = E.shape
+    px = np.clip(px, 0, w - 1.001); py = np.clip(py, 0, h - 1.001)
+    x0 = px.astype(int); y0 = py.astype(int); fx = px - x0; fy = py - y0
+    return (E[y0, x0] * (1 - fx) * (1 - fy) + E[y0, x0 + 1] * fx * (1 - fy) +
+            E[y0 + 1, x0] * (1 - fx) * fy + E[y0 + 1, x0 + 1] * fx * fy)
+
+
+def contours(G, niveau):
+    """Marching squares : polylignes fermées (en indices de grille) des zones G > niveau. G est bordée d'une valeur basse."""
+    h, w = G.shape
+    seg = {}
+    def pt(i, j, k, l):
+        a, b = G[i, j], G[k, l]; t = (niveau - a) / (b - a)
+        return (round(j + (l - j) * t, 3), round(i + (k - i) * t, 3))
+    for i in range(h - 1):
+        for j in range(w - 1):
+            c = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
+            m = [G[p] > niveau for p in c]
+            if all(m) or not any(m):
+                continue
+            aretes = []
+            for e in range(4):
+                p, q = c[e], c[(e + 1) % 4]
+                if m[e] != m[(e + 1) % 4]:
+                    aretes.append(pt(*p, *q))
+            # Une case à deux coins opposés : on relie selon la moyenne (pas d'ambiguïté visible à cette échelle).
+            if len(aretes) == 2:
+                paires = [(aretes[0], aretes[1])]
+            else:
+                paires = [(aretes[0], aretes[1]), (aretes[2], aretes[3])]
+            for a, b in paires:
+                seg.setdefault(a, []).append(b); seg.setdefault(b, []).append(a)
+    libres = {frozenset((a, b)) for a in seg for b in seg[a]}
+    lignes = []
+    for depart in list(seg):
+        for b0 in seg[depart]:
+            if frozenset((depart, b0)) not in libres:
+                continue
+            ligne = [depart, b0]; libres.discard(frozenset((depart, b0)))
+            while True:
+                suite = [c for c in seg[ligne[-1]] if frozenset((ligne[-1], c)) in libres]
+                if not suite:
+                    break
+                libres.discard(frozenset((ligne[-1], suite[0])))
+                if suite[0] == depart:
+                    break
+                ligne.append(suite[0])
+            if len(ligne) > 3:
+                lignes.append(ligne)
+    return lignes
+
+
+def chemin(lignes, x0, y0, pas, mini=6):
+    d = []
+    for l in lignes:
+        if len(l) < mini:
+            continue
+        pts = [(x0 + p[0] * pas, y0 + p[1] * pas) for p in (l[::2] if len(l) > 40 else l)]
+        # Une courbe souple : chaque point sert de point de contrôle, on passe par les milieux.
+        mil = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(pts, pts[1:] + pts[:1])]
+        d.append(f"M{mil[-1][0]:.1f} {mil[-1][1]:.1f}" + "".join(f"Q{p[0]:.1f} {p[1]:.1f} {m[0]:.1f} {m[1]:.1f}" for p, m in zip(pts, mil)) + "Z")
+    return "".join(d)
+
+
+def main():
+    T, tx13, ty13 = mosaique(13)
+    B, tx10, ty10 = mosaique(10)
+    terre = T > 0.3
+    # La plus grande terre d'un seul tenant : l'île (les rochers isolés ne comptent pas pour l'axe).
+    ys, xs = np.nonzero(terre)
+    lat_c = 46.71; m_px = 156543.03 / 2 ** 13 * math.cos(math.radians(lat_c))
+    cx, cy = xs.mean(), ys.mean()
+    d2 = (xs - cx) ** 2 + (ys - cy) ** 2
+    garde = d2 < (6000 / m_px) ** 2
+    xs, ys = xs[garde], ys[garde]; cx, cy = xs.mean(), ys.mean()
+    cov = np.cov(np.vstack([xs - cx, ys - cy]))
+    val, vec = np.linalg.eigh(cov); ax = vec[:, np.argmax(val)]
+    if ax[1] < 0:  # l'axe va du nord-ouest (haut) vers le sud-est (bas)
+        ax = -ax
+    ux, uy = ax  # direction « bas » de la carte, en pixels de tuile
+    vx, vy = -uy, ux  # direction « droite » de la carte
+    if vx < 0:
+        vx, vy = -vx, -vy
+    proj = (xs - cx) * ux + (ys - cy) * uy
+    long_px = np.percentile(proj, 99.8) - np.percentile(proj, 0.2)
+    k = long_px / LONGUEUR  # pixels de tuile par unité de carte
+    milieu = (np.percentile(proj, 99.8) + np.percentile(proj, 0.2)) / 2
+    cx, cy = cx + ux * milieu, cy + uy * milieu
+
+    def vers_tuile(mx, my):
+        a, b = (mx - CX) * k, (my - CY) * k
+        return cx + vx * a + ux * b, cy + vy * a + uy * b
+
+    # Grille de la carte, avec une marge hors cadre.
+    marge = 40
+    gx = np.arange(-marge, W + marge + 1, PAS); gy = np.arange(-marge, H + marge + 1, PAS)
+    MX, MY = np.meshgrid(gx, gy)
+    PX, PY = vers_tuile(MX, MY)
+    alt_t = echantillon(T, PX, PY)
+    f = 8  # zoom 13 → zoom 10
+    QX = (PX + (tx13 - tx10 * f) * 256) / f; QY = (PY + (ty13 - ty10 * f) * 256) / f
+    alt_b = echantillon(B, QX, QY)
+    G = np.where(alt_t > 0.3, alt_t, np.minimum(alt_b, -0.5))
+    Gb = np.pad(G, 1, constant_values=-500.0)
+    x0, y0 = -marge - PAS, -marge - PAS
+
+    # Les rayons du rivage actuel, depuis le centre, rapportés à l'ellipse de la carte.
+    cote = []
+    for i in range(720):
+        a = i / 720 * 2 * math.pi; r = 0.02; dernier = 0.02
+        while r < 1.6:
+            mx, my = CX + RX * r * math.cos(a), CY + RY * r * math.sin(a)
+            px, py = vers_tuile(np.array([mx]), np.array([my]))
+            if echantillon(T, px, py)[0] > 0.3:
+                dernier = r
+            elif r - dernier > 0.06:
+                break
+            r += 0.004
+        cote.append(round(dernier, 4))
+
+    courbes = {str(n): chemin(contours(Gb, n), x0, y0, PAS) for n in COURBES}
+    rivages = {str(n): chemin(contours(Gb, n), x0, y0, PAS, mini=4) for n in RIVAGES}
+    sortie = {
+        "source": "Terrain Tiles (Terrarium), registry.opendata.aws/terrain-tiles : SRTM, GMTED, ETOPO1…",
+        "echelle": round(float(k * m_px), 2),
+        "cote": cote, "courbes": courbes, "rivages": rivages,
+        "max": round(float(G.max()), 1), "min": round(float(G.min()), 1),
+    }
+    (RACINE / "data" / "ile_relief.json").write_text(json.dumps(sortie, ensure_ascii=False, separators=(",", ":")))
+    print("échelle", sortie["echelle"], "m/unité ; alt", sortie["min"], "à", sortie["max"],
+          "; taille", len(json.dumps(sortie)) // 1024, "Ko")
+
+
+if __name__ == "__main__":
+    main()
