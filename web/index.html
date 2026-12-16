@@ -412,6 +412,21 @@ body.plateau-plein { overflow: hidden; }
 .savants { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
 .savants button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 12px; background: var(--surface-2); border: 0; font-size: 11px; line-height: 1.2; text-align: center; }
 .savants button.verrou { color: var(--muted); }
+.especes .esp-case { height: 52px; display: flex; align-items: flex-end; justify-content: center; }
+.ile-esp { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 6px; }
+.ile-esp-l { display: flex; gap: 8px; align-items: center; padding: 4px 8px; border-radius: 10px; background: var(--surface-2); border-left: 4px solid #3F8F5A; }
+.ile-esp-l.rouge { border-left-color: #C8553D; } .ile-esp-l.orange { border-left-color: #C98A1E; } .ile-esp-l.epuise { border-left-color: #777; opacity: .7; }
+.ile-esp-l span { display: flex; flex-direction: column; line-height: 1.2; font-size: 13px; } .ile-esp-l small { color: var(--muted); }
+.ile-esp-l .esp-img, .ile-esp-l .esp-vide { flex: none; }
+.esp-img { image-rendering: pixelated; display: block; max-width: 100%; }
+.esp-ombre { filter: brightness(0); opacity: .45; }
+.esp-cache { filter: brightness(0); opacity: .12; }
+.esp-vide { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.esp-vitrine { padding: 12px; display: flex; justify-content: center; align-items: flex-end; min-height: 130px; }
+.esp-ile { font-weight: 600; }
+.esp-q { display: grid; gap: 6px; margin: 10px 0; }
+.esp-q .question { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.esp-ok { font-size: 17px; color: var(--ok, #2E8B57); font-weight: 600; }
 .savants button.actuel { box-shadow: 0 0 0 2px var(--accent); }
 .rang { font-family: var(--f-display); font-weight: 700; font-size: 15px; color: var(--accent); }
 .equip { display: flex; flex-direction: column; gap: 8px; }
@@ -2344,6 +2359,7 @@ function demarrerJeu() {
     livres: ["#B07A36", '<path d="M22 14c-4-3-9-3-12-2v20c3-1 8-1 12 2 4-3 9-3 12-2V12c-3-1-8-1-12 2zM22 14v20"/>'],
     objets: ["#D4573C", '<path d="M18 10h8M19 10v4c-5 2-7 6-6 11s4 8 9 8 8-3 9-8-1-9-6-11v-4"/>'],
     atomes: ["#1565C0", '<ellipse cx="22" cy="22" rx="13" ry="5"/><ellipse cx="22" cy="22" rx="13" ry="5" transform="rotate(60 22 22)"/><ellipse cx="22" cy="22" rx="13" ry="5" transform="rotate(-60 22 22)"/><circle cx="22" cy="22" r="2" fill="#fff"/>'],
+    nature: ["#3E8E4A", '<path d="M12 33c0-12 8-20 21-21-1 13-9 21-21 21z"/><path d="M12 33 26 19"/>'],
     boutique: ["#5A9638", '<path d="M12 17h20l-2 16H14z"/><path d="M17 17v-3a5 5 0 0 1 10 0v3"/>']
   };
   function tuileRubrique(couleur, dessin) {
@@ -3373,20 +3389,20 @@ function demarrerJeu() {
       X.sens = b.x < X.x ? -1 : 1; X.vue = allure(b.x - X.x, b.y - X.y);
       // Victor (2026-11-15) : les peaux de l'abri se prennent sur une bête abattue, bison ou prédateur.
       if (b.bison) {
-        var esp = b.esp || "bisons", Le = esp === "sangliers" ? __("Le sanglier") : __("Le bison");
+        var esp = b.esp, xe = M.especeDe(C, esp), Le = xe ? tx(xe.nom) : __("La bête");
         if (Math.random() < EXP.coup) { b.ko = true; var ab = M.abattreIle(C, P, esp, maintenant()), peau = prendrePeau(); if (ab && ab.viande) X.viande += ab.viande; sauver();
-          message = Le + " " + __("s'effondre.") + " " + (ab && ab.viande ? __("De la viande pour le village : +{n} de nourriture", { n: ab.viande }) + (peau ? __(", et sa peau") : "") + __(". Reste à rapporter le tout.") : peau ? __("Tu as sa peau : reste à la rapporter au village.") : "") + resteGibier(ab, esp === "sangliers" ? __("sanglier") : __("bison"), esp === "sangliers" ? __("sangliers") : __("bisons")); }
+          message = Le + " " + __("s'effondre.") + " " + (ab && ab.viande ? __("De la viande pour le village : +{n} de nourriture", { n: ab.viande }) + (peau ? __(", et sa peau") : "") + __(". Reste à rapporter le tout.") : peau ? __("Tu as sa peau : reste à la rapporter au village.") : "") + resteGibier(ab, Le); }
         else { b.fuite = performance.now() + 5000; message = __("Raté ! ") + Le + " " + __("détale."); }
         panneau(); return;
       }
       var repere = b.chasse;
       // Torche en main, on se défend mieux (Victor, 2026-11-15) : le coup porte bien plus souvent.
       var arme = X.torche && TORCHE ? TORCHE : null;
-      if (Math.random() < (repere ? Math.max(EXP.repere, arme ? arme.repere : 0) : Math.max(EXP.surprise, arme ? arme.surprise : 0))) { b.ko = true; b.chasse = false; var peauP = prendrePeau(), ap = peauP ? M.abattreIle(C, P, "predateurs", maintenant()) : null; if (ap) sauver(); message = peauP ? __("Le prédateur s'effondre. Tu as sa peau : reste à la rapporter au village.") + resteGibier(ap, __("prédateur"), __("prédateurs")) : repere ? __("En plein museau ! Le prédateur détale. Tu as eu de la chance.") : __("Il n'a rien vu venir : un coup de bâton, et le prédateur détale."); }
+      if (Math.random() < (repere ? Math.max(EXP.repere, arme ? arme.repere : 0) : Math.max(EXP.surprise, arme ? arme.surprise : 0))) { b.ko = true; b.chasse = false; var peauP = prendrePeau(), ap = peauP ? M.abattreIle(C, P, b.esp, maintenant()) : null, xp = M.especeDe(C, b.esp); if (ap) sauver(); message = peauP ? __("Le prédateur s'effondre. Tu as sa peau : reste à la rapporter au village.") + resteGibier(ap, xp ? tx(xp.nom) : "")  : repere ? __("En plein museau ! Le prédateur détale. Tu as eu de la chance.") : __("Il n'a rien vu venir : un coup de bâton, et le prédateur détale."); }
       else { b.chasse = true; b.alerte = performance.now() + 1500; message = repere ? __("Raté ! Il esquive et revient sur toi. Cours !") : __("Raté ! Maintenant il t'a vu. Cours !"); }
       panneau();
     }
-    function resteGibier(r, un, des) { return !r ? "" : " " + (r.reste <= 0 ? __("C'était le dernier {n} de l'île : l'espèce a disparu, pour toujours.", { n: un }) : r.reste === 1 ? __("Il ne reste qu'un {n} sur l'île.", { n: un }) : __("Il reste {k} {n} sur l'île.", { k: r.reste, n: des })); }
+    function resteGibier(r, nom) { return !r ? "" : " " + (r.reste <= 0 ? __("C'était la dernière bête de l'espèce ({n}) sur l'île : elle a disparu, pour toujours.", { n: nom }) : r.reste === 1 ? __("Il n'en reste qu'une sur l'île ({n}).", { n: nom }) : __("Il en reste {k} sur l'île ({n}).", { k: r.reste, n: nom })); }
     function prendrePeau() {
       var q = queteActive(), o = q && q.objets.filter(function (x) { return x.chasse && !x.pris && !auSol(x.id) && X.sac.indexOf(x.id) < 0; })[0];
       if (!o) return false; X.sac.push(o.id); objets(); return true;
@@ -3401,6 +3417,40 @@ function demarrerJeu() {
       SANGLIER_DOS = '<ellipse cy="3.4" rx="3.6" ry="1.1" fill="rgba(0,0,0,.25)"/><path d="M-2.8 -3.2 L-3.6 -5 L-1.6 -4 Z M2.8 -3.2 L3.6 -5 L1.6 -4 Z" fill="#2E2420"/><path d="M-3 3.2 L-3.2 -.6 Q-3.2 -4 0 -4.2 Q3.2 -4 3.2 -.6 L3 3.2 L1.6 3.2 L1.6 1.8 L-1.6 1.8 L-1.6 3.2 Z" fill="#4E4038"/><path d="M0 -4.2 L0 -.4" stroke="#2E2420" stroke-width="1.1" stroke-linecap="round"/><path d="M0 .6 Q1 1.4 .4 2.4" stroke="#2E2420" stroke-width=".7" fill="none" stroke-linecap="round"/>';
     function troisVues(p, f, d) { return '<g class="ex-v" data-v="profil">' + p + '</g><g class="ex-v" data-v="face" style="display:none">' + f + '</g><g class="ex-v" data-v="dos" style="display:none">' + d + "</g>"; }
     function svgBison() { return troisVues(BISON, BISON_FACE, BISON_DOS); }
+    // Les espèces dessinées en pixel art (outils/sprites_especes.py), pieds à l'origine, à l'échelle de la carte.
+    function imageBete(id, u) {
+      var sp = SPR_ESP[id]; if (!sp) return '<circle r="2" fill="#6B5B4B"/>';
+      return '<image href="data:image/png;base64,' + sp[2] + '" x="' + (-sp[0] * u / 2).toFixed(2) + '" y="' + (-(sp[1] - 2) * u).toFixed(2) + '" width="' + (sp[0] * u).toFixed(2) + '" height="' + (sp[1] * u).toFixed(2) + '" style="image-rendering:pixelated"/>';
+    }
+    function svgBete(id) { var i = imageBete(id, 0.34); return troisVues(i, i, i); }
+    // Où se tient chaque espèce fixe : la forêt dans le bois, le marais dans le marais, la mer et l'estran au bord de
+    // l'eau, le reste sur la terre ferme. Les places viennent d'une graine : elles ne bougent pas d'une sortie à l'autre.
+    function placerEspeces() {
+      var E = M.etatEspeces(C, P, maintenant()) || [], o = [], mobiles = {};
+      X.betes.forEach(function (b) { mobiles[b.esp] = 1; });
+      E.forEach(function (e) {
+        var x = M.especeDe(C, e.id); if (!e.presente || mobiles[e.id] || (x.viande && !x.introduit && !x.mer) || (x.danger && !x.viande)) return;
+        var n = M.estPlante(x) ? 2 : 1;
+        for (var k = 0, mis = 0; k < 400 && mis < n; k++) {
+          var g1 = graine("ex" + e.id + "|" + k), g2 = graine("ey" + e.id + "|" + k), px = 30 + g1 % (ILE_W - 60), py = 40 + g2 % (ILE_H - 80), ok;
+          if (x.mer || x.milieu === "estran" || x.milieu === "mer") ok = !surTerre(px, py, 0.99) && surTerre(px, py, 1.03);
+          else if (x.milieu === "dune") ok = surTerre(px, py, 0.97) && !surTerre(px, py, 0.88);
+          else if (x.milieu === "foret") ok = dansOvale(px, py, BOIS) && praticable(px, py);
+          else if (x.milieu === "marais") ok = (dansOvale(px, py, MARAIS) || Math.hypot((px - LAC[0]) / (LAC[2] + 14), (py - LAC[1]) / (LAC[3] + 14)) < 1) && surTerre(px, py, 0.95);
+          else ok = praticable(px, py) && surTerre(px, py, 0.88) && !dansOvale(px, py, BOIS) && !dansOvale(px, py, MARAIS);
+          if (x.introduit && x.groupe === "mammifere") ok = ok && abri(px, py, 110) && !abri(px, py, 50);
+          else ok = ok && !abri(px, py, 50);
+          if (ok) { o.push({ id: e.id, x: px, y: py, r: x.mer || x.milieu === "mer" || x.milieu === "estran" ? 22 : 12 }); mis++; }
+        }
+      });
+      return o;
+    }
+    // Observer (Victor, 2026-12-16, « Les deux ») : passer près d'une espèce l'inscrit en silhouette dans la collection.
+    function observer(id) {
+      if (X.vuesEsp[id]) return; X.vuesEsp[id] = 1;
+      var r = M.observerEspece(C, P, id, maintenant()); if (!r || !r.nouveau) return; sauver();
+      var x = M.especeDe(C, id); message = __("Tu observes : {n}. Elle rejoint ta collection Nature, en silhouette : réponds à sa question pour lui rendre ses couleurs.", { n: tx(x.nom) }); panneau();
+    }
     function habiller() { X.graine = 1 + Math.floor(Math.random() * 1e6); X.ee.setAttribute("class", "ex-explo"); X.ee.querySelector(".ex-corps").innerHTML = svgExplo(X.graine, X.torche); X.vue = "face"; X.vueMontree = null; X.marche = false; X.ev = [].slice.call(X.ee.querySelectorAll(".ex-v")); X.bt = [].slice.call(X.ee.querySelectorAll(".ex-baton")); X.coup = 0; X.cible = null; }
     function finExpe() { cancelAnimationFrame(raf); X = null; masquer(); z.classList.remove("expe"); acteurs.innerHTML = ""; var pe = z.querySelector(".ex-perdu"); if (pe) pe.remove(); }
     // Les prédateurs ont aussi trois allures : de profil, de face (ils descendent), de dos (ils montent).
@@ -3425,17 +3475,29 @@ function demarrerJeu() {
       if (!foyer || X) return;
       torche = torche === true;
       X = { torche: torche, x: FX, y: FY, tx: FX, ty: FY, sac: [], vus: [], baies: [], viande: 0, t: performance.now(), sens: 1, betes: [], gel: 0 };
-      var GIB = M.gibierIle(C, P, maintenant()), nbP = GIB && GIB.predateurs != null ? Math.min(EXP.betes, GIB.predateurs) : EXP.betes, nbB = GIB && GIB.bisons != null ? Math.min(EXP.bisons, GIB.bisons) : EXP.bisons;
-      for (var n = 0; n < nbP; n++) { var p = pointLibre(); X.betes.push({ x: p[0], y: p[1], wx: p[0], wy: p[1], chasse: false, sens: 1, vue: "profil" }); }
-      // Victor (2026-11-15) : des bisons se baladent aussi. Ils ne chassent personne et évitent les prédateurs.
-      var nbS = GIB && GIB.sangliers != null ? Math.min(EXP.bisons, GIB.sangliers) : 0;
-      for (n = 0; n < nbS; n++) { p = pointLibre(); X.betes.push({ bison: true, esp: "sangliers", x: p[0], y: p[1], wx: p[0], wy: p[1], chasse: false, sens: 1, vue: "profil" }); }
-      for (n = 0; n < nbB; n++) { p = pointLibre(); X.betes.push({ bison: true, esp: "bisons", x: p[0], y: p[1], wx: p[0], wy: p[1], chasse: false, sens: 1, vue: "profil" }); }
-      acteurs.innerHTML = '<g class="ex-gizmo" style="display:none" pointer-events="none"><ellipse rx="30" ry="21" class="ex-gz-sol"/><ellipse rx="30" ry="21" class="ex-gz-bord"/><path d="M0 2 V-13" stroke="#5A3B1E" stroke-width="1.3" stroke-linecap="round"/><path class="ex-gz-fanion" d="M0 -13 L8 -10.6 L0 -8 Z"/></g><circle class="ex-cible" r="2.4"/>' + X.betes.map(function (b) { return '<g class="ex-bete' + (b.bison ? " ex-bison" : "") + '"><g class="ex-corps">' + (b.esp === "sangliers" ? troisVues(SANGLIER, SANGLIER_FACE, SANGLIER_DOS) : b.bison ? svgBison() : svgLoup()) + '</g><text class="ex-alerte" y="-7" text-anchor="middle" font-size="7" font-weight="800" fill="#D92B2B">!</text></g>'; }).join("") +
+      // Victor (2026-12-16) : les bêtes de l'île sont celles de l'âge, tirées de la chaîne alimentaire (M.gibierIle) :
+      // les prédateurs chassent l'explorateur, les autres broutent et fuient. Le nombre suit ce qui vit sur l'île.
+      var GIB = M.gibierIle(C, P, maintenant()) || {}, PRED = [], PROIES = [];
+      M.especesIle(C).forEach(function (x) { var k = GIB[x.id]; if (!(k > 0) || x.introduit || x.mer) return; if (x.danger && !x.viande) PRED.push([x.id, k]); else if (x.viande) PROIES.push([x.id, k]); });
+      function repartir(L, max) {
+        var o = [], pris = {}, encore = true;
+        while (o.length < max && encore) { encore = false; L.forEach(function (e) { if (o.length < max && (pris[e[0]] || 0) < e[1]) { pris[e[0]] = (pris[e[0]] || 0) + 1; o.push(e[0]); encore = true; } }); }
+        return o;
+      }
+      var nbP = 0, nbB = 0;
+      repartir(PRED, EXP.betes).forEach(function (id) { var p = pointLibre(); nbP++; X.betes.push({ esp: id, x: p[0], y: p[1], wx: p[0], wy: p[1], chasse: false, sens: 1, vue: "profil" }); });
+      repartir(PROIES, EXP.bisons + 2).forEach(function (id) { var p = pointLibre(); nbB++; X.betes.push({ bison: true, esp: id, x: p[0], y: p[1], wx: p[0], wy: p[1], chasse: false, sens: 1, vue: "profil" }); });
+      var nbS = 0;
+      // Le reste de ce qui vit à cet âge (plantes, bêtes de la mer et de l'estran, troupeaux) se tient à sa place : il
+      // suffit de passer à côté pour l'observer (bibliothèque Nature).
+      X.obs = placerEspeces(); X.vuesEsp = {};
+      acteurs.innerHTML = '<g class="ex-gizmo" style="display:none" pointer-events="none"><ellipse rx="30" ry="21" class="ex-gz-sol"/><ellipse rx="30" ry="21" class="ex-gz-bord"/><path d="M0 2 V-13" stroke="#5A3B1E" stroke-width="1.3" stroke-linecap="round"/><path class="ex-gz-fanion" d="M0 -13 L8 -10.6 L0 -8 Z"/></g><circle class="ex-cible" r="2.4"/>' +
+        X.obs.map(function (o) { return '<g class="ex-esp" pointer-events="none" transform="translate(' + o.x.toFixed(1) + "," + o.y.toFixed(1) + ')">' + imageBete(o.id, 0.17) + "</g>"; }).join("") +
+        X.betes.map(function (b) { return '<g class="ex-bete' + (b.bison ? " ex-bison" : "") + '"><g class="ex-corps">' + svgBete(b.esp) + '</g><text class="ex-alerte" y="-7" text-anchor="middle" font-size="7" font-weight="800" fill="#D92B2B">!</text></g>'; }).join("") +
         '<g class="ex-explo"><g class="ex-corps"></g></g>';
-      X.eb = [].slice.call(acteurs.querySelectorAll(".ex-bete")); X.ee = acteurs.querySelector(".ex-explo"); X.ec = acteurs.querySelector(".ex-cible"); X.eg = acteurs.querySelector(".ex-gizmo"); habiller(); preparerDevant(); peindreInterdit();
+      X.eb = [].slice.call(acteurs.querySelectorAll(".ex-bete")); X.eo = [].slice.call(acteurs.querySelectorAll(".ex-esp")); X.ee = acteurs.querySelector(".ex-explo"); X.ec = acteurs.querySelector(".ex-cible"); X.eg = acteurs.querySelector(".ex-gizmo"); habiller(); preparerDevant(); peindreInterdit();
       z.classList.add("expe"); S.k = Math.max(S.k, 4.6); S.x = FX; S.y = FY;
-      message = __("Touche la carte : l'explorateur y va. Ce qu'il trouve se rapporte au panier, au centre du village. Fuis ce qui a les yeux rouges.") + (nbB + nbS ? " " + __("Bisons et sangliers donnent de la viande et des peaux : touche-en un, en l'approchant par-derrière. Chaque bête abattue est une bête de moins sur l'île.") : "") + (torche ? " " + __("Ta torche fait reculer les bêtes, tes coups portent mieux, et elle ouvre la grotte.") : "");
+      message = __("Touche la carte : l'explorateur y va. Ce qu'il trouve se rapporte au panier, au centre du village.") + (nbP ? " " + __("Fuis les prédateurs, marqués d'un « ! » quand ils te chassent.") : "") + (nbB + nbS ? " " + __("Le gibier donne de la viande et des peaux : touche une bête en l'approchant par-derrière. Chaque bête abattue est une bête de moins sur l'île.") : "") + " " + __("Passe près d'une bête ou d'une plante pour l'observer : elle rejoint ta collection Nature.") + (torche ? " " + __("Ta torche fait reculer les bêtes, tes coups portent mieux, et elle ouvre la grotte.") : "");
       objets(); panneau(); dessiner(); appliquer(); raf = requestAnimationFrame(tour);
     }
     function dessiner() {
@@ -3537,6 +3599,10 @@ function demarrerJeu() {
             return;
           }
         } else if (X.sorti || X.noir) { X.sorti = false; X.noir = false; }
+        X.betes.forEach(function (b) { if (!b.ko && Math.hypot(b.x - X.x, b.y - X.y) < 16) observer(b.esp); });
+        X.obs.forEach(function (o) { if (Math.hypot(o.x - X.x, o.y - X.y) < o.r) observer(o.id); });
+        // Le hors-champ masqué : seules les espèces fixes proches de l'explorateur restent dans le dessin.
+        if (!X.horsT || t - X.horsT > 300) { X.horsT = t; X.obs.forEach(function (o, i) { var on = Math.hypot(o.x - X.x, o.y - X.y) < 150; if (o.on !== on) { o.on = on; X.eo[i].style.display = on ? "" : "none"; } }); }
         baiesVues().forEach(function (b) { if (X.baies.indexOf(b.id) >= 0 || Math.hypot(b.x - X.x, b.y - X.y) > 7) return; X.baies.push(b.id); message = __("Des baies mûres. Dans le sac : reste à les rapporter au village."); objets(); panneau(); });
         if ((X.sac.length || X.vus.length || X.baies.length || X.viande) && Math.hypot(X.x - FX, X.y - FY) < 9) {
           var der = null, n = X.sac.length, noms = [], cb = X.baies.length ? M.cueillirBaies(C, P, X.baies, maintenant()) : null; X.baies = [];
@@ -8627,7 +8693,7 @@ function demarrerJeu() {
   // La forêt et les poissons : ce qu'il en reste, ce qu'on y prend, ce qu'ils peuvent rendre. Les chiffres et le réglage
   // de l'effort ne viennent qu'avec le savoir « Vivre de ce que l'île donne ».
   // Victor (2026-11-15) : « lorsqu'on débloque la compétence, Alyca doit présenter le menu ».
-  function texteMenuNature() { return __("Tu sais maintenant compter ce que l'île donne, alors je t'ouvre le registre : Statistiques, rubrique Ressources. Tu y trouveras la forêt, la prairie et les buissons qui se partagent l'île, les poissons, les bisons, les sangliers et les prédateurs. Tout se tient : coupe trop, chasse trop, et le reste bouge avec. Une espèce disparue ne revient pas. Règle l'effort de tes bûcherons et de tes pêcheurs avant qu'il ne reste rien : je ne replanterai pas à ta place."); }
+  function texteMenuNature() { return __("Tu sais maintenant compter ce que l'île donne, alors je t'ouvre le registre : Statistiques, rubrique Ressources. Tu y trouveras la forêt, la prairie et les buissons qui se partagent l'île, les poissons, et chaque bête et chaque plante qui vit ici à cet âge, avec qui mange qui. Tout se tient : coupe trop, chasse trop, et le reste bouge avec. Une espèce disparue ne revient pas. Règle l'effort de tes bûcherons et de tes pêcheurs avant qu'il ne reste rien : je ne replanterai pas à ta place."); }
   function htmlNatureIle(R) {
     if (!R.nature || !R.nature.length) return "";
     var sait = !C.parId[SAVOIR_ILE] || M.estMaitrisee(P, SAVOIR_ILE);
@@ -8638,11 +8704,11 @@ function demarrerJeu() {
     // Victor (2026-11-15) : forêt, prairie et buissons se partagent l'île, et le partage bouge avec ce qu'on y fait.
     var Mi = R.milieux;
     if (Mi) {
-      var MIL = [["foret", "🌲", __("Forêt"), "#3F7A45", __("le bois, et les sangliers")], ["prairie", "🌾", __("Prairie"), "#A9C96A", __("les bisons")], ["buissons", "🫐", __("Buissons"), "#7A5C9A", __("les baies, et l'abri des jeunes arbres")]];
+      var MIL = [["foret", "🌲", __("Forêt"), "#3F7A45", __("le bois, et les bêtes des bois")], ["prairie", "🌾", __("Prairie"), "#A9C96A", __("l'herbe des brouteurs")], ["buissons", "🫐", __("Buissons"), "#7A5C9A", __("les baies, et l'abri des jeunes arbres")]];
       function tend(k) { var d = k === "foret" ? 0 : (k === "buissons" ? 1 : -1) * (Mi.cible - Mi.b); return d > 0.02 ? " ↗" : d < -0.02 ? " ↘" : ""; }
       h += '<div class="ile-nat ile-milieux"><div class="ile-nat-tete"><b>' + __("Les milieux de l'île") + '</b></div><div class="ile-mil-barre">' + MIL.map(function (m) { return '<b style="width:' + (100 * Mi[m[0]]).toFixed(1) + "%;background:" + m[3] + '"></b>'; }).join("") + "</div><small>" +
         MIL.map(function (m) { var pcm = Math.round(100 * Mi[m[0]]), ecart = Mi[m[0]] / Mi.ref[m[0]]; return '<span class="ile-mil-l"><i style="background:' + m[3] + '"></i>' + m[1] + " <b>" + m[2] + (sait ? " " + pcm + " %" : "") + tend(m[0]) + "</b> · " + m[4] + (ecart > 1.2 ? " (" + __("en avance") + ")" : ecart < 0.8 ? " (" + __("en recul") + ")" : "") + "</span>"; }).join("") +
-        __("Rien n'est bon ou mauvais en soi : couper la forêt ouvre de la prairie, donc plus de bisons et moins de sangliers ; chasser les bisons laisse les buissons gagner, donc plus de baies et une forêt qui repousse mieux, mais moins de prairie.") + "</small></div>";
+        __("Rien n'est bon ou mauvais en soi : couper la forêt ouvre de la prairie, donc plus de brouteurs et moins de bêtes des bois ; chasser les brouteurs laisse les buissons gagner, donc plus de baies et une forêt qui repousse mieux, mais moins de prairie.") + "</small></div>";
     }
     R.nature.forEach(function (n) {
       var pc = Math.round(100 * n.part), mot = n.gibier ? (n.eteint ? __("Disparus pour toujours") : n.prolifere ? (n.plafond < n.max ? __("À l'étroit, ils débordent") : __("Prolifèrent")) : n.affame ? __("Meurent de faim") : n.betes < 3 ? __("Au bord de l'extinction") : __("En équilibre")) : n.etat === "epuise" ? __("Épuisé") : n.etat === "rouge" ? __("Au plus bas") : n.etat === "orange" ? __("On prend trop") : __("Se renouvelle");
@@ -8664,6 +8730,19 @@ function demarrerJeu() {
         (ch.fait ? __("Déjà fait aujourd'hui. Les bras se reposent jusqu'à demain.") : !ch.pris ? __("Il ne reste rien à prendre.") : __("Une fois par jour. Prend d'un coup ") + nb(ch.pris) + __(" sur ") + nb(Math.round(n.stock)) + (ch.vide ? " : " + __("il n'en restera rien.") : ch.apres < 0.25 ? " : " + __("il en restera très peu.") : ".")) + "</small></div>";
       h += "</div>";
     });
+    // Victor (2026-12-16) : toutes les espèces dans la chaîne alimentaire. Celles qu'on n'a pas encore observées
+    // restent anonymes : leur nom s'apprend dans Explorer.
+    var ES = M.etatEspeces(C, P, maintenant());
+    if (ES) {
+      var V = P.especesVues || {}, vivantes = ES.filter(function (e) { return e.presente; }), parties = ES.filter(function (e) { return e.fin && e.fin.cause !== "climat"; });
+      h += '<h3 class="ile-h2" style="margin:14px 0 0">' + __("Les espèces de l'île") + '</h3><p class="ile-vie-note">' + __("Chacune mange les autres ou se fait manger. Une espèce disparue ne revient pas.") + '</p><div class="ile-esp">';
+      vivantes.concat(parties).forEach(function (e) {
+        var x = M.especeDe(C, e.id), vu = V[e.id], mot = e.fin ? __("Disparue") : e.affame ? __("A faim") : e.prolifere ? __("Prolifère") : e.etat === "rouge" ? __("Au plus bas") : __("En équilibre");
+        h += '<div class="ile-esp-l ' + (e.fin ? "epuise" : e.etat) + '">' + imgEspece(e.id, 28, vu || 0) + "<span><b>" + esc(vu ? tx(x.nom) : __("Espèce à observer")) + "</b><small>" +
+          (e.fin ? "" : e.betes != null ? __("{n} bêtes", { n: e.betes }) + " · " : Math.round(e.part * 100) + " % · ") + mot + "</small></span></div>";
+      });
+      h += "</div>";
+    }
     if (R.effondrement) h += '<p class="ile-vie-note alerte" style="margin-top:10px"><b>' + __("L'île s'est vidée.") + "</b> " + __("La faim a emporté ses derniers habitants ; ") + R.effondrement.perdus + __(" aménagements sont tombés en ruine. Tes savoirs restent : rebâtis en ménageant ce que l'île donne.") + "</p>";
     return h;
   }
@@ -9400,15 +9479,17 @@ function demarrerJeu() {
     var comptes = { objets: [Object.keys(P.objets).length, C.objets.length], frise: (function () { var a = C.evenements.filter(function (e) { return !e.stat || statActif(e.stat); }); return [a.filter(function (e) { return P.evenements[e.id] != null; }).length, a.length]; })(), livres: [Object.keys(P.livres).length, C.livres.length],
       bestiaire: [Object.keys(P.bestiaire || {}).length, C.ennemis.length],
       personnages: [personnesConnues().filter(function (e) { return croise(e.p.id); }).length, personnesConnues().length],
-      atomes: [C.atomes ? C.atomes.elements.filter(function (e) { return M.estCapture(P, e.z); }).length : 0, C.atomes ? C.atomes.elements.length : 0] };
+      atomes: [C.atomes ? C.atomes.elements.filter(function (e) { return M.estCapture(P, e.z); }).length : 0, C.atomes ? C.atomes.elements.length : 0],
+      nature: natureVisible() ? [M.especesConnues(C, P).filter(function (x) { return x.etat === 2; }).length, M.especesIle(C).length] : null };
+    if (collection === "nature" && !natureVisible()) collection = "objets";
     if (collection === "boutique" && !M.boutique(C)) collection = "objets";
     if (collection === "chanson" && !M.griotVisible(C, P)) collection = "objets";
     var cpt = comptes[collection];
     v.appendChild(el(__('<div class="entete"><div><div class="eyebrow">Histoire des sciences</div><h1>Collections</h1></div><div class="num" style="font-size:20px;font-weight:700">') + (cpt ? cpt[0] + " / " + cpt[1] : P.credits.solde + __(" crédits")) + "</div></div>"));
-    var seg = ongletsIllustres([["frise", __("Frise")], ["personnages", __("Personnages")], ["livres", __("Livres")], ["objets", __("Objets")]].concat(C.atomes ? [["atomes", __("Atomes")]] : []).concat(M.boutique(C) ? [["boutique", __("Boutique")]] : []).concat(M.griotVisible(C, P) ? [["chanson", __("Chanson")]] : []),
+    var seg = ongletsIllustres([["frise", __("Frise")], ["personnages", __("Personnages")], ["livres", __("Livres")], ["objets", __("Objets")]].concat(C.atomes ? [["atomes", __("Atomes")]] : []).concat(natureVisible() ? [["nature", __("Nature")]] : []).concat(M.boutique(C) ? [["boutique", __("Boutique")]] : []).concat(M.griotVisible(C, P) ? [["chanson", __("Chanson")]] : []),
       collection, __("Collection"), function (id) { collection = id; rendre(); });
     v.appendChild(seg);
-    v.appendChild(collection === "frise" ? blocFrise() : collection === "livres" ? blocBibliotheque() : collection === "personnages" ? blocPersonnages() : collection === "atomes" ? blocTableau() : collection === "boutique" ? blocBoutique() : collection === "chanson" && M.griotVisible(C, P) ? blocChanson() : blocCabinet());
+    v.appendChild(collection === "frise" ? blocFrise() : collection === "livres" ? blocBibliotheque() : collection === "personnages" ? blocPersonnages() : collection === "atomes" ? blocTableau() : collection === "nature" ? blocNature() : collection === "boutique" ? blocBoutique() : collection === "chanson" && M.griotVisible(C, P) ? blocChanson() : blocCabinet());
     return v;
   }
   // Victor (2026-10-31) : un Pokédex de tous les personnages croisés (cases, quiz, masterclass, succès), rangés par époque.
@@ -9445,6 +9526,87 @@ function demarrerJeu() {
         : __("<h2>Personnage à rencontrer</h2><p class=\"meta\">") + (v.a != null ? __("Son époque : ") + esc(tx((epoqueDe(v.a) || { nom: { fr: "" } }).nom)) + ". " : "") +
           __("Tu le croiseras en maîtrisant une compétence dont le quiz ou la masterclass parle de lui.") + "</p>"),
       ok ? tx(s.nom) : __("Personnage à rencontrer"));
+  }
+  // Victor (2026-12-16) : la faune et la flore de l'île, à découvrir comme les atomes et les personnages. Croisée dans
+  // Explorer, l'espèce s'inscrit en silhouette ; la question de sa fiche réussie, elle prend ses couleurs pour de bon.
+  var SPR_ESP = {};
+  var GROUPES_ESP = [["mammifere", "Mammifères"], ["oiseau", "Oiseaux"], ["poisson", "Poissons"], ["crustace", "Crustacés"], ["coquillage", "Coquillages"],
+    ["insecte", "Insectes"], ["arbre", "Arbres"], ["arbuste", "Arbustes"], ["herbe", "Herbes et fleurs"], ["algue", "Algues"], ["culture", "Cultures"]];
+  function natureVisible() { return !!(C.ile && M.especesIle(C).length && M.modeIle(P)); }
+  function imgEspece(id, cible, etat, classe) {
+    var sp = SPR_ESP[id]; if (!sp) return '<span class="esp-vide" style="width:' + cible + "px;height:" + cible + 'px">?</span>';
+    var k = Math.max(1, Math.floor(cible / Math.max(sp[0], sp[1])));
+    return '<img class="esp-img' + (classe ? " " + classe : "") + (etat === 2 ? "" : etat === 1 ? " esp-ombre" : " esp-cache") + '" alt="" src="data:image/png;base64,' + sp[2] + '" width="' + sp[0] * k + '" height="' + sp[1] * k + '">';
+  }
+  function nomAgeIle(r) { var a = C.ile.ages && C.ile.ages[r]; return a ? tx(a.nom) : ""; }
+  function presenceEspece(x) {
+    var de = nomAgeIle(x.de), a = x.a != null ? nomAgeIle(x.a - 1) : null;
+    return x.a == null ? __("De « {de} » à aujourd'hui", { de: de }) : x.a - 1 === x.de ? __("Seulement « {de} »", { de: de }) : __("De « {de} » à « {a} »", { de: de, a: a });
+  }
+  function blocNature() {
+    var V = P.especesVues || {}, L = M.especesIle(C), b = el('<div class="bloc"></div>');
+    b.appendChild(el('<p class="note">' + __("Chaque bête et chaque plante que ton explorateur croise sur l'île s'inscrit ici en silhouette. Réponds à la question de sa fiche pour lui rendre ses couleurs.") + "</p>"));
+    GROUPES_ESP.forEach(function (gr) {
+      var ici = L.filter(function (x) { return x.groupe === gr[0]; }).sort(function (a, c) { return a.de - c.de; });
+      if (!ici.length) return;
+      var nv = ici.filter(function (x) { return V[x.id] === 2; }).length;
+      b.appendChild(el('<div class="titre-arbre-sv"><span>' + esc(__(gr[1])) + '</span><span class="meta">' + nv + __(" sur ") + ici.length + "</span></div>"));
+      var g = el('<div class="savants especes"></div>'); b.appendChild(g);
+      ici.forEach(function (x) {
+        var e = V[x.id] || 0;
+        var bt = el('<button type="button" class="' + (e === 2 ? "" : "verrou") + '" aria-label="' + esc(e ? tx(x.nom) : __("Espèce à découvrir")) + '"><span class="esp-case">' + imgEspece(x.id, 48, e) + "</span><span>" + (e ? esc(tx(x.nom)) : "?") + "</span></button>");
+        bt.onclick = function () { ouvrirEspece(x); };
+        g.appendChild(bt);
+      });
+    });
+    return b;
+  }
+  function ouvrirEspece(x) {
+    var V = P.especesVues || {}, e = V[x.id] || 0, t = maintenant();
+    if (!e) {
+      feuilleSimple('<div class="vitrine esp-vitrine">' + imgEspece(x.id, 120, 0) + "</div><h2>" + __("Espèce à découvrir") + '</h2><p class="meta">' +
+        __("Elle vit sur l'île : {p}. Pars l'observer dans Explorer.", { p: presenceEspece(x).replace(/^./, function (c) { return c.toLowerCase(); }) }) + "</p>", __("Espèce à découvrir"));
+      return;
+    }
+    var E = M.etatEspeces(C, P, t), etat = E && E.filter(function (y) { return y.id === x.id; })[0], ile;
+    if (!etat || etat.futur) ile = __("Pas encore arrivée sur l'île.");
+    else if (etat.fin) ile = etat.fin.cause === "climat" ? __("Partie de l'île avec le climat qui a changé.") : etat.fin.cause === "chasse" ? __("Disparue de l'île, chassée jusqu'à la dernière. Elle ne reviendra pas.") : __("Disparue de l'île, faute de quoi vivre. Elle ne reviendra pas.");
+    else if (!etat.presente) ile = __("Pas sur l'île à cet âge.");
+    else ile = (etat.betes != null ? __("{n} sur l'île", { n: etat.betes }) : __("Elle couvre {p} % de ce qu'elle pourrait occuper", { p: Math.round(etat.part * 100) })) +
+      (etat.affame ? __(" : elle a faim.") : etat.prolifere ? __(" : elle prolifère, faute de prédateurs.") : ".");
+    var nomE = function (id) { var y = M.especeDe(C, id); return y ? ((P.especesVues || {})[id] ? tx(y.nom) : "?") : id; };
+    var mangeurs = M.especesIle(C).filter(function (y) { return y.mange.indexOf(x.id) >= 0; }).map(function (y) { return nomE(y.id); });
+    var chaine = (x.mange.length ? "<p><b>" + __("Mange :") + "</b> " + esc(x.mange.map(nomE).join(", ")) + "</p>" : "") +
+      (mangeurs.length ? "<p><b>" + __("Mangée par :") + "</b> " + esc(mangeurs.join(", ")) + "</p>" : "");
+    var q = x.question, zone = "";
+    if (e === 2) zone = '<p class="esp-ok">' + __("✓ Tu la connais : elle a pris ses couleurs.") + "</p>";
+    else if (!M.especeEssayable(P, x.id, t)) zone = '<p class="meta">' + __("Raté aujourd'hui. Relis la fiche : la question revient demain.") + "</p>";
+    else if (q) {
+      var choix = [q.bonne].concat(q.leurres).map(function (c, i) { return { t: tx(c), ok: i === 0 }; });
+      for (var i = choix.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), z = choix[i]; choix[i] = choix[j]; choix[j] = z; }
+      zone = '<div class="esp-q"><p class="question">' + esc(tx(q.texte)) + "</p>" + choix.map(function (c, i) { return '<button type="button" class="btn sec large" data-a="r' + i + '">' + esc(c.t) + "</button>"; }).join("") + "</div>";
+    }
+    var actions = {};
+    if (q && e < 2) (function () {
+      [0, 1, 2, 3].forEach(function (i) {
+        actions["r" + i] = function () {
+          var bt = document.querySelector('.feuille [data-a="r' + i + '"]'), juste = bt && bt.getAttribute("data-ok") === "1";
+          var r = M.repondreEspece(C, P, x.id, juste, maintenant()); sauver();
+          fermerFeuille(); ouvrirEspece(x);
+          if (r && r.nouveau) toast(__("{n} prend ses couleurs !", { n: tx(x.nom) }));
+          else if (!juste) toast(__("Raté ! La bonne réponse t'attend demain."));
+        };
+      });
+    })();
+    feuilleSimple('<div class="vitrine esp-vitrine">' + imgEspece(x.id, 120, e) + '</div><div class="eyebrow">' + esc(presenceEspece(x)) + "</div><h2>" + esc(tx(x.nom)) + "</h2>" +
+      '<p class="meta"><i>' + esc(x.latin) + "</i>" + (x.auteur ? " · " + __("décrite par ") + esc(x.auteur) : "") + (x.introduit ? " · " + __("introduite par l'homme") : "") + "</p>" +
+      '<p class="esp-ile">' + esc(ile) + "</p>" + '<p class="bio-p">' + escD(tx(x.texte)) + "</p>" + (x.histoire ? '<p class="bio-p">' + escD(tx(x.histoire)) + "</p>" : "") + chaine + zone +
+      __('<p class="meta">Source : ') + esc(x.source) + (x.histoire_source ? " · " + esc(x.histoire_source) : "") + "</p>", tx(x.nom), actions);
+    if (q && e < 2) {
+      // La bonne réponse ne se lit pas dans le HTML avant qu'on la choisisse : on la marque après coup, au clic.
+      var bs = document.querySelectorAll(".feuille .esp-q [data-a]"), bonne = tx(q.bonne);
+      Array.prototype.forEach.call(bs, function (b2) { if (b2.textContent === bonne) b2.setAttribute("data-ok", "1"); });
+    }
   }
   function blocCabinet() {
     var n = Object.keys(P.objets).length;
@@ -14309,8 +14471,10 @@ function demarrerJeu() {
     "ia.json", "plateau.json", "frise.json", "bibliotheque.json", "ennemis.json", "atomes.json", "donjons.json", "ile.json", "packs.json"];
   // Les personnages redessinés : fichier à part, facultatif (sans lui, les anciens portraits).
   var chargeSprites = fetch("data/sprites.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-  Promise.all(FICHIERS.map(charger).concat([chargeSprites])).then(function (d) {
-    SPRITES = d[FICHIERS.length];
+  // Faune et flore de l'île (outils/sprites_especes.py) : facultatif aussi.
+  var chargeEspeces = fetch("data/sprites_especes.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  Promise.all(FICHIERS.map(charger).concat([chargeSprites, chargeEspeces])).then(function (d) {
+    SPRITES = d[FICHIERS.length]; SPR_ESP = d[FICHIERS.length + 1] || {};
     BRUT = {}; FICHIERS.forEach(function (f, i) { BRUT[f] = M.traduireChaines(d[i]); });
     INDEX = BRUT["packs.json"];
     // v35 : les packs éteints dans les réglages sont retirés avant d'indexer ; on les lit dans la partie enregistrée.

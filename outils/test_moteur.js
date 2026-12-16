@@ -2796,7 +2796,9 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
       // La bibliothèque : vue (silhouette), puis question réussie (couleur) ; une réponse fausse ne colore pas.
       const Pv = M.nouvellePartie(t0); assert.equal(M.repondreEspece(CA, Pv, "renne", true, t0).etat, 0, "pas de question avant de l'avoir vue");
       assert.ok(M.observerEspece(CA, Pv, "renne", t0).nouveau); assert.ok(!M.observerEspece(CA, Pv, "renne", t0).nouveau);
-      assert.equal(M.repondreEspece(CA, Pv, "renne", false, t0).etat, 1); assert.equal(M.repondreEspece(CA, Pv, "renne", true, t0).etat, 2);
+      assert.equal(M.repondreEspece(CA, Pv, "renne", false, t0).etat, 1);
+      assert.ok(M.repondreEspece(CA, Pv, "renne", true, t0).attendre && !M.especeEssayable(Pv, "renne", t0), "ratée : la question revient demain");
+      assert.equal(M.repondreEspece(CA, Pv, "renne", true, t0 + 86400000).etat, 2);
       assert.equal(M.especesConnues(CA, Pv).filter(e => e.etat).length, 1); }
     const eh = M.etatAmenagement(CA, Qh, "bucheron", t0); assert.ok(!eh.possible && eh.epreuve === "hache", "pas de bûcherons sans hache");
     const rh = M.construireIle(CA, Qh, "bucheron", t0); assert.ok(!rh || !rh.ok, "le chantier refuse le camp de bûcherons");
