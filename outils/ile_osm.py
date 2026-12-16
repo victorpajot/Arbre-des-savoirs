@@ -51,7 +51,76 @@ def lignes(geo):
     return []
 
 
-def occupation(cache: Path, projeter, W, H, pas_masque):
+# Le coût d'un mètre selon la voie : les liaisons entre quartiers préfèrent les routes aux sentiers.
+COUT_VOIE = {"primary": 1.0, "secondary": 1.0, "tertiary": 1.0, "unclassified": 1.1, "residential": 1.1, "living_street": 1.15,
+             "track": 1.25, "service": 1.4, "path": 1.5, "footway": 1.6, "cycleway": 1.6, "pedestrian": 1.6, "unknown": 1.6}
+
+
+def liaisons(seg, P, quartiers):
+    """Le plus court chemin par les vraies voies (OpenStreetMap) entre chaque paire de quartiers : {"a|b": [x, y, …]}.
+    Chaque quartier se raccroche au nœud le plus proche du plus grand réseau connexe."""
+    import heapq
+    voisins, pos = {}, {}
+    def noeud(p):
+        k = (round(p[0] * 10), round(p[1] * 10)); pos[k] = p; return k
+    for r in seg:
+        c = COUT_VOIE.get(r["class"])
+        if c is None:
+            continue
+        for l in lignes(r["geo"]):
+            ks = [noeud(P(q)) for q in l]
+            for a, b in zip(ks, ks[1:]):
+                if a == b:
+                    continue
+                d = math.hypot(pos[a][0] - pos[b][0], pos[a][1] - pos[b][1]) * c
+                voisins.setdefault(a, []).append((b, d)); voisins.setdefault(b, []).append((a, d))
+    # Le plus grand réseau connexe.
+    comp, vu = [], set()
+    for k in voisins:
+        if k in vu:
+            continue
+        pile, c = [k], []
+        vu.add(k)
+        while pile:
+            n = pile.pop(); c.append(n)
+            for m, _ in voisins[n]:
+                if m not in vu:
+                    vu.add(m); pile.append(m)
+        if len(c) > len(comp):
+            comp = c
+    reseau = np.array([pos[k] for k in comp])
+    def accroche(xy):
+        i = int(np.argmin(((reseau - np.array(xy)) ** 2).sum(1))); return comp[i]
+    def dijkstra(a, b):
+        dist, prec, tas = {a: 0.0}, {}, [(0.0, a)]
+        while tas:
+            d, n = heapq.heappop(tas)
+            if n == b:
+                break
+            if d > dist[n]:
+                continue
+            for m, w in voisins[n]:
+                nd = d + w
+                if nd < dist.get(m, 1e18):
+                    dist[m] = nd; prec[m] = n; heapq.heappush(tas, (nd, m))
+        ch = [b]
+        while ch[-1] != a:
+            ch.append(prec[ch[-1]])
+        return ch[::-1]
+    out, ids = {}, list(quartiers)
+    for i, qa in enumerate(ids):
+        for qb in ids[i + 1:]:
+            ch = [pos[k] for k in dijkstra(accroche(quartiers[qa]), accroche(quartiers[qb]))]
+            garde = [ch[0]]
+            for p in ch[1:-1]:
+                if math.hypot(p[0] - garde[-1][0], p[1] - garde[-1][1]) >= 0.8:
+                    garde.append(p)
+            garde.append(ch[-1])
+            out[qa + "|" + qb] = [round(v, 1) for p in garde for v in p]
+    return out
+
+
+def occupation(cache: Path, projeter, W, H, pas_masque, quartiers=None):
     D = extraire(cache)
 
     def P(c):
@@ -189,4 +258,5 @@ def occupation(cache: Path, projeter, W, H, pas_masque):
         "routes": {"grandes": chemin_lignes(choisir(seg, lambda r: r["class"] in ("tertiary", "secondary", "primary")), 2.5),
                    "petites": chemin_lignes(choisir(seg, lambda r: r["class"] in ("unclassified", "residential", "living_street")), 2.5)},
         "lieux": lieux, "grottes": grottes, "caps": caps,
+        "liaisons": liaisons(seg, P, quartiers) if quartiers else {},
     }, masque_ile

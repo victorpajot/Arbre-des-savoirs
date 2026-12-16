@@ -7507,7 +7507,9 @@ function demarrerJeu() {
       sol += '<path d="M' + fx(mx0) + " " + fx(my0) + "L" + fx(mx1) + " " + fx(my1) + '" stroke="#8E8A7C" stroke-width="2.2" stroke-linecap="round" opacity=".35"/><path d="M' + fx(mx0) + " " + fx(my0 - 0.8) + "L" + fx(mx1) + " " + fx(my1 - 0.8) + '" stroke="#DED5BA" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3.2 1" opacity=".9"/>';
       for (var hh = 0; hh < 5; hh++) { var hr = (hh + 0.3 + (gm0 >>> (hh * 3)) % 5 / 10) / 5, hx1 = mx0 + (mx1 - mx0) * hr, hy1 = my0 + (my1 - my0) * hr - 2; if (!OSM && libre(hx1, hy1, 4)) sol += buisson(hx1, hy1, 3.4 + (gm0 >>> (hh * 2)) % 3, gm0 + hh); } }
     // Les dunes de la côte basse : du sable clair qui déborde sur l'herbe, et des touffes d'oyats.
-    for (var du = 0; du < 70; du++) { var gd0 = graine("dune" + du), da0 = -1.45 + (gd0 % 1000) / 1000 * 2.9, dp = pointIle(da0, 0.9 + ((gd0 >>> 10) % 60) / 1000);
+    // Victor (2026-12-16) : « je ne comprends pas les tâches jaunes sur la côte ». Avec OpenStreetMap, plus de dunes
+    // inventées : le sable réel est déjà dans les plages (RELIEF.plage) et le masque des milieux.
+    if (!OSM) for (var du = 0; du < 70; du++) { var gd0 = graine("dune" + du), da0 = -1.45 + (gd0 % 1000) / 1000 * 2.9, dp = pointIle(da0, 0.9 + ((gd0 >>> 10) % 60) / 1000);
       sol += '<path d="' + tache(dp[0], dp[1], 9 + (gd0 >>> 4) % 10, 6 + (gd0 >>> 7) % 6, "du" + du) + '" fill="#FFE193" opacity=".85"/>';
       if (du % 2 && !REEL) sol += '<path d="M' + fx(dp[0] - 2) + " " + fx(dp[1] + 1) + "l-1.2 -4M" + fx(dp[0]) + " " + fx(dp[1] + 1) + "v-5M" + fx(dp[0] + 2) + " " + fx(dp[1] + 1) + 'l1.3 -4" stroke="#A7B83E" stroke-width="1" stroke-linecap="round" fill="none"/>'; }
     // Le bois, le marais, le lac.
@@ -7539,7 +7541,22 @@ function demarrerJeu() {
     // qui s'infléchit une fois ; un quartier sans voisin fondé rejoint le bourg.
     var LIENS = [["ville", "port"], ["ville", "artisans"], ["port", "artisans"], ["ville", "agora"], ["ville", "champs"], ["champs", "industrie"], ["industrie", "port"], ["champs", "campus"], ["ville", "centrale"], ["centrale", "comptoir"], ["agora", "comptoir"]];
     var idx = {}, relie = {}, sentiers = []; I.quartiers.forEach(function (q, i) { idx[q.id] = i; });
+    // Victor (2026-12-16) : « les routes ne sont pas assez réalistes ». Avec OpenStreetMap, chaque liaison suit le plus
+    // court chemin par les vraies voies de l'île (OSM.liaisons, outils/ile_osm.py) ; aux premiers âges, ce sont des
+    // chemins de terre sur le même tracé. Les tronçons communs à plusieurs liaisons ne sont tracés qu'une fois.
+    var vusRt = {}, aretes = [];
+    function routeReelle(i, j) {
+      var L = OSM.liaisons[I.quartiers[i].id + "|" + I.quartiers[j].id] || OSM.liaisons[I.quartiers[j].id + "|" + I.quartiers[i].id];
+      if (!L) return false;
+      var pts = [lieux[i]]; for (var u = 0; u + 1 < L.length; u += 2) pts.push([L[u], L[u + 1]]);
+      if (Math.hypot(pts[1][0] - lieux[i][0], pts[1][1] - lieux[i][1]) > Math.hypot(pts[pts.length - 1][0] - lieux[i][0], pts[pts.length - 1][1] - lieux[i][1])) pts = [lieux[i]].concat(pts.slice(1).reverse());
+      pts.push(lieux[j]);
+      for (var v = 1; v < pts.length; v++) { var k1 = fx(pts[v - 1][0]) + " " + fx(pts[v - 1][1]), k2 = fx(pts[v][0]) + " " + fx(pts[v][1]);
+        if (k1 === k2 || vusRt[k1 + "|" + k2] || vusRt[k2 + "|" + k1]) continue; vusRt[k1 + "|" + k2] = 1; aretes.push("M" + k1 + "L" + k2); }
+      relie[i] = relie[j] = 1; return true;
+    }
     function route(i, j) {
+      if (OSM && OSM.liaisons && routeReelle(i, j)) return;
       var a = lieux[i], b = lieux[j], g = graine("rt" + I.quartiers[i].id + I.quartiers[j].id), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
       var A = L * (0.1 + (g % 7) / 100) * (g % 2 ? 1 : -1), t1 = 0.28 + ((g >>> 4) % 10) / 100, t2 = 0.66 + ((g >>> 8) % 12) / 100, k2 = -0.25 + ((g >>> 12) % 8) / 10;
       var d8 = 8 * EP; routes.push(courbe([[a[0], a[1] + d8], [a[0] + dx * t1 + nx * A, a[1] + d8 + dy * t1 + ny * A], [a[0] + dx * t2 + nx * A * k2, a[1] + d8 + dy * t2 + ny * A * k2], [b[0], b[1] + d8]]));
@@ -7547,17 +7564,20 @@ function demarrerJeu() {
     }
     LIENS.forEach(function (l) { var i = idx[l[0]], j = idx[l[1]]; if (i != null && j != null && I.quartiers[i].fonde && I.quartiers[j].fonde) route(i, j); });
     if (moyeu != null) fondesI.forEach(function (i) { if (i !== moyeu && !relie[i]) route(moyeu, i); });
+    if (aretes.length) routes.push(aretes.join(""));
     // Des sentiers plus minces quittent les routes vers la côte, les pierres levées, l'étang.
     if (fondesI.length > 1 && !OSM) [ICIs([[262, 548], [232, 560], [180, 548], [140, 560]]), ICIs([[566, 742], [540, 700], [548, 640]]), [[LAC[0] + 40, LAC[1] - 16]].concat(ICIs([[300, 900], [330, 830], [372, 770]])), ICIs([[318, 352], [340, 372], [380, 366]])].forEach(function (st) { sentiers.push(courbe(st)); });
     sentiers.forEach(function (d) { sol += '<path d="' + d + '" stroke="#FFF2C8" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-dasharray="5 3" opacity=".85"/>'; });
     // Le revêtement suit l'âge : terre battue, puis pavés, macadam, bitume à bande claire, et enfin des voies qui luisent.
     var RT = AG == null || AG < 4 ? ["#C9963A", 5, ".55", "#FFF2C8", 3, ""] : AG < 7 ? ["#8F8672", 5.6, ".7", "#EFE7D2", 3.6, ' stroke-dasharray="2.8 .7"'] : AG < 8 ? ["#7B735F", 6, ".75", "#D9D2C2", 4, ""] : AG < 10 ? ["#2F343C", 6.2, ".85", "#565D69", 4.6, ""] : ["#0E3A4A", 6.4, ".9", "#1E6C7E", 4.4, ""];
-    if (REEL) RT = [RT[0], RT[1] * ER, RT[2], RT[3], RT[4] * ER, RT[5] ? ' stroke-dasharray="' + fx(2.8 * ER) + " " + fx(0.7 * ER) + '"' : ""];
+    // À l'échelle réelle (9,4 m par unité) : un chemin de terre fait 3 m (0,3 unité de bande claire), une route 5 à 6 m.
+    var ERt = 0.1;
+    if (REEL) RT = [RT[0], RT[1] * ERt, RT[2], RT[3], RT[4] * ERt, RT[5] ? ' stroke-dasharray="' + fx(2.8 * ERt) + " " + fx(0.7 * ERt) + '"' : ""];
     // Victor (2026-12-16) : « le plus réaliste possible ». À partir de l'âge des machines, les vraies routes de l'île
     // (OpenStreetMap) sous le réseau des quartiers.
-    if (OSM && OSM.routes && AG != null && AG >= 7) ["petites", "grandes"].forEach(function (k, i) { if (OSM.routes[k]) sol += '<path d="' + OSM.routes[k] + '" stroke="' + RT[0] + '" stroke-width="' + fx((i ? 3.2 : 2) * ER * 1.5) + '" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/><path d="' + OSM.routes[k] + '" stroke="' + RT[3] + '" stroke-width="' + fx((i ? 2 : 1.1) * ER * 1.5) + '" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>'; });
+    if (OSM && OSM.routes && AG != null && AG >= 7) ["petites", "grandes"].forEach(function (k, i) { if (OSM.routes[k]) sol += '<path d="' + OSM.routes[k] + '" stroke="' + RT[0] + '" stroke-width="' + fx(i ? 0.7 : 0.5) + '" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/><path d="' + OSM.routes[k] + '" stroke="' + RT[3] + '" stroke-width="' + fx(i ? 0.48 : 0.32) + '" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>'; });
     routes.forEach(function (d) { sol += '<path d="' + d + '" stroke="' + RT[0] + '" stroke-width="' + RT[1] + '" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="' + RT[2] + '"/><path d="' + d + '" stroke="' + RT[3] + '" stroke-width="' + RT[4] + '" fill="none" stroke-linecap="' + (RT[5] ? "butt" : "round") + '" stroke-linejoin="round"' + RT[5] + "/>" +
-      (AG >= 8 ? '<path d="' + d + '" stroke="' + (AG >= 10 ? "#8CF7FF" : "#F4E9A8") + '" stroke-width="' + fx((AG >= 10 ? 1.3 : 0.8) * ER) + '" fill="none"' + (AG >= 10 ? "" : ' stroke-dasharray="' + fx(4 * ER) + " " + fx(4 * ER) + '"') + "/>" : ""); });
+      (AG >= 8 ? '<path d="' + d + '" stroke="' + (AG >= 10 ? "#8CF7FF" : "#F4E9A8") + '" stroke-width="' + fx((AG >= 10 ? 1.3 : 0.8) * (REEL ? 0.05 : 1)) + '" fill="none"' + (AG >= 10 ? "" : ' stroke-dasharray="' + fx(4 * (REEL ? 0.15 : 1)) + " " + fx(4 * (REEL ? 0.15 : 1)) + '"') + "/>" : ""); });
     PAYSAGE_AGE();
     // Les hameaux : une clairière, des maisons qui se multiplient avec les installations en marche, et les plus belles
     // installations du quartier. Le plan garde tout ce qui est debout, pour le dessiner du fond vers l'avant.

@@ -197,7 +197,11 @@ def main():
     # L'occupation du sol et le trait de côte d'OpenStreetMap (outils/ile_osm.py), plus précis que les altitudes.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from ile_osm import occupation
-    osm, masque_ile = occupation(CACHE, projeter, W, H, PAS_SDF)
+    # Les quartiers (positions de packs/ile/donnees/ile.json, en fractions de la carte) pour tracer leurs liaisons
+    # par les vraies routes.
+    ILE = json.loads((Path(__file__).resolve().parent.parent / "packs/ile/donnees/ile.json").read_text())
+    quartiers = {q["id"]: (q["position"][0] * W, q["position"][1] * H) for q in ILE["quartiers"] if q.get("position")}
+    osm, masque_ile = occupation(CACHE, projeter, W, H, PAS_SDF, quartiers)
     if osm["terre"]:
         terre = osm.pop("terre")
     plage = chemin(contours(Fb, 2.0), xf0, yf0, PAS_COTE, mini=8)
