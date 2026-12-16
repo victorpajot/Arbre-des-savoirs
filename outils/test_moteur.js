@@ -2771,22 +2771,33 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
       assert.deepEqual(M.epreuvesEnAttente(CA, Qh, t0), [], "sans crédits, la quête de la hache reste fermée");
       const bl = M.epreuvesBloquees(CA, Qh, t0).filter(x => x.id === "hache")[0]; assert.ok(bl && bl.manque[0].r === "credits", "et on sait ce qui manque");
       Qh.credits.solde = solde; assert.ok(M.epreuvesEnAttente(CA, Qh, t0).indexOf("hache") >= 0);
-      const g = M.gibierIle(CA, Qh, t0); assert.ok(g && g.bisons === 9 && g.sangliers === 14 && g.predateurs === 6, "gibier présent dans une partie en cours");
-      const ab = M.abattreIle(CA, Qh, "bisons", t0); assert.equal(ab.reste, 8); assert.equal(ab.viande, 20);
-      const n0 = Qh.ressources.stocks.nourriture; M.rapporterViande(CA, Qh, 20, t0); assert.equal(Qh.ressources.stocks.nourriture, n0 + 20);
-      // Forêt, prairie, buissons : le partage suit ce qui broute, et les baies suivent les buissons.
+      // Faune et flore (Victor, 2026-12-16) : le gibier, ce sont les espèces de l'âge qui se chassent ou attaquent.
+      assert.equal(M.rangIle(CA, Qh), 3, "la cité");
+      const g = M.gibierIle(CA, Qh, t0); assert.ok(g && g.sanglier === 30 && g.aurochs === 14 && g.loup === 8 && g.mammouth == null, "gibier de l'âge : " + JSON.stringify(g));
+      const ab = M.abattreIle(CA, Qh, "sanglier", t0); assert.equal(ab.reste, 29); assert.equal(ab.viande, 10);
       const nb0 = M.baiesIle(CA, Qh, t0).buissons.length; Qh.ressources.milieux = { b: 0.05 };
       assert.ok(M.baiesIle(CA, Qh, t0).buissons.length < nb0, "peu de buissons, peu de baies"); Qh.ressources.milieux = { b: 0.6 };
       assert.ok(M.baiesIle(CA, Qh, t0).buissons.length > nb0, "la friche donne plus de baies"); delete Qh.ressources.milieux;
       const mi = M.ile(CA, Qh, t0).ressources.milieux; assert.ok(Math.abs(mi.foret + mi.prairie + mi.buissons - 1) < 1e-9 && Math.abs(mi.foret - 0.5) < 1e-9, "forêt pleine : la moitié de l'île");
-      // L'équilibre tient tout seul ; une espèce disparue ne revient pas ; sans gibier, les prédateurs meurent ; sans eux, le gibier prolifère.
-      const sim = (nat, jours) => { const Q = JSON.parse(JSON.stringify(Qh)); Object.assign(Q.ressources.nature, nat); const d0 = Q.population.t || t0; M.ile(CA, Q, d0); for (let k = 1; k <= jours; k++) M.ile(CA, Q, d0 + k * J); return Object.assign({ b: (Q.ressources.milieux || {}).b }, Q.ressources.nature); };
-      const eq = sim({ bisons: 9, sangliers: 14, predateurs: 6 }, 60); assert.ok(eq.bisons > 7 && eq.bisons < 11 && eq.sangliers > 12 && eq.predateurs > 5, "équilibre stable : " + JSON.stringify(eq));
-      const ext = sim({ bisons: 0.4, sangliers: 14, predateurs: 6 }, 60); assert.equal(ext.bisons, 0, "disparu pour toujours"); assert.ok(ext.b > 0.5, "sans bisons, la friche gagne : " + ext.b); assert.ok(Math.abs(eq.b - 0.3) < 0.08, "partage stable à l'équilibre : " + eq.b);
-      const coupe = sim({ foret: 150, bisons: 9, sangliers: 14, predateurs: 6 }, 60); assert.ok(coupe.sangliers < eq.sangliers - 2 && coupe.bisons > eq.bisons, "forêt coupée : moins de sangliers, plus de bisons : " + JSON.stringify(coupe));
-      const fam = sim({ bisons: 0, sangliers: 0, predateurs: 6 }, 60); assert.equal(fam.predateurs, 0, "sans gibier, plus de prédateurs");
-      const pro = sim({ bisons: 9, sangliers: 14, predateurs: 0 }, 120); assert.ok(pro.bisons > 12 * 1.15 && pro.sangliers > 16 * 1.15, "sans prédateurs, le gibier prolifère : " + JSON.stringify(pro));
-      Qh.ressources.nature.bisons = 9; }
+      // « Toutes dans la chaîne alimentaire » : l'équilibre tient seul ; une espèce disparue ne revient pas ; sans proies,
+      // le prédateur meurt ; sans prédateur, la proie prolifère ; la forêt coupée fait reculer les bêtes des bois.
+      const sim = (esp, jours, nat) => { const Q = JSON.parse(JSON.stringify(Qh)); Object.assign(Q.ressources.especes, esp); Object.assign(Q.ressources.nature, nat || {}); const d0 = Q.population.t || t0; M.ile(CA, Q, d0); for (let k = 1; k <= jours; k++) M.ile(CA, Q, d0 + k * J); return Object.assign({ b: (Q.ressources.milieux || {}).b, fin: Q.ressources.especesFin }, Q.ressources.especes); };
+      const eq = sim({}, 90); assert.ok(eq.sanglier > 15 && eq.cerf > 8 && eq.loup > 5 && eq.chevreuil > 15 && eq.chene > 100, "équilibre : " + JSON.stringify(eq));
+      const ext = sim({ aurochs: 0.4 }, 60); assert.equal(ext.aurochs, 0, "disparu pour toujours"); assert.equal(ext.fin.aurochs.cause, "epuise");
+      const fam = sim({ cerf: 0, chevreuil: 0, sanglier: 0, aurochs: 0, mouton: 0, lievre: 0 }, 120); assert.equal(fam.loup, 0, "sans proies, plus de loups");
+      const pro = sim({ loup: 0 }, 200); assert.ok(pro.chevreuil > 30 * 1.15, "sans loups, les chevreuils prolifèrent : " + pro.chevreuil);
+      const coupe = sim({}, 90, { foret: 100 }); assert.ok(coupe.sanglier < eq.sanglier - 3 && coupe.chene < eq.chene, "forêt coupée : moins de sangliers et de chênes : " + coupe.sanglier + " / " + eq.sanglier);
+      // Le climat chasse la faune froide au village ; l'âge fait arriver la forêt tempérée.
+      const Pg = M.nouvellePartie(t0); Pg.mode = "ile"; M.ile(CA, Pg, t0); assert.equal(M.rangIle(CA, Pg), 0);
+      assert.ok(Pg.ressources.especes.mammouth === 12 && Pg.ressources.especes.chene == null, "steppe froide aux survivants");
+      const Qa = JSON.parse(JSON.stringify(Qh)); Qa.ressources.especes = Object.assign({}, Pg.ressources.especes); Qa.ressources.especesFin = {}; delete Qa.ressources.especesRang; M.ile(CA, Qa, t0);
+      assert.equal(Qa.ressources.especes.mammouth, 0); assert.equal(Qa.ressources.especesFin.mammouth.cause, "climat", "le réchauffement chasse le mammouth");
+      assert.equal(Qa.ressources.especes.chene, 300, "les chênes arrivent"); assert.ok(Qa.ressources.especes.loup > 0, "le loup reste");
+      // La bibliothèque : vue (silhouette), puis question réussie (couleur) ; une réponse fausse ne colore pas.
+      const Pv = M.nouvellePartie(t0); assert.equal(M.repondreEspece(CA, Pv, "renne", true, t0).etat, 0, "pas de question avant de l'avoir vue");
+      assert.ok(M.observerEspece(CA, Pv, "renne", t0).nouveau); assert.ok(!M.observerEspece(CA, Pv, "renne", t0).nouveau);
+      assert.equal(M.repondreEspece(CA, Pv, "renne", false, t0).etat, 1); assert.equal(M.repondreEspece(CA, Pv, "renne", true, t0).etat, 2);
+      assert.equal(M.especesConnues(CA, Pv).filter(e => e.etat).length, 1); }
     const eh = M.etatAmenagement(CA, Qh, "bucheron", t0); assert.ok(!eh.possible && eh.epreuve === "hache", "pas de bûcherons sans hache");
     const rh = M.construireIle(CA, Qh, "bucheron", t0); assert.ok(!rh || !rh.ok, "le chantier refuse le camp de bûcherons");
     const qh = M.queteIle(CA, Qh, "hache"); assert.equal(qh.reste, 4); qh.objets.forEach(o => M.ramasserIle(CA, Qh, "hache", o.id, t0));

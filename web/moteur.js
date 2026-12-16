@@ -2125,6 +2125,7 @@
     prod.nourriture = (prod.nourriture || 0) + cueilli;
     // Des sangliers qui prolifèrent retournent les champs (Victor, 2026-11-15).
     var RGib = reglesGibier(contenu), ravages = nat ? etatGibier(contenu, S).ravages : {};
+    if (S.especes) Object.keys(S.especesRavage || {}).forEach(function (r) { ravages[r] = S.especesRavage[r]; });
     // Les bonus (moulin, forge) : chacun sert un nombre d'aménagements, pourvu que ses propres postes le soient.
     var bonus = {};
     A.forEach(function (a) {
@@ -2187,6 +2188,7 @@
     // un mince retour venu d'ailleurs pour qu'une ressource rasée finisse par revenir).
     var Mi = S.nature ? milieuxIle(contenu, S) : null;
     if (S.nature) pasGibier(contenu, S);
+    if (S.especes) pasEspeces(contenu, S, Mi);
     if (S.nature) natureIle(contenu).forEach(function (x) {
       if (x.gibier) return;
       var st = Math.max(0, (S.nature[x.id] || 0) - (E.pris[x.id] || 0));
@@ -2212,6 +2214,8 @@
     var ref = { foret: RM.foret, prairie: (1 - RM.foret) * (1 - b0), buissons: (1 - RM.foret) * b0 };
     // Ce vers quoi le partage glisse : moins ça broute, plus la friche gagne.
     var br = 0, n = 0; natureIle(contenu).forEach(function (x) { if (x.gibier && x.broute) { var st = Math.max(0, S.nature[x.id] == null ? x.depart : S.nature[x.id]); br += (st < 1 ? 0 : st) / x.max; n++; } });
+    // Les espèces (2026-12-16) : broutent les bêtes qui mangent l'herbe de la prairie ou de la steppe.
+    if (S.especes) especesIle(contenu).forEach(function (x) { if (S.especes[x.id] != null && brouteur(contenu, x)) { br += Math.max(0, S.especes[x.id]) / x.max; n++; } });
     var cible = Math.max(RM.plancher || 0, Math.min(0.9, RM.friche - RM.broute * (n ? br / n : 0.75)));
     return { foret: f, prairie: ouvert * (1 - b), buissons: ouvert * b, b: b, cible: cible, ref: ref,
       habitat: { prairie: ouvert * (1 - b) / ref.prairie, foret: f / ref.foret }, baies: ouvert * b / ref.buissons, repousse: Math.min(1.5, 0.5 + 0.5 * b / b0) };
@@ -2243,6 +2247,113 @@
     // Le partage prairie / buissons glisse vers ce que les brouteurs d'aujourd'hui dessinent.
     if (RM && G.milieux) { S.milieux = S.milieux || {}; S.milieux.b = G.milieux.b + (G.milieux.cible - G.milieux.b) * (RM.pas || 0); }
   }
+  // ── Faune et flore (Victor, 2026-12-15/16) : « redesigner l'île, sa faune et sa flore en prenant en compte les
+  // espèces possibles selon les époques », « toutes dans la chaîne alimentaire ». Chaque espèce présente à l'âge de
+  // l'île a un effectif ; chacune pousse selon Verhulst vers un plafond que fixent son milieu (forêt, prairie,
+  // buissons), sa nourriture (ce qu'il reste de ses proies ou de ses plantes) et ses prédateurs (sans eux, elle
+  // prolifère) ; chaque mangeur prélève sa part de ce qu'il mange, au prorata de ce qui abonde. Une bête sous 1, une
+  // plante sous 0,5 : disparue pour toujours. Le climat, lui, en chasse certaines au changement d'âge (`a`), et
+  // l'âge en fait arriver d'autres (`de`).
+  function especesIle(contenu) { return (ilePresente(contenu) && contenu.ile.especes) || []; }
+  function reglesEspeces(contenu) { var R = (ilePresente(contenu) && contenu.ile.regles.especes) || {}; return { appetit: R.appetit || 0.6, predation: R.predation || 0.6, broutage: R.broutage || 0.4, famine: R.famine || 0.08, prolifere: R.prolifere || 1.5, pollinise: R.pollinise || 0.3, seuil: R.seuil || 1.15, refuge: R.refuge || 0.25 }; }
+  function estPlante(x) { return ["arbre", "arbuste", "herbe", "algue", "culture"].indexOf(x.groupe) >= 0; }
+  function brouteur(contenu, x) {
+    if (estPlante(x) || ["prairie", "steppe", "lande"].indexOf(x.milieu) < 0) return false;
+    return x.mange.some(function (m) { var y = especeDe(contenu, m); return y && y.groupe === "herbe"; });
+  }
+  function especeDe(contenu, id) {
+    var L = especesIle(contenu); if (!contenu._especes || contenu._especes.L !== L) { var ix = {}; L.forEach(function (x) { ix[x.id] = x; }); contenu._especes = { L: L, ix: ix }; }
+    return contenu._especes.ix[id] || null;
+  }
+  function rangIle(contenu, partie) {
+    var A = agesPresents(contenu), G = A && agesIle(contenu, partie); if (!G) return 0;
+    var a = A[G.courant]; return a && typeof a.rang === "number" ? a.rang : G.courant;
+  }
+  function especePresente(x, rang) { return rang >= x.de && (x.a == null || rang < x.a); }
+  // Arrivées et départs selon l'âge : une espèce arrive une fois, avec son effectif de départ ; le climat chasse les autres.
+  function majEspeces(contenu, partie, S) {
+    var rang = rangIle(contenu, partie); S.especes = S.especes || {}; S.especesFin = S.especesFin || {};
+    if (S.especesRang === rang) return;
+    especesIle(contenu).forEach(function (x) {
+      if (especePresente(x, rang)) { if (S.especes[x.id] == null && !S.especesFin[x.id]) S.especes[x.id] = x.debut; }
+      else if (x.a != null && rang >= x.a && S.especes[x.id] > 0) { S.especes[x.id] = 0; S.especesFin[x.id] = { cause: "climat", rang: rang }; }
+    });
+    S.especesRang = rang;
+  }
+  function habitatEspece(contenu, x, Mi) {
+    var R = reglesEspeces(contenu), h = 1;
+    if (Mi) { if (x.milieu === "foret") h = Mi.habitat.foret; else if (x.milieu === "prairie" || x.milieu === "steppe") h = Mi.habitat.prairie; else if (x.milieu === "buissons") h = Mi.baies; }
+    return Math.max(R.refuge, h);
+  }
+  // Ce que chaque espèce a à manger (0 à 1), et si ses prédateurs vivent encore.
+  function etatEspecesBrut(contenu, S, Mi) {
+    var R = reglesEspeces(contenu), L = especesIle(contenu).filter(function (x) { return S.especes[x.id] != null; }), out = {}, mangeurs = {};
+    L.forEach(function (x) { x.mange.forEach(function (m) { (mangeurs[m] = mangeurs[m] || []).push(x.id); }); });
+    var poll = 0; L.forEach(function (x) { if (x.pollinise && S.especes[x.id] > 0) poll = Math.max(poll, S.especes[x.id] / x.max); });
+    L.forEach(function (x) {
+      var n = Math.max(0, S.especes[x.id]), proies = x.mange.filter(function (m) { return S.especes[m] > 0; }), rel = 0;
+      proies.forEach(function (m) { var y = especeDe(contenu, m); rel += S.especes[m] / y.max; });
+      var nourri = estPlante(x) || x.mer || !x.mange.length ? 1 : Math.min(1, rel / R.appetit);
+      var predateurs = (mangeurs[x.id] || []).filter(function (k) { return S.especes[k] > 0; }), menace = (mangeurs[x.id] || []).length > 0;
+      var K = x.max * habitatEspece(contenu, x, Mi) * nourri * (menace && !predateurs.length ? R.prolifere : 1) * (estPlante(x) && poll ? 1 + R.pollinise * poll : 1);
+      out[x.id] = { n: n, K: K, nourri: nourri, proies: proies, rel: rel, predateurs: predateurs, prolifere: menace && !predateurs.length && n > 0 };
+    });
+    return out;
+  }
+  function pasEspeces(contenu, S, Mi) {
+    var R = reglesEspeces(contenu), E = etatEspecesBrut(contenu, S, Mi), perte = {}, rav = {};
+    Object.keys(E).forEach(function (id) {
+      var x = especeDe(contenu, id), e = E[id]; if (!(e.n > 0) || !e.proies.length) return;
+      // Un mangeur prend une part de ce que ses proies produisent (leur croissance) : à lui seul, il les fait baisser
+      // sans les éteindre ; ce sont la chasse, la coupe et la faim qui éteignent une espèce.
+      var p = (e.n / x.max) * (x.mange.every(function (m) { return estPlante(especeDe(contenu, m)); }) ? R.broutage : R.predation);
+      e.proies.forEach(function (m) { var r = S.especes[m] / especeDe(contenu, m).max; perte[m] = (perte[m] || 0) + p * r / e.rel; });
+    });
+    Object.keys(E).forEach(function (id) {
+      var x = especeDe(contenu, id), e = E[id], n = e.n; if (!(n > 0)) return;
+      var plante = estPlante(x), g = x.croit * n * (1 - n / Math.max(1e-6, e.K));
+      if (!plante && n < 2 && g > 0) g = 0;                       // il faut être deux pour faire des petits
+      g = Math.max(g, -R.famine * n);
+      n = n + g - x.croit * n * Math.min(0.9, perte[id] || 0);
+      if (n < (plante ? 0.5 : 1)) { n = 0; S.especesFin[id] = S.especesFin[id] || { cause: "epuise", rang: S.especesRang }; }
+      S.especes[id] = n;
+      if (x.ravage && n > e.K * R.seuil) rav[x.ravage] = id;
+    });
+    S.especesRavage = rav;
+  }
+  // Pour l'interface : chaque espèce de l'âge, son effectif, son plafond, ce qui la menace.
+  function etatEspeces(contenu, partie, t) {
+    if (!modeIle(partie) || !especesIle(contenu).length) return null;
+    if (t != null) ile(contenu, partie, t);
+    var S = partie.ressources; if (!S || !S.especes) return null;
+    var Mi = S.nature ? milieuxIle(contenu, S) : null, E = etatEspecesBrut(contenu, S, Mi), rang = rangIle(contenu, partie);
+    return especesIle(contenu).map(function (x) {
+      var e = E[x.id], fin = S.especesFin[x.id] || null, n = e ? e.n : 0;
+      return { id: x.id, presente: !!e && n > 0, arrivee: S.especes[x.id] != null, futur: S.especes[x.id] == null && !fin && rang < x.de, fin: fin,
+        n: n, betes: estPlante(x) ? null : Math.floor(n + 1e-9), part: e ? Math.min(1, n / x.max) : 0, plafond: e ? e.K : 0, nourri: e ? e.nourri : 0,
+        prolifere: !!(e && e.prolifere && n > e.K * reglesEspeces(contenu).seuil), affame: !!(e && n > 0 && e.nourri < 0.5),
+        etat: !e || n <= 0 ? "epuise" : n / x.max < 0.2 || e.nourri < 0.5 ? "rouge" : e.prolifere ? "orange" : "vert" };
+    });
+  }
+  // La bibliothèque (Victor, 2026-12-16, « Les deux ») : vue dans Explorer, l'espèce s'inscrit en silhouette ; sa
+  // question réussie dans la fiche la colore pour de bon. partie.especesVues : { id: 1 (vue) | 2 (connue) }.
+  function observerEspece(contenu, partie, id, t) {
+    if (!especeDe(contenu, id)) return null;
+    var V = partie.especesVues = partie.especesVues || {}, nouveau = !V[id];
+    if (nouveau) { V[id] = 1; partie.maj = t; }
+    return { id: id, nouveau: nouveau, etat: V[id] };
+  }
+  function repondreEspece(contenu, partie, id, juste, t) {
+    if (!especeDe(contenu, id)) return null;
+    var V = partie.especesVues = partie.especesVues || {};
+    if (!V[id]) return { id: id, etat: 0 };
+    if (juste && V[id] < 2) { V[id] = 2; partie.maj = t; return { id: id, etat: 2, nouveau: true }; }
+    return { id: id, etat: V[id], nouveau: false };
+  }
+  function especesConnues(contenu, partie) {
+    var V = partie.especesVues || {};
+    return especesIle(contenu).map(function (x) { return { id: x.id, etat: V[x.id] || 0 }; });
+  }
   function initRessources(contenu, partie, pop) {
     var R = reglesRessources(contenu); if (!R) return null;
     if (!partie.ressources) {
@@ -2258,6 +2369,7 @@
     // Une ressource naturelle ajoutée après coup (le gibier, 2026-11-15) arrive pleine dans les parties en cours.
     if (S0.nature) natureIle(contenu).forEach(function (x) { if (S0.nature[x.id] == null) S0.nature[x.id] = x.depart; });
     if (!S0.effort) S0.effort = {};
+    if (modeIle(partie) && especesIle(contenu).length) majEspeces(contenu, partie, S0);
     return partie.ressources;
   }
   // Construire un aménagement : crédits et matériaux. Il se pose dans son quartier s'il est habitable, sinon dans le
@@ -2703,6 +2815,11 @@
   // Le gibier (Victor, 2026-11-15) : « les bisons et les prédateurs sont aussi des ressources de l'île qu'il ne faut
   // pas épuiser ». Ce que l'explorateur croise vient de ce qu'il reste ; chaque bête abattue en retire une.
   function gibierIle(contenu, partie, t) {
+    if (especesIle(contenu).length && modeIle(partie)) {
+      ile(contenu, partie, t); var S0 = partie.ressources; if (!S0 || !S0.especes) return null;
+      var o = {}; especesIle(contenu).forEach(function (x) { if ((x.viande || x.danger) && S0.especes[x.id] != null) { var v = S0.especes[x.id]; o[x.id] = v < 1 ? 0 : Math.floor(v + 1e-9); } });
+      return o;
+    }
     var L = natureIle(contenu).filter(function (x) { return x.gibier; }); if (!L.length || !modeIle(partie)) return null;
     ile(contenu, partie, t); var S = partie.ressources; if (!S || !S.nature) return null;
     var out = {}; L.forEach(function (x) { var v = Math.max(0, S.nature[x.id] == null ? x.depart : S.nature[x.id]); out[x.id] = v < 1 ? 0 : Math.floor(v + 1e-9); });
@@ -2710,6 +2827,9 @@
   }
   function abattreIle(contenu, partie, id, t) {
     var g = gibierIle(contenu, partie, t); if (!g || g[id] == null || g[id] < 1) return null;
+    var xe = especeDe(contenu, id);
+    if (xe) { var S1 = partie.ressources; S1.especes[id] = Math.max(0, S1.especes[id] - 1); if (S1.especes[id] < 1) { S1.especes[id] = 0; S1.especesFin[id] = S1.especesFin[id] || { cause: "chasse", rang: S1.especesRang }; } partie.maj = t;
+      return { id: id, reste: Math.floor(S1.especes[id] + 1e-9), viande: xe.viande || 0, eteint: S1.especes[id] < 1 }; }
     var S = partie.ressources, x = natureIle(contenu).filter(function (n) { return n.id === id; })[0];
     S.nature[id] = Math.max(0, (S.nature[id] == null ? x.depart : S.nature[id]) - 1); if (S.nature[id] < 1) S.nature[id] = 0; partie.maj = t;
     return { id: id, reste: Math.floor(S.nature[id] + 1e-9), viande: x.viande || 0, eteint: S.nature[id] < 1 };
@@ -6053,7 +6173,7 @@
     masqueActuel: masqueActuel, masqueDebloque: masqueDebloque, masquePourTon: masquePourTon, aparte: aparte,
     coursierIle: coursierIle, payerCoursier: payerCoursier, matricule: matricule, prologue: prologue, griot: griot, griotVisible: griotVisible, chanterGriot: chanterGriot, chansonGriot: chansonGriot, surnomGriot: surnomGriot, jalonsGriot: jalonsGriot, gloiresIle: gloiresIle, suivreGloire: suivreGloire, choixIA: choixIA, quizIle: quizIle, serieProposable: serieProposable, lancerSerie: lancerSerie, abandonnerSerie: abandonnerSerie, serieReprenable: serieReprenable, reprendreSerie: reprendreSerie, serieEnCours: serieEnCours, casesParTour: casesParTour, derniereCase: derniereCase, arbreFini: arbreFini, tirerEvenement: tirerEvenement, choixArbre: choixArbre, tarifSucces: tarifSucces, tenterUltimatum: tenterUltimatum, repondreUltimatum: repondreUltimatum, exigence: exigence, retirerNiveaux: retirerNiveaux, agacerIA: agacerIA, potPossible: potPossible, corrompre: corrompre, dateAtteinte: dateAtteinte, humeur: humeur, revisionEnCours: revisionEnCours, compARevisier: compARevisier, arbreOuvert: arbreOuvert, specialDe: specialDe, ennemisPlateau: ennemisPlateau, tirerDuel: tirerDuel, terminerDuel: terminerDuel,
     faveurIA: faveurIA, radoucirIA: radoucirIA, jeuFerme: jeuFerme, purger: purger, questionRattrapage: questionRattrapage, repondreRattrapage: repondreRattrapage, themesCorvee: themesCorvee, fichesImposees: fichesImposees, piegeIA: piegeIA, masquesDuJour: masquesDuJour, sansMasque: sansMasque, selonMode: selonMode, reglesDuJour: reglesDuJour, questionsQuiz: questionsQuiz, seuilAtome: seuilAtome,
-    anneeIle: anneeIle, urgencesIle: urgencesIle, trierBesoins: trierBesoins, gibierIle: gibierIle, abattreIle: abattreIle, rapporterViande: rapporterViande, epreuvesBloquees: epreuvesBloquees, atomeSauvage: atomeSauvage, tirerCombat: tirerCombat, astuceNumero: astuceNumero, atomeDit: atomeDit, lectureCouches: lectureCouches, dessinCouches: dessinCouches, COULEURS_COUCHES: COULEURS_COUCHES, terminerCombat: terminerCombat, laisserPartir: laisserPartir, acheter: acheter, duelBloquant: duelBloquant, piegeEnAttente: piegeEnAttente, masterclassImposee: masterclassImposee, masterclassLue: masterclassLue, questionPiege: questionPiege, repondrePiege: repondrePiege, choisirSuite: choisirSuite, ilePresente: ilePresente, exodeIle: exodeIle, placesIle: placesIle, modeIle: modeIle, chercherMateriau: chercherMateriau, defiIle: defiIle, construireIle: construireIle, etatAmenagement: etatAmenagement, agesIle: agesIle, conditionRemplie: conditionRemplie, savoirOuvertIle: savoirOuvertIle, reglerEffort: reglerEffort, chantierExceptionnel: chantierExceptionnel, annonceAlea: annonceAlea, preparerAlea: preparerAlea, forcerAlea: forcerAlea, ressourcesIle: ressourcesIle, visitesIle: visitesIle, repondreVisiteur: repondreVisiteur, passerAge: passerAge, epreuveIle: epreuveIle, epreuveFaite: epreuveFaite, perdreExplorateur: perdreExplorateur, baiesIle: baiesIle, cueillirBaies: cueillirBaies, repererSite: repererSite, siteRefuse: siteRefuse, epreuvesEnAttente: epreuvesEnAttente, queteIle: queteIle, ramasserIle: ramasserIle, reussirEpreuve: reussirEpreuve, grotteIle: grotteIle, grottesIle: grottesIle, arbreMythes: arbreMythes, trouverGrotte: trouverGrotte, grotteRequise: grotteRequise, visiterGrotte: visiterGrotte, torcheIle: torcheIle, prendreTorche: prendreTorche, sursisIle: sursisIle, ecoulerSursis: ecoulerSursis, gameOverIle: gameOverIle, entendreGrotte: entendreGrotte, troublesIle: troublesIle, questionQuartier: questionQuartier, ouvrirQuartier: ouvrirQuartier, niveauxIle: niveauxIle, chasserParasites: chasserParasites, objectifIle: objectifIle, ile: ile, etatInstallation: etatInstallation, listeDonjons: listeDonjons, donjonDe: donjonDe, donjonOuvert: donjonOuvert, donjonsOuverts: donjonsOuverts, arbreReussi: arbreReussi, etatDonjon: etatDonjon, bilanDonjon: bilanDonjon, atelierCourant: atelierCourant, piecesEnPanne: piecesEnPanne, entrerDonjon: entrerDonjon, epreuveAtelier: epreuveAtelier, verifierEpreuve: verifierEpreuve, questionsAtelier: questionsAtelier, finirAtelier: finirAtelier, questionBug: questionBug, chasserBug: chasserBug, allumer: allumer, repliqueDonjon: repliqueDonjon, listeProces: listeProces, procesDe: procesDe, procesOuvert: procesOuvert, etatProces: etatProces, maxSalle: maxSalle, itemsSalle: itemsSalle, optionsEchange: optionsEchange, votesJury: votesJury, salleProces: salleProces, entrerProces: entrerProces, repondreSalle: repondreSalle, scoreProces: scoreProces, verdictProces: verdictProces, repliqueProces: repliqueProces, entreesDonjons: entreesDonjons, dessinerParcours: dessinerParcours, formeParcours: formeParcours, bornesBonusJouer: bornesBonusJouer, emplettesIA: emplettesIA, empletteAVoir: empletteAVoir, utiliser: utiliser, enPoche: enPoche, joker: joker, relancerAtome: relancerAtome, enRayon: enRayon, boutique: boutique, articleDe: articleDe, arbreAchete: arbreAchete, estCapture: estCapture, texteMasse: texteMasse,
+    anneeIle: anneeIle, especesIle: especesIle, especeDe: especeDe, etatEspeces: etatEspeces, observerEspece: observerEspece, repondreEspece: repondreEspece, especesConnues: especesConnues, rangIle: rangIle, especePresente: especePresente, estPlante: estPlante, urgencesIle: urgencesIle, trierBesoins: trierBesoins, gibierIle: gibierIle, abattreIle: abattreIle, rapporterViande: rapporterViande, epreuvesBloquees: epreuvesBloquees, atomeSauvage: atomeSauvage, tirerCombat: tirerCombat, astuceNumero: astuceNumero, atomeDit: atomeDit, lectureCouches: lectureCouches, dessinCouches: dessinCouches, COULEURS_COUCHES: COULEURS_COUCHES, terminerCombat: terminerCombat, laisserPartir: laisserPartir, acheter: acheter, duelBloquant: duelBloquant, piegeEnAttente: piegeEnAttente, masterclassImposee: masterclassImposee, masterclassLue: masterclassLue, questionPiege: questionPiege, repondrePiege: repondrePiege, choisirSuite: choisirSuite, ilePresente: ilePresente, exodeIle: exodeIle, placesIle: placesIle, modeIle: modeIle, chercherMateriau: chercherMateriau, defiIle: defiIle, construireIle: construireIle, etatAmenagement: etatAmenagement, agesIle: agesIle, conditionRemplie: conditionRemplie, savoirOuvertIle: savoirOuvertIle, reglerEffort: reglerEffort, chantierExceptionnel: chantierExceptionnel, annonceAlea: annonceAlea, preparerAlea: preparerAlea, forcerAlea: forcerAlea, ressourcesIle: ressourcesIle, visitesIle: visitesIle, repondreVisiteur: repondreVisiteur, passerAge: passerAge, epreuveIle: epreuveIle, epreuveFaite: epreuveFaite, perdreExplorateur: perdreExplorateur, baiesIle: baiesIle, cueillirBaies: cueillirBaies, repererSite: repererSite, siteRefuse: siteRefuse, epreuvesEnAttente: epreuvesEnAttente, queteIle: queteIle, ramasserIle: ramasserIle, reussirEpreuve: reussirEpreuve, grotteIle: grotteIle, grottesIle: grottesIle, arbreMythes: arbreMythes, trouverGrotte: trouverGrotte, grotteRequise: grotteRequise, visiterGrotte: visiterGrotte, torcheIle: torcheIle, prendreTorche: prendreTorche, sursisIle: sursisIle, ecoulerSursis: ecoulerSursis, gameOverIle: gameOverIle, entendreGrotte: entendreGrotte, troublesIle: troublesIle, questionQuartier: questionQuartier, ouvrirQuartier: ouvrirQuartier, niveauxIle: niveauxIle, chasserParasites: chasserParasites, objectifIle: objectifIle, ile: ile, etatInstallation: etatInstallation, listeDonjons: listeDonjons, donjonDe: donjonDe, donjonOuvert: donjonOuvert, donjonsOuverts: donjonsOuverts, arbreReussi: arbreReussi, etatDonjon: etatDonjon, bilanDonjon: bilanDonjon, atelierCourant: atelierCourant, piecesEnPanne: piecesEnPanne, entrerDonjon: entrerDonjon, epreuveAtelier: epreuveAtelier, verifierEpreuve: verifierEpreuve, questionsAtelier: questionsAtelier, finirAtelier: finirAtelier, questionBug: questionBug, chasserBug: chasserBug, allumer: allumer, repliqueDonjon: repliqueDonjon, listeProces: listeProces, procesDe: procesDe, procesOuvert: procesOuvert, etatProces: etatProces, maxSalle: maxSalle, itemsSalle: itemsSalle, optionsEchange: optionsEchange, votesJury: votesJury, salleProces: salleProces, entrerProces: entrerProces, repondreSalle: repondreSalle, scoreProces: scoreProces, verdictProces: verdictProces, repliqueProces: repliqueProces, entreesDonjons: entreesDonjons, dessinerParcours: dessinerParcours, formeParcours: formeParcours, bornesBonusJouer: bornesBonusJouer, emplettesIA: emplettesIA, empletteAVoir: empletteAVoir, utiliser: utiliser, enPoche: enPoche, joker: joker, relancerAtome: relancerAtome, enRayon: enRayon, boutique: boutique, articleDe: articleDe, arbreAchete: arbreAchete, estCapture: estCapture, texteMasse: texteMasse,
     ficheBestiaire: ficheBestiaire, cadeauPossible: cadeauPossible, donnerObjet: donnerObjet, surnom: surnom, tirerButin: tirerButin, butinOuvert: butinOuvert, chanceButin: chanceButin, savantActuel: savantActuel, rencontrer: rencontrer, rencontre: rencontre, tenterFarce: tenterFarce, farceActive: farceActive, rendreVisage: rendreVisage, nomIA: nomIA,
     expression: expression,
     bonusDuJour: bonusDuJour,

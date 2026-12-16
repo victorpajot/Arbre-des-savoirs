@@ -4699,6 +4699,45 @@
       "sursis": { "type": "object", "additionalProperties": false, "required": ["depart", "savoir", "action", "objet"], "description": "Le compte à rebours d'Ananké avant le game over (Victor, 2026-11-14), en secondes : au départ, puis ce que rapporte un savoir maîtrisé, une action débloquée, un objet de quête.", "properties": { "depart": { "type": "integer", "minimum": 30 }, "savoir": { "type": "integer", "minimum": 0 }, "action": { "type": "integer", "minimum": 0 }, "objet": { "type": "integer", "minimum": 0 } } },
       "coursier": { "type": "object", "additionalProperties": false, "required": ["objet"], "description": "Le raccourci des quêtes (Victor, 2026-11-25) : contre des crédits, les habitants rapportent les objets manquants sans qu'on explore la carte. Prix par objet manquant.", "properties": { "objet": { "type": "integer", "minimum": 0 } } },
       "torche": { "type": "object", "additionalProperties": false, "required": ["prix"], "description": "La torche qu'un explorateur peut emporter (Victor, 2026-11-15) : prix en crédits, vue élargie (facteur), chance de faire reculer un prédateur, secondes de calme ensuite.", "properties": { "prix": { "type": "integer", "minimum": 0 }, "vue": { "type": "number", "minimum": 1 }, "fuite": { "type": "number", "minimum": 0, "maximum": 1 }, "calme": { "type": "number", "minimum": 0 }, "surprise": { "type": "number", "minimum": 0, "maximum": 1, "description": "Chance de toucher un prédateur qui n'a rien vu, torche en main." }, "repere": { "type": "number", "minimum": 0, "maximum": 1, "description": "Chance de toucher un prédateur qui charge, torche en main." } } },
+      "especes": {
+       "type": "object",
+       "additionalProperties": false,
+       "description": "Chaîne alimentaire des espèces (2026-12-16) : appétit (part de ses proies qu'il faut pour être nourri), prédation et broutage par jour, famine, prolifération sans prédateurs, gain des plantes pollinisées, seuil de prolifération, refuge (plancher du milieu).",
+       "properties": {
+        "appetit": {
+         "type": "number",
+         "minimum": 0
+        },
+        "predation": {
+         "type": "number",
+         "minimum": 0
+        },
+        "broutage": {
+         "type": "number",
+         "minimum": 0
+        },
+        "famine": {
+         "type": "number",
+         "minimum": 0
+        },
+        "prolifere": {
+         "type": "number",
+         "minimum": 0
+        },
+        "pollinise": {
+         "type": "number",
+         "minimum": 0
+        },
+        "seuil": {
+         "type": "number",
+         "minimum": 0
+        },
+        "refuge": {
+         "type": "number",
+         "minimum": 0
+        }
+       }
+      },
       "milieux": { "type": "object", "additionalProperties": false, "required": ["foret", "buissons", "friche", "broute", "pas"], "description": "Forêt, prairie et buissons se partagent l'île (Victor, 2026-11-15, « que tout soit lié et qu'un déséquilibre modifie la répartition ») : part de l'île sous une forêt pleine, part du terrain ouvert en buissons à l'équilibre, cette part quand plus rien ne broute, ce qu'un troupeau complet en retire, vitesse du glissement par jour, plancher des buissons, part minimale d'habitat laissée au gibier.", "properties": { "foret": { "type": "number", "minimum": 0, "maximum": 1 }, "buissons": { "type": "number", "minimum": 0, "maximum": 1 }, "friche": { "type": "number", "minimum": 0, "maximum": 1 }, "broute": { "type": "number", "minimum": 0, "maximum": 1 }, "pas": { "type": "number", "minimum": 0, "maximum": 1 }, "plancher": { "type": "number", "minimum": 0, "maximum": 1 }, "refuge": { "type": "number", "minimum": 0, "maximum": 1 } } },
       "gibier": { "type": "object", "additionalProperties": false, "required": ["faim", "besoin", "famine", "prolifere"], "description": "L'équilibre du gibier (Victor, 2026-11-15) : proies mangées par prédateur et par jour, proies nécessaires par prédateur, part des prédateurs affamés qui meurt chaque jour, plafond des proies multiplié sans prédateurs, seuil de prolifération, ce qu'il reste des baies et des fermes quand une espèce prolifère. Une espèce tombée sous une bête a disparu pour toujours.", "properties": { "faim": { "type": "number", "minimum": 0 }, "besoin": { "type": "number", "minimum": 0 }, "famine": { "type": "number", "minimum": 0, "maximum": 1 }, "prolifere": { "type": "number", "minimum": 1 }, "seuil": { "type": "number", "minimum": 1 }, "baies": { "type": "number", "minimum": 0, "maximum": 1 }, "fermes": { "type": "number", "minimum": 0, "maximum": 1 } } },
       "baies": { "type": "object", "additionalProperties": false, "required": ["par_jour", "nourriture"], "description": "Les buissons de baies cachés chaque jour dans le brouillard (Victor, 2026-11-13) : un explorateur les cueille et les rapporte au village.", "properties": { "par_jour": { "type": "integer", "minimum": 0 }, "nourriture": { "type": "number", "minimum": 0 } } },
@@ -5340,6 +5379,231 @@
           }
          }
         }
+       }
+      }
+     }
+    },
+    "especes": {
+     "type": "array",
+     "description": "Faune et flore de l'île par époques (Victor, 2026-12-15, outils/especes_ile.py) : chaîne alimentaire simulée, bibliothèque Nature à découvrir (vue dans Explorer, puis question réussie).",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "nom",
+       "latin",
+       "auteur",
+       "groupe",
+       "milieu",
+       "de",
+       "mange",
+       "max",
+       "debut",
+       "croit",
+       "texte",
+       "histoire",
+       "question",
+       "source"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "nom": {
+        "type": "object",
+        "required": [
+         "fr"
+        ],
+        "properties": {
+         "fr": {
+          "type": "string"
+         }
+        },
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "latin": {
+        "type": "string"
+       },
+       "auteur": {
+        "type": "string"
+       },
+       "groupe": {
+        "enum": [
+         "mammifere",
+         "oiseau",
+         "poisson",
+         "coquillage",
+         "crustace",
+         "insecte",
+         "arbre",
+         "arbuste",
+         "herbe",
+         "algue",
+         "culture"
+        ]
+       },
+       "milieu": {
+        "enum": [
+         "steppe",
+         "foret",
+         "prairie",
+         "buissons",
+         "lande",
+         "marais",
+         "dune",
+         "estran",
+         "mer",
+         "champs"
+        ]
+       },
+       "de": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Rang du premier âge où l'espèce vit sur l'île."
+       },
+       "a": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Rang de l'âge où le climat la chasse de l'île."
+       },
+       "introduit": {
+        "const": true,
+        "description": "Apportée par les humains."
+       },
+       "mange": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "mer": {
+        "const": true,
+        "description": "Nourrie par la mer elle-même (filtreurs, brouteurs d'algues)."
+       },
+       "max": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "debut": {
+        "type": "number",
+        "minimum": 0
+       },
+       "croit": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "viande": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Se chasse dans Explorer : nourriture rapportée par bête."
+       },
+       "danger": {
+        "const": true,
+        "description": "Attaque l'explorateur."
+       },
+       "ravage": {
+        "enum": [
+         "ferme"
+        ],
+        "description": "Prolifère : les champs donnent moins."
+       },
+       "pollinise": {
+        "const": true,
+        "description": "Pollinisatrice : les plantes à fleurs poussent mieux là où elle vit."
+       },
+       "texte": {
+        "type": "object",
+        "required": [
+         "fr"
+        ],
+        "properties": {
+         "fr": {
+          "type": "string"
+         }
+        },
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "histoire": {
+        "type": "object",
+        "required": [
+         "fr"
+        ],
+        "properties": {
+         "fr": {
+          "type": "string"
+         },
+         "source": {
+          "type": "string"
+         }
+        },
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "question": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "texte",
+         "bonne",
+         "leurres"
+        ],
+        "properties": {
+         "texte": {
+          "type": "object",
+          "required": [
+           "fr"
+          ],
+          "properties": {
+           "fr": {
+            "type": "string"
+           }
+          },
+          "additionalProperties": {
+           "type": "string"
+          }
+         },
+         "bonne": {
+          "type": "object",
+          "required": [
+           "fr"
+          ],
+          "properties": {
+           "fr": {
+            "type": "string"
+           }
+          },
+          "additionalProperties": {
+           "type": "string"
+          }
+         },
+         "leurres": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+           "type": "object",
+           "required": [
+            "fr"
+           ],
+           "properties": {
+            "fr": {
+             "type": "string"
+            }
+           },
+           "additionalProperties": {
+            "type": "string"
+           }
+          }
+         }
+        }
+       },
+       "source": {
+        "type": "string"
        }
       }
      }
