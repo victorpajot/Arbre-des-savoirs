@@ -47,6 +47,7 @@ Victor Pajot, auteur, reste libre d'utiliser son contenu comme il veut, y compri
 | Police JetBrains Mono | The JetBrains Mono Project Authors | [SIL OFL 1.1](licences/OFL-jetbrainsmono.txt) |
 | Capacitor (appli Android) | Ionic | MIT, avis inclus dans `mobile/node_modules/@capacitor/*/LICENSE` à la compilation |
 | Relief de l'île d'Yeu (`data/ile_relief.json`, outils/ile_relief.py) | Terrain Tiles, registry.opendata.aws/terrain-tiles (tilezen/joerd) | Attribution requise : « Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers ; Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration ; global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. » |
+| Milieux, routes, lieux et trait de côte de l'île d'Yeu (partie `osm` et `terre` de `data/ile_relief.json`, outils/ile_osm.py) | OpenStreetMap, lu dans la redistribution d'Overture Maps (thèmes base, divisions, transportation) | « © les contributeurs d'OpenStreetMap ». Données sous Open Database License 1.0 (opendatacommons.org/licenses/odbl) : cette base dérivée reste sous ODbL, la carte du jeu en est une œuvre produite. |
 
 Les polices sont embarquées dans `web/index.html`, réduites aux caractères latins (pyftsubset, fontTools) : le jeu
 n'appelle aucun serveur de polices.
