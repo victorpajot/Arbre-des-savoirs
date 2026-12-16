@@ -3013,7 +3013,7 @@ function demarrerJeu() {
       var b = base(), w = Math.max(1, Math.round(b.r.width)), h = Math.max(1, Math.round(b.r.height)), e = b.r.width / (b.w / S.k), x0 = S.x - b.w / S.k / 2, y0 = S.y - b.h / S.k / 2;
       if (toile.width !== w || toile.height !== h) { toile.width = w; toile.height = h; }
       var T = I.quartiers.filter(function (q) { return (q.fonde || q.camp) && q.position; }).map(function (q) { return [(q.position[0] * ILE_W - x0) * e, (q.position[1] * ILE_H + 4 * FQ - y0) * e, 96 * FQ * e]; });
-      if (X) T.push([(X.x - x0) * e, (X.y - 4 - y0) * e, vueExp() * 1.9 * e]);
+      if (X) T.push([(X.x - x0) * e, (X.y - 4 * F - y0) * e, vueExp() * 1.9 * e]);  // 4·F : le haut du corps, à l'échelle du vivant
       peindreBrouillard(toile.getContext("2d"), w, h, T);
     }
     var S = { x: ILE_W / 2, y: ILE_H / 2, k: 1 / ILE_K }, KMAX = 12 / F, message = "";
@@ -3125,6 +3125,11 @@ function demarrerJeu() {
       var b = base(), w = b.w / S.k, h = b.h / S.k, dpr = Math.min(2, window.devicePixelRatio || 1), cw = Math.max(1, Math.round(b.r.width * dpr)), ch = Math.max(1, Math.round(b.r.height * dpr));
       return { x0: S.x - w / 2, y0: S.y - h / 2, w: w, h: h, cw: cw, ch: ch, e: cw / w };
     }
+    function margeGlisse() {
+      var V = vueDecor(), mg = Math.max(0.35, 8 / Math.max(1e-3, Math.min(V.w, V.h))), px0 = V.cw * V.ch;
+      while (mg > 0.35 && px0 * (1 + 2 * mg) * (1 + 2 * mg) > 9e6) mg *= 0.85;
+      return Math.max(0.35, mg);
+    }
     // m : marge autour de l'écran (0 = l'écran seul, pour aller vite ; 0,35 = de quoi glisser sans rien retracer).
     function tracerDecor(m) {
       var V = vueDecor(), e = V.e, wx = Math.max(0, V.x0 - V.w * m), wy = Math.max(0, V.y0 - V.h * m), wx1 = Math.min(ILE_W, V.x0 + V.w * (1 + m)), wy1 = Math.min(ILE_H, V.y0 + V.h * (1 + m));
@@ -3140,7 +3145,7 @@ function demarrerJeu() {
         DW = { c: c, x: wx, y: wy, x1: wx1, y1: wy1, e: e, m: m }; demande = null;
         if (!decor) basculer(); else peindreDecor();
         // L'écran est net : on prépare maintenant la fenêtre élargie, pour glisser sans attendre.
-        if (!m && n === nDecor && (wx > 0 || wy > 0 || wx1 < ILE_W || wy1 < ILE_H)) setTimeout(function () { if (n === nDecor && z.isConnected) tracerDecor(0.35); }, 30);
+        if (!m && n === nDecor && (wx > 0 || wy > 0 || wx1 < ILE_W || wy1 < ILE_H)) setTimeout(function () { if (n === nDecor && z.isConnected) tracerDecor(margeGlisse()); }, 30);
       });
     }
     function peindreDecor() {
@@ -3157,7 +3162,11 @@ function demarrerJeu() {
       // retracée dès qu'il s'arrête, l'écran seul d'abord. « S'arrête » = l'échelle n'a pas bougé depuis 120 ms : en
       // quête, la carte est repeinte à chaque image (la caméra suit l'explorateur), donc on ne relance pas l'attente à
       // chaque image, seulement quand l'échelle change. Avant, l'attente repartait sans fin et la carte restait étirée.
-      if (!dedans) { clearTimeout(tDecor); tDecor = 0; tracerDecor(0.35); }
+      // Victor (2026-12-16, téléphone) : « l'animation du personnage est saccadée ». De très près, la vue ne fait que
+      // quelques unités et l'explorateur sortait de la fenêtre chaque seconde : un retraçage (et un à-coup) par seconde.
+      // La marge se compte donc aussi en unités : au moins 8 unités (environ six secondes de marche), dans la limite de
+      // 9 millions de pixels pour la fenêtre.
+      if (!dedans) { clearTimeout(tDecor); tDecor = 0; tracerDecor(margeGlisse()); }
       else if (!net && (!tDecor || eVu !== e)) { clearTimeout(tDecor); tDecor = setTimeout(function () { tDecor = 0; if (z.isConnected) tracerDecor(0); }, 120); }
       eVu = e;
       var ctx = toileD.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#1A9AA2"; ctx.fillRect(0, 0, cw, ch);
@@ -7041,6 +7050,7 @@ function demarrerJeu() {
     fougere: { v: ["#5E9A2E", "#6EAA38", "#A2D058", "#3C6A20"], t: "#2B2A17" },
     roseau: { v: ["#C8B868", "#D8C878", "#F0E4A8", "#7A6A36"], t: "#5A5028", f: "#6A3A20" },
     oyat: { v: ["#8EA27A", "#A2B48A", "#CED8B0", "#62785A"], t: "#4E5E40" },
+    fetuque: { v: ["#8C9A5A", "#A0AC66", "#C8C88A", "#66703E"], t: "#4E5634", f: "#A05A48" },
     baccharis: { v: ["#6E8452", "#7E9460", "#AABE8A", "#4C603A"], t: "#2B2A17", f: "#F4F0E0" },
     armoise: { v: ["#98A48C", "#AAB49C", "#D4DACA", "#6C7862"], t: "#4E5646", f: "#E8D872" }
   };
@@ -7079,7 +7089,7 @@ function demarrerJeu() {
       for (var k = 0; k < 6; k++) { var a = k / 6 * 6.2832 + al(k) * 0.6, x1 = m + Math.cos(a) * r, y1 = m + Math.sin(a) * r * 0.8;
         g.save(); g.translate((m + x1) / 2, (m + y1) / 2); g.rotate(a); g.beginPath(); g.ellipse(0, 0, r * 0.55, r * 0.2, 0, 0, 6.2832); g.fillStyle = "#2B2A17"; g.fill();
         g.beginPath(); g.ellipse(0, 0, r * 0.5, r * 0.15, 0, 0, 6.2832); g.fillStyle = k % 2 ? v[0] : v[1]; g.fill(); if (r > 4) { g.beginPath(); g.moveTo(-r * 0.45, 0); g.lineTo(r * 0.45, 0); g.lineWidth = Math.max(0.5, r * 0.04); g.strokeStyle = v[2]; g.stroke(); } g.restore(); } }
-    else if (esp === "roseau" || esp === "oyat") { // Une touffe de tiges, vue d'en haut et un peu de biais.
+    else if (esp === "roseau" || esp === "oyat" || esp === "fetuque") { // Une touffe de tiges, vue d'en haut et un peu de biais.
       for (var k2 = 0; k2 < 9; k2++) { var a2 = -2.6 + k2 / 8 * 2.1 + al(k2) * 0.3, l2 = r * (0.7 + al(k2 + 3) * 0.4); trait(m, m + r * 0.3, m + Math.cos(a2) * l2, m + r * 0.3 + Math.sin(a2) * l2, Math.max(0.5, r * 0.09), k2 % 3 ? v[1] : v[2]); }
       if (T.f && r > 3) for (var k3 = 0; k3 < 3; k3++) { var a3 = -2.2 + k3 * 0.6; rond(m + Math.cos(a3) * r, m + r * 0.3 + Math.sin(a3) * r, r * 0.12, T.f); } }
     else { // Les buissons : ajonc, bruyère, ronce, prunellier, aubépine, baccharis, armoise.
@@ -7098,7 +7108,9 @@ function demarrerJeu() {
     3: { sous: [["ronce", 10, 0.18, 0.3], ["prunellier", 8, 0.2, 0.3], ["aubepine", 7, 0.25, 0.36], ["ajonc", 5, 0.15, 0.24], ["fougere", 3, 0.1, 0.15], ["bouleau-nain", 8, 0.12, 0.18]], arbres: [["noisetier", 6, 0.3, 0.42], ["chene", 2, 0.5, 0.65], ["chene-vert", 2, 0.4, 0.55]] },
     4: { sous: [["roseau", 14, 0.08, 0.12], ["baccharis", 4, 0.2, 0.3]], arbres: [["aulne", 6, 0.4, 0.5]] },
     7: { sous: [["aubepine", 2, 0.25, 0.35], ["prunellier", 2, 0.2, 0.3], ["armoise", 3, 0.07, 0.1]] },
-    9: { sous: [["oyat", 4, 0.07, 0.1]] }
+    9: { sous: [["oyat", 4, 0.07, 0.1]] },
+    s: { sous: [["fetuque", 14, 0.06, 0.09], ["armoise", 10, 0.07, 0.1], ["dryade", 8, 0.07, 0.1], ["bouleau-nain", 6, 0.12, 0.18]],
+      arbres: [["bouleau-nain", 6, 0.14, 0.2], ["armoise", 4, 0.08, 0.11], ["pin-sylvestre", 1, 0.4, 0.5]] }
   };
   var FLORE_AGE = {};
   function floreAge(rang) {
@@ -7118,7 +7130,7 @@ function demarrerJeu() {
     var Mi = RELIEF.osm.milieux, L = Mi.l, H = Mi.h, D = milieuxD(rang);
     var cw = Math.max(1, Math.round((X1 - X0) * R)), ch = Math.max(1, Math.round((Y1 - Y0) * R));
     var cv = document.createElement("canvas"); cv.width = cw; cv.height = ch; var g = cv.getContext("2d");
-    g.fillStyle = "#EED74F"; g.fillRect(0, 0, cw, ch);
+    g.fillStyle = rang < 2 ? "#E2CE6A" : "#EED74F"; g.fillRect(0, 0, cw, ch);
     if (rang >= 2) {
       // Les cases du masque qui touchent le rectangle, plus une de marge pour le lissage, posées sur l'herbe.
       var i0 = Math.max(0, Math.floor(X0) - 1), j0 = Math.max(0, Math.floor(Y0) - 1), i1 = Math.min(L, Math.ceil(X1) + 1), j1 = Math.min(H, Math.ceil(Y1) + 1), lw = i1 - i0, lh = j1 - j0;
@@ -7151,7 +7163,9 @@ function demarrerJeu() {
       for (var j = Math.floor((Y0 - 2) / pas); j * pas < Y1 + 2; j++) for (var i = Math.floor((X0 - 2) / pas); i * pas < X1 + 2; i++) {
         var hs = canoHache(i, j, s7), tx = i * pas + ((hs & 255) / 255 - 0.5) * pas * 0.8, ty = j * pas + (((hs >>> 8) & 255) / 255 - 0.5) * pas * 0.8;
         var ci = Math.round(tx), cj = Math.round(ty); if (ci < 0 || cj < 0 || ci >= L || cj >= H) continue;
-        cb(D[cj * L + ci], hs, tx, ty, (hs >>> 16) % 100);
+        // Aux âges froids (survivants, campement), toute la terre est steppe, la butte comme la plaine (Victor,
+        // 2026-12-16 : « je n'ai vu aucune flore autour des survivants ») : armoise, fétuque, dryade, bouleau nain.
+        cb(rang < 2 ? "s" : D[cj * L + ci], hs, tx, ty, (hs >>> 16) % 100);
       }
     }
     // Le sous-bois d'abord : les houppiers le recouvrent.
@@ -7161,7 +7175,7 @@ function demarrerJeu() {
       var F = FL[code]; if (!F) return;
       // Dans le marais, de petites flaques d'eau libre entre les roselières.
       if (code === 4 && p >= 90) { g.fillStyle = "#3FA9A8"; g.beginPath(); g.ellipse((tx - X0) * R, (ty - Y0) * R, R * 0.35, R * 0.22, 0, 0, 6.2832); g.fill(); return; }
-      var dens = code === 1 ? 22 : code === 2 ? 55 : code === 3 ? 45 : code === 4 ? 85 : code === 9 ? 10 : 4; if (p >= dens) return;
+      var dens = code === "s" ? 30 : code === 1 ? 22 : code === 2 ? 55 : code === 3 ? 45 : code === 4 ? 85 : code === 9 ? 10 : 4; if (p >= dens) return;
       var e = floreTire(F.sous, hs >>> 5); if (e) poser(e, hs, tx, ty); });
     batiFenetre(g, rang, X0, Y0, X1, Y1, R);
     grille(1.1, 7, function (code, hs, tx, ty, p) {
@@ -7169,7 +7183,7 @@ function demarrerJeu() {
       if (!fin && rang >= 2 && ronceIle(Math.round(tx), Math.round(ty), rang)) { poser(["ronce", 0, 0.45, 0.6], hs, tx, ty); return; }
       var F = FL[code]; if (!F) return;
       if (code === 1) { if (p >= (rang < 1 ? 14 : rang < 2 ? 45 : 100 * garde)) return; if ((hs >>> 3) % 100 >= kf * 100 && rang >= 2) return; }
-      else if (p >= (code === 3 ? (rang < 2 ? 25 : 40) : code === 4 ? 25 : code === 2 ? 5 : 0)) return;
+      else if (p >= (code === "s" ? 6 : code === 3 ? (rang < 2 ? 25 : 40) : code === 4 ? 25 : code === 2 ? 5 : 0)) return;
       var e = floreTire(F.arbres, hs >>> 5);
       // Sans arbre possible à cet âge (steppe glaciaire), ou de loin sans sous-bois tracé : un buisson du milieu.
       if (!e || (!fin && code !== 1 && e[2] < 0.3)) e = floreTire(F.sous, hs >>> 5);
