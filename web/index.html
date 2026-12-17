@@ -1385,6 +1385,7 @@ svg.grille .interro { transition: opacity .3s; }
 .ex-haut { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 8px 16px; color: #fff; font-size: 17px; text-shadow: 0 1px 3px rgba(0,0,0,.5); pointer-events: none; }
 .ex-x, .ex-zoom button { pointer-events: auto; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--surface); color: var(--text); font-size: 26px; font-weight: 700; line-height: 1; box-shadow: 0 2px 8px rgba(0,0,0,.3); cursor: pointer; }
 .explorer .ex-x { color: #20222E; background: #fff; text-shadow: none; font-family: system-ui, sans-serif; } .ex-zoom { position: absolute; right: 8px; top: calc(70px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.ex-chaud { position: absolute; left: 12px; right: 64px; top: calc(48px + env(safe-area-inset-top, 0px)); z-index: 5; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: rgba(27,29,42,.86); color: #fff; border: 2px solid var(--cf, #E0B43A); pointer-events: none; } .ex-chaud b { display: block; font-size: 17px; color: var(--cf, #E0B43A); } .ex-chaud small { display: block; font-size: 17px; line-height: 1.3; } .ex-chaud-f { flex: none; font-size: 26px; line-height: 1; color: var(--cf); transition: transform .25s; }
 .ex-envoi { display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; } .ex-envoi > span { flex: 1; font-size: 17px; font-weight: 700; } .ex-envoi small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); line-height: 1.3; } .ex-nb { display: flex; align-items: center; gap: 6px; } .ex-bas .ex-nb .btn { width: 44px; height: 44px; padding: 0; font-size: 22px; } .ex-nb b { min-width: 28px; text-align: center; font-size: 22px; }
 .ex-cr-tete p { font-size: 17px; margin: 4px 0 10px; } .ex-cr { border: 2px solid var(--line); border-left-width: 6px; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; } .ex-cr.mort { background: rgba(217,43,43,.07); } .ex-cr p { margin: 4px 0; font-size: 17px; line-height: 1.35; } .ex-cr-t { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; } .ex-cr-t span { width: 12px; height: 12px; border-radius: 50%; flex: none; }
 .ex-cr-acc { color: #B5531F; font-weight: 700; } .ex-cr-acc.mort { color: #D92B2B; } .ex-cr-ok { color: var(--good); font-weight: 700; } .ex-cr-rien { color: var(--muted); font-style: italic; } .ex-cr-l { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; } .ex-cr-l > b { width: 100%; font-size: 15px; }
@@ -3018,7 +3019,7 @@ function demarrerJeu() {
       if (!brume) return;
       var b = base(), w = Math.max(1, Math.round(b.r.width)), h = Math.max(1, Math.round(b.r.height)), e = b.r.width / (b.w / S.k), x0 = S.x - b.w / S.k / 2, y0 = S.y - b.h / S.k / 2;
       if (toile.width !== w || toile.height !== h) { toile.width = w; toile.height = h; }
-      var T = I.quartiers.filter(function (q) { return (q.fonde || q.camp) && q.position; }).map(function (q) { return [(q.position[0] * ILE_W - x0) * e, (q.position[1] * ILE_H + 4 * FQ - y0) * e, 96 * FQ * e]; });
+      var T = I.quartiers.filter(function (q) { return (q.fonde || q.camp) && q.position; }).map(function (q) { return [(q.position[0] * ILE_W - x0) * e, (q.position[1] * ILE_H + 4 * FQ - y0) * e, rayonBrumeQuartier(q) * e]; });
       if (X) T.push([(X.x - x0) * e, (X.y - 4 * F - y0) * e, vueExp() * 1.9 * e]);  // 4·F : le haut du corps, à l'échelle du vivant
       peindreBrouillard(toile.getContext("2d"), w, h, T, { x0: x0, y0: y0, e: e });
     }
@@ -3641,7 +3642,32 @@ function demarrerJeu() {
       if (r.nouvelles.length) h += '<p class="note" style="font-size:15px">' + __("Les espèces nouvelles entrent dans ta collection Nature, en silhouette : réponds à leur question pour leur rendre leurs couleurs.") + "</p>";
       return h + '<button type="button" class="btn large" data-a="cr-ok">' + __("Compris") + "</button>";
     }
-    function finExpe() { cancelAnimationFrame(raf); if (X && X.brumeAsauver) sauver(); X = null; masquer(); z.classList.remove("expe"); acteurs.innerHTML = ""; var pe = z.querySelector(".ex-perdu"); if (pe) pe.remove(); }
+    // Victor (2026-12-17) : « pour trouver soi-même les objets de quête j'ai besoin d'aide […] un genre de chaud froid ».
+    // Un bandeau au-dessus de la carte suit l'objet manquant le plus proche : de loin, seulement la température ; plus
+    // près, la direction (quatre, puis huit points cardinaux) ; tout près, une flèche et la distance en mètres. Il dit
+    // aussi si ça se réchauffe ou se refroidit depuis le dernier pas.
+    var CF = null;
+    function chaudFroid(t) {
+      if (!X || (CF && t - CF.t < 250)) return; var q = queteActive(), best = null;
+      if (q) q.objets.forEach(function (o) { if (o.chasse || o.pris || !o.position || X.sac.indexOf(o.id) >= 0 || auSol(o.id)) return; var p = posObjet(o), d = Math.hypot(p[0] - X.x, p[1] - X.y); if (!best || d < best.d) best = { o: o, d: d, p: p }; });
+      var bd = vueE.querySelector(".ex-chaud");
+      if (!best) { if (bd) bd.remove(); CF = null; return; }
+      if (!bd) { bd = el('<div class="ex-chaud" role="status" aria-live="polite"></div>'); vueE.appendChild(bd); }
+      var u = F < 1 ? 1 : 6, d = best.d / u, avant = CF && CF.id === best.o.id ? CF.d : null;
+      var palier = d > 60 ? 0 : d > 35 ? 1 : d > 20 ? 2 : d > 10 ? 3 : d > 4 ? 4 : 5;
+      var temp = [__("Glacial"), __("Froid"), __("Tiède"), __("Chaud"), __("Brûlant"), __("Tu y es !")][palier], coul = ["#5B8FD9", "#7FB2E8", "#E0B43A", "#F08A2E", "#E2452B", "#C2185B"][palier];
+      var dx = best.p[0] - X.x, dy = best.p[1] - X.y, ang = Math.atan2(-dy, dx);
+      var dir4 = [__("vers l'est"), __("vers le nord"), __("vers l'ouest"), __("vers le sud")][(Math.round(ang / (Math.PI / 2)) + 4) % 4];
+      var dir8 = [__("vers l'est"), __("vers le nord-est"), __("vers le nord"), __("vers le nord-ouest"), __("vers l'ouest"), __("vers le sud-ouest"), __("vers le sud"), __("vers le sud-est")][(Math.round(ang / (Math.PI / 4)) + 8) % 8];
+      var metres = F < 1 ? Math.max(5, Math.round(best.d * 9.4 / 5) * 5) : null;
+      var precis = palier >= 4 ? dir8 + (metres ? ", " + __("à {m} m", { m: metres }) : "") : palier === 3 ? dir8 : palier === 2 ? dir4 : "";
+      var sens = avant == null || Math.abs(avant - d) < 0.4 ? "" : avant > d ? " · " + __("ça se réchauffe") : " · " + __("ça se refroidit");
+      var fleche = palier >= 3 && palier < 5 ? '<span class="ex-chaud-f" style="transform:rotate(' + (-ang * 180 / Math.PI).toFixed(0) + 'deg)">➜</span>' : "";
+      var html = fleche + "<span><b>" + esc(tx(best.o.nom)) + " : " + temp + "</b>" + (precis || palier === 5 ? "<small>" + (palier === 5 ? __("Regarde à tes pieds.") : esc(precis)) + esc(sens) + "</small>" : sens ? "<small>" + esc(sens.slice(3)) + "</small>" : "") + "</span>";
+      if (!CF || CF.html !== html) { bd.innerHTML = html; bd.style.setProperty("--cf", coul); }
+      if (!CF || CF.id !== best.o.id || Math.abs(CF.d - d) >= 0.4) CF = { id: best.o.id, d: d, t: t, html: html }; else { CF.t = t; CF.html = html; }
+    }
+    function finExpe() { cancelAnimationFrame(raf); if (X && X.brumeAsauver) sauver(); X = null; CF = null; var bcf = vueE.querySelector(".ex-chaud"); if (bcf) bcf.remove(); masquer(); z.classList.remove("expe"); acteurs.innerHTML = ""; var pe = z.querySelector(".ex-perdu"); if (pe) pe.remove(); }
     // Les prédateurs ont aussi trois allures : de profil, de face (ils descendent), de dos (ils montent).
     var LOUP_FACE = '<ellipse cy="4.6" rx="3.8" ry="1.2" fill="rgba(0,0,0,.25)"/><path d="M-3 4.4 L-3.2 -1 L-3.8 -5.2 L-1.6 -3.6 L1.6 -3.6 L3.8 -5.2 L3.2 -1 L3 4.4 L1.3 4.4 L1.3 2.2 L-1.3 2.2 L-1.3 4.4 Z" fill="#2E313B"/><circle cx="-1.4" cy="-1.3" r=".7" fill="#FF4D3D"/><circle cx="1.4" cy="-1.3" r=".7" fill="#FF4D3D"/><path d="M-.7 .5 L.7 .5 L0 1.4 Z" fill="#14151A"/>',
       LOUP_DOS = '<ellipse cy="4.6" rx="3.8" ry="1.2" fill="rgba(0,0,0,.25)"/><path d="M-3 4.4 L-3.2 -1 L-3.8 -5.2 L-1.6 -3.6 L1.6 -3.6 L3.8 -5.2 L3.2 -1 L3 4.4 L1.3 4.4 L1.3 2.2 L-1.3 2.2 L-1.3 4.4 Z" fill="#2E313B"/><path d="M-1.8 -2.4 L1.8 -2.4 L2.2 1 L-2.2 1 Z" fill="#3D414E"/><path d="M0 .6 C1.6 1.6 1.4 3.4 .2 4.6" stroke="#4A4E5C" stroke-width="1.4" stroke-linecap="round" fill="none"/>';
@@ -3792,6 +3818,7 @@ function demarrerJeu() {
             return;
           }
         } else if (X.sorti || X.noir) { X.sorti = false; X.noir = false; }
+        chaudFroid(t);
         X.betes.forEach(function (b) { if (!b.ko && Math.hypot(b.x - X.x, b.y - X.y) < 16 * F) observer(b.esp); });
         X.obs.forEach(function (o) { if (Math.hypot(o.x - X.x, o.y - X.y) < o.r * F) observer(o.id); });
         // Le hors-champ masqué : seules les espèces fixes proches de l'explorateur restent dans le dessin.
@@ -5666,7 +5693,19 @@ function demarrerJeu() {
     puceSursis.style.setProperty("--dy", Math.round(innerHeight / 2 - (r.top + r.height / 2)) + "px");
     puceSursis.style.setProperty("--k", Math.min(3, innerWidth * 0.88 / Math.max(1, r.width)).toFixed(2));
     puceSursis.classList.remove("pop"); void puceSursis.offsetWidth; puceSursis.classList.add("pop");
-    setTimeout(function () { puceSursis.classList.remove("pop"); }, 3000);
+    var fin = setTimeout(function () { puceSursis.classList.remove("pop"); lacher(); }, 3000);
+    // Victor (2026-12-17) : toucher l'écran pendant le pop ne fait que rétrécir le compteur. Le toucher ne passe pas la
+    // réplique d'Ananké, qu'on doit avoir le temps de lire.
+    var avale = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (puceSursis.classList.contains("pop")) { clearTimeout(fin); retrecirSursis(); setTimeout(lacher, 350); } };
+    var lacher = function () { ["click", "touchend", "keydown"].forEach(function (t) { document.removeEventListener(t, avale, true); }); };
+    ["click", "touchend", "keydown"].forEach(function (t) { document.addEventListener(t, avale, true); });
+  }
+  // Le compteur quitte le centre là où l'animation l'a laissé et rejoint sa place en un tiers de seconde.
+  function retrecirSursis() {
+    var tr = getComputedStyle(puceSursis).transform;
+    puceSursis.classList.remove("pop"); puceSursis.style.transform = tr; void puceSursis.offsetWidth;
+    puceSursis.style.transition = "transform .35s ease-in"; puceSursis.style.transform = "";
+    setTimeout(function () { puceSursis.style.transition = ""; }, 400);
   }
   // Victor (2026-11-14, « Partie effacée, tout recommence ») : à zéro, la partie est finie pour de bon. Elle est
   // marquée « fini » (une partie finie ne se recharge plus, même depuis le compte), retirée de l'appareil, puis le jeu
@@ -7678,7 +7717,11 @@ function demarrerJeu() {
     });
     ctx.globalCompositeOperation = "source-over";
   }
-  function trousQuartiers(I, lieux) { var out = []; I.quartiers.forEach(function (q, i) { if (q.fonde || q.camp) out.push([lieux[i][0], lieux[i][1] + 4, 96]); }); return out; }
+  // Victor (2026-12-17) : « autour des survivants le brouillard est toujours à l'ancienne échelle ». À l'échelle réelle,
+  // le trou suit la taille du lieu : les survivants et le campement (quelques tentes autour du feu) n'éclairent qu'une
+  // vingtaine d'unités (170 m) ; à partir du village, la taille d'un hameau.
+  function rayonBrumeQuartier(q) { return ileReelle() ? (q.camp || M.rangIle(C, P) < 2 ? 18 : 96 * echHameau()) : 96; }
+  function trousQuartiers(I, lieux) { var out = []; I.quartiers.forEach(function (q, i) { if (q.fonde || q.camp) out.push([lieux[i][0], lieux[i][1] + 4 * echHameau(), rayonBrumeQuartier(q)]); }); return out; }
   // Sur la carte de l'onglet, rien ne bouge : le brouillard est une image fixe, peinte une fois par disposition.
   function brouillardIle(I, lieux) {
     if (!M.modeIle(P)) return "";
@@ -8142,7 +8185,7 @@ function demarrerJeu() {
       }
       var soucis = q.installations.filter(function (z) { return z.etat === "alerte" || z.etat === "panne" || z.etat === "abandon"; }).length;
       var faites = q.options.filter(function (z) { return z.ouverte; }).length, nom = esc(tx(q.nom));
-      var demi = tx(q.nom).length * 6.6 + 12, lx = Math.max(demi, Math.min(W - demi, x)), ly = y + (REEL ? 28 : 52);
+      var demi = tx(q.nom).length * 6.6 + 12, lx = Math.max(demi, Math.min(W - demi, x)), ly = y + (REEL ? (q.camp || ag < 2 ? 9 : 16) : 52);  // le nom tout près du lieu (Victor, 2026-12-17 : « super éloigné »)
       g += '<g class="ile-etiquette" text-anchor="middle" style="paint-order:stroke" stroke="rgba(255,253,244,.94)" stroke-width="6.8" stroke-linejoin="round">' +
         '<text x="' + fx(lx) + '" y="' + fx(ly) + '" font-size="24" font-weight="800" fill="' + (q.ouvert ? "#3A2E22" : "#6A7075") + '">' + nom + "</text>" +
         (q.aOuvrir ? '<text x="' + fx(lx) + '" y="' + fx(ly + 24) + '" font-size="21" font-weight="800" fill="#B5531F">' + esc(__("🔒 à ouvrir")) + "</text>" : "") +
