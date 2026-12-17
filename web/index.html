@@ -2786,6 +2786,13 @@ function demarrerJeu() {
       var hz = el('<button type="button" class="btn sec">🎲 ' + __("Au hasard") + "</button>"); hz.onclick = hasard;
       z.querySelector(".crea-tete").appendChild(hz);
       var bu = comite(pique()); if (bu) z.querySelector(".crea-bulle").appendChild(bu);
+      // Victor (2026-12-17) : « C'est moi ! » en haut de la liste, plus tout en bas.
+      var ok = el('<button type="button" class="btn large crea-ok">' + __("C'est moi !") + "</button>");
+      ok.onclick = function () {
+        M.choisirApparence(C, P, ch); P.options = P.options || {}; P.options.creationProposee = P.options.creationProposee || maintenant();
+        sauver(); fermerFeuille(); rendre(); toast(premiere ? __("Personnage créé. L'IA a déjà pris des notes.") : __("Nouvelle apparence enregistrée."));
+      };
+      z.appendChild(ok);
       var cats = el('<section class="crea-ligne"><h3>' + __("Espèce") + '</h3><div class="rangee crea-cats"></div></section>');
       cr.categories.forEach(function (c) {
         var b = el('<button type="button" class="btn' + (c.id === cat ? "" : " sec") + '" aria-pressed="' + (c.id === cat) + '">' + esc(tx(c.nom)) + "</button>");
@@ -2805,12 +2812,6 @@ function demarrerJeu() {
       z.appendChild(ligne(__("Tenue"), tns, "tenue", false));
       z.appendChild(el('<p class="note">' + __("Les autres tenues se gagnent avec des succès. Alyca, selon son humeur, peut en confisquer une… ou la dorer.").replace("Alyca", tx(C.narrateur) || "Alyca") + "</p>"));
       if (ch.tenue !== "rang") z.appendChild(ligne(__("Couleur de la tenue"), cr.couleurs_tenue, "couleur", false, function (c) { return c.hexa; }));
-      var ok = el('<button type="button" class="btn large">' + __("C'est moi !") + "</button>");
-      ok.onclick = function () {
-        M.choisirApparence(C, P, ch); P.options = P.options || {}; P.options.creationProposee = P.options.creationProposee || maintenant();
-        sauver(); fermerFeuille(); rendre(); toast(premiere ? __("Personnage créé. L'IA a déjà pris des notes.") : __("Nouvelle apparence enregistrée."));
-      };
-      z.appendChild(ok);
       fe.scrollTop = haut;
     }
     dessiner();
@@ -10239,7 +10240,7 @@ function demarrerJeu() {
     v.appendChild(blocLangue());
     if (C.plateau && !M.modeIle(P)) v.appendChild(blocCasesTour(M.casesParTour(C, P), function (n) { P.options = P.options || {}; P.options.casesTour = n; sauver(); rendre(); toast(__("{n} cases par tour, dès le prochain tour", { n: n })); },
       __("Les cases de tes arbres allumés, rangées par date, sont coupées en tours de cette longueur. Le changement compte dès le prochain tour.")));
-    if (BRUT && BRUT["ile.json"]) v.appendChild(choixMode(modeDe(P), changerMode, __("Change quand tu veux : rien n'est perdu. Le parcours garde la place de ton pion, l'île ses installations et ses habitants.")));
+    var bcm = BRUT && BRUT["ile.json"] && choixMode(modeDe(P), changerMode, __("Change quand tu veux : rien n'est perdu. Le parcours garde la place de ton pion, l'île ses installations et ses habitants.")); if (bcm) v.appendChild(bcm);
     // Le dossier du candidat : son matricule, et les écrans d'ouverture à relire.
     if (M.prologue(C, P)) {
       var dos = el('<div class="bloc"><h2>' + __("Ton dossier") + '</h2><p class="note">' + __("Candidat ") + "<b>" + esc(M.matricule(P)) + "</b>" + __(", inscrit par ") + esc(M.prologue(C, P).mentor) + '.</p><button type="button" class="btn sec">' + __("Revoir l'ouverture") + "</button></div>");
@@ -14984,10 +14985,14 @@ function demarrerJeu() {
     if (m === "ile") { quartierVu = lieuVu = null; }
     sauver(); rendre(); toast(m === "ile" ? __("Mode Île : l'île est à toi.") : __("Mode Parcours : ton pion t'attend."));
   }
+  // Victor (2026-12-17) : le mode plateau (parcours) est caché des options ; le code reste, il suffit de repasser à true.
+  var PARCOURS_VISIBLE = false;
   function choixMode(mode, changer, intro) {
+    // Parcours caché : on ne montre le choix qu'à une partie encore en parcours, pour qu'elle puisse passer à l'île.
+    if (!PARCOURS_VISIBLE && mode !== "parcours") return null;
     var b = el('<div class="bloc"><h2>' + __("Façon de jouer") + "</h2>" + (intro ? '<p class="note">' + intro + "</p>" : "") + '<div class="modes"></div></div>'), z = b.querySelector(".modes");
     [["ile", "🏝️", __("L'île"), __("Pas de plateau : tu bâtis une île. Chaque savoir y construit une installation, les habitants arrivent, travaillent et se nourrissent. Faux savoirs, matériaux et monuments se jouent depuis l'île.")],
-     ["parcours", "🎲", __("Le parcours"), __("Un plateau à travers l'histoire des sciences. Chaque épreuve fait avancer ton pion : ennemis, atomes sauvages, pièges, Chrono sur les cases.")]].forEach(function (m) {
+     ["parcours", "🎲", __("Le parcours"), __("Un plateau à travers l'histoire des sciences. Chaque épreuve fait avancer ton pion : ennemis, atomes sauvages, pièges, Chrono sur les cases.")]].filter(function (m) { return PARCOURS_VISIBLE || m[0] !== "parcours"; }).forEach(function (m) {
       var bt = el('<button type="button" class="mode' + (mode === m[0] ? " pris" : "") + '" aria-pressed="' + (mode === m[0]) + '"><span class="mode-i">' + m[1] + "</span><span><b>" + m[2] + "</b><small>" + m[3] + "</small></span></button>");
       bt.onclick = function () { if (mode !== m[0]) changer(m[0]); };
       z.appendChild(bt);
@@ -15006,7 +15011,8 @@ function demarrerJeu() {
       lg.insertBefore(boutonLangue(), lg.querySelector(".note"));
       v.appendChild(lg);
       // Victor (2026-11-12) : deux façons de jouer, qui ne se marchent plus dessus.
-      if (BRUT && BRUT["ile.json"]) v.appendChild(choixMode(A.mode || "parcours", function (m) { A.mode = m; ecrireSession(CLE_ASSISTANT, A); rendre(); }));
+      if (BRUT && BRUT["ile.json"] && !PARCOURS_VISIBLE && !A.mode) { A.mode = "ile"; ecrireSession(CLE_ASSISTANT, A); }
+      var bcm = BRUT && BRUT["ile.json"] && PARCOURS_VISIBLE && choixMode(A.mode || "parcours", function (m) { A.mode = m; ecrireSession(CLE_ASSISTANT, A); rendre(); }); if (bcm) v.appendChild(bcm);
       var s1 = el('<button type="button" class="btn large">' + (A.mode === "ile" ? __("Suivant →") : __("Suivant : les domaines →")) + "</button>");
       s1.onclick = function () { A.nom = A.nom.trim() || nomLibre(__("Ma partie")); etapeSuivante(); };
       v.appendChild(s1);
