@@ -1955,6 +1955,16 @@ html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0p
 .prologue .cpt-nom input { background: #171A33; border-color: #5A5E86; color: #F2ECD8; }
 .prologue .pr-note { font-size: 17px; color: #C9CCE2; } .prologue .btn.pr-non { background: none; border: 1px solid #5A5E86; color: #F2ECD8; }
 @keyframes pr-entree { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* Les survivants de l'île présentés par Alyca (Victor, 2026-12-17) : Alyca à côté, le survivant en pied, sa fiche dessous. */
+.prologue .pr-surv { display: flex; justify-content: center; align-items: flex-end; gap: 16px; margin: 0 0 8px; } .prologue .pr-surv svg { display: block; }
+.prologue .pr-surv-nom { font-size: 26px; font-weight: 800; text-align: center; margin: 0; } .prologue .pr-surv-qui { font-size: 17px; color: #C9CCE2; text-align: center; margin: 2px 0 14px; }
+.surv-fiche { background: #171A33; border: 1px solid #3A3D5C; border-radius: 12px; padding: 12px 14px; margin: 4px 0 6px; } .surv-fiche p, .prologue .surv-fiche p { font-size: 17px; line-height: 1.45; margin: 0 0 8px; } .surv-fiche b { color: #F2C94C; }
+.surv-fiche .surv-modele { border-top: 1px dashed #3A3D5C; padding-top: 8px; color: #E9DFC4; } .surv-fiche .surv-src, .prologue .surv-fiche .surv-src { font-size: 15px; color: #A9ACC8; margin: 0; }
+.surv-rang { display: flex; justify-content: center; align-items: flex-end; flex-wrap: wrap; margin: 6px -12px 10px; } .surv-rang figure { margin: 0; text-align: center; width: 68px; } .surv-rang svg { display: block; margin: 0 auto; } .surv-rang figcaption { font-size: 15px; color: #C9CCE2; line-height: 1.2; }
+.ile-survivants .surv-rang { margin: 6px -8px 0; gap: 0; } .ile-survivants .surv-rang figure { width: 62px; } .surv-bouton { background: none; border: 0; padding: 4px; font: inherit; color: inherit; cursor: pointer; border-radius: 10px; } .surv-bouton:hover { background: var(--surface-2); }
+.ile-survivants figcaption { color: var(--ink); } .ile-survivants figcaption small { opacity: .7; }
+.surv-feuille .pr-surv { display: flex; justify-content: center; margin-bottom: 8px; } .surv-feuille .surv-dit { font-size: 18px; font-style: italic; }
+.surv-feuille .surv-fiche { background: var(--surface-2); border-color: var(--line); } .surv-feuille .surv-fiche b { color: inherit; } .surv-feuille .surv-modele { color: inherit; border-top-color: var(--line); } .surv-feuille .surv-src { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .prologue .pr-corps { animation: none; } }
 /* Les habitants au travail : l'aller (ph1), l'ouvrage sur place (ph2), le retour (ph3), calés sur le même trajet. */
 @keyframes ile-trajet2 { 0%, 4% { transform: translate(0, 0); } 30%, 64% { transform: translate(var(--dx), var(--dy)); } 92%, 100% { transform: translate(0, 0); } }
@@ -2643,6 +2653,17 @@ function demarrerJeu() {
     return '<svg class="pix' + (pied ? " pied" : "") + '" viewBox="0 0 ' + (pied ? "48 88" : "40 48") + '" width="' + taille + '" height="' + Math.round(taille * (pied ? 88 / 48 : 1.2)) + '"' + (attributs || ' aria-hidden="true"') + ">" + imageSprite(sp, pied, silhouette) + "</svg>";
   }
   function svgNarrateur(id, taille, pied, nom) { var sp = sprite("narrateurs", id); return sp ? cadreSprite(sp, taille, pied, nom ? ' role="img" aria-label="' + esc(nom) + '"' : "") : ""; }
+  // Victor (2026-12-17) : les survivants nommés de l'île (ile.json › survivants, dessins data/sprites.json › survivants),
+  // présentés par Alyca dans l'ouverture ; leurs fiches restent dans l'onglet Habitants. Un survivant perdu : silhouette.
+  function svgSurvivant(id, taille, perdu) { var sp = sprite("survivants", id), s = C.ile && parId(C.ile.survivants || [], id); return sp ? cadreSprite(sp, taille, true, ' role="img" aria-label="' + esc(s ? tx(s.nom) : id) + '"', perdu) : ""; }
+  function htmlFicheSurvivant(s) {
+    return '<div class="surv-fiche">' + (s.fiche || []).map(function (l) { return "<p><b>" + esc(tx(l.titre)) + ".</b> " + esc(tx(l.texte)) + "</p>"; }).join("") +
+      '<p class="surv-modele"><b>' + __("Modèle réel.") + "</b> " + esc(tx(s.modele)) + '</p><p class="surv-src">' + __("Sources : ") + esc(s.source) + "</p></div>";
+  }
+  function rangSurvivants(ids, legende) {
+    var L = C.ile && C.ile.survivants || [], etat = {}; M.survivantsIle(C, P).forEach(function (x) { etat[x.id] = x; });
+    return '<div class="surv-rang">' + ids.map(function (id) { var s = parId(L, id), x = etat[id]; return s ? "<figure>" + svgSurvivant(id, 60, x && !x.vivant) + (legende ? "<figcaption>" + esc(tx(s.nom)) + "</figcaption>" : "") + "</figure>" : ""; }).join("") + "</div>";
+  }
   // Victor (2026-12-15) : ses premiers jours de jeu, Alyca parle à visage découvert pour qu'on la reconnaisse
   // (M.sansMasque) ; ensuite seulement, ses masques.
   function sansMasqueIA() { return !!(C.ia && M.sansMasque(C, P) && sprite("narrateurs", "alyca")); }
@@ -7069,6 +7090,24 @@ function demarrerJeu() {
     c.onclick = function () { ouvrirGloire(m.id); };
     return c;
   }
+  // Victor (2026-12-17, carte « Ouverture + fiches gardées ») : les survivants présentés dans l'ouverture restent dans
+  // l'onglet Habitants ; toucher l'un d'eux rouvre sa fiche. Perdus : en silhouette, « parti explorer, jamais revenu ».
+  function blocSurvivantsIle() {
+    var L = M.survivantsIle(C, P); if (!L.length || !C.ile.survivants.some(function (s) { return sprite("survivants", s.id); })) return null;
+    var epoque = L.some(function (x) { return x.present; }) || L.every(function (x) { return !x.vivant; });
+    var b = el('<div class="bloc ile-survivants"><h2>' + (epoque ? __("Les survivants") : __("Les premiers survivants")) + '</h2><p class="note">' + (epoque ? __("Ceux qu'Alyca t'a présentés. Touche-les pour relire leur fiche.") : __("Ils vivaient il y a des générations. Leur souvenir reste ; touche-les pour relire leur fiche.")) + '</p><div class="surv-rang"></div></div>');
+    var r = b.querySelector(".surv-rang");
+    L.forEach(function (x) {
+      var f = el('<button type="button" class="surv-bouton"><figure>' + svgSurvivant(x.id, 60, !x.vivant) + "<figcaption>" + esc(tx(x.surnom)) + (x.vivant ? "" : "<br><small>" + __("disparu") + "</small>") + "</figcaption></figure></button>");
+      f.onclick = function () { ouvrirSurvivant(x.id); }; r.appendChild(f);
+    });
+    return b;
+  }
+  function ouvrirSurvivant(id) {
+    var s = parId(C.ile.survivants || [], id), x = M.survivantsIle(C, P).filter(function (y) { return y.id === id; })[0]; if (!s) return;
+    feuilleSimple('<div class="surv-feuille"><div class="pr-surv">' + svgSurvivant(id, 132, x && !x.vivant) + '</div><div class="eyebrow">' + esc(tx(s.qui)) + "</div><h2>" + esc(tx(s.nom)) + "</h2>" +
+      (x && !x.vivant ? '<p class="note">' + __("Parti explorer, jamais revenu.") + "</p>" : "") + '<p class="surv-dit">« ' + esc(nommerIA(tx(s.alyca))) + " »</p>" + htmlFicheSurvivant(s) + "</div>", tx(s.nom));
+  }
   function ouvrirGloire(id) {
     var I = M.ile(C, P, maintenant()), m = I && (I.gloires || []).filter(function (x) { return x.id === id; })[0]; if (!m) return;
     var T = textesGloire(m), q = I.quartiers.filter(function (x) { return x.id === m.quartier; })[0];
@@ -8931,6 +8970,7 @@ function demarrerJeu() {
     var vie = (!epure || I.habitants > 0) && dans("habitants") ? blocVieIle(I) : null;
     poser("population", vie, __("Des habitants. Ils naissent, vieillissent, mangent, et meurent de faim si tu les oublies. Voici leurs comptes, que je tiens mieux que toi."));
     if (!M.modeIle(P) && (!epure || poses > 0)) poser("amenagements", blocAmenagementsIle(I), __("Première installation debout. Ce tableau compte ce qui marche, ce qui tombe en panne et ce que tu laisses à l'abandon. Je le lis tous les jours. Toi aussi, idéalement."));
+    var bsv = dans("habitants") ? blocSurvivantsIle() : null; if (bsv) v.appendChild(bsv);
     if (I.exil && dans("habitants")) v.appendChild(el('<p class="ile-exil">' + esc(texteHabitants(I.exil)) + (I.exil > 1 ? __(" ont fui l'île après un piège.") : __(" a fui l'île après un piège.")) + " " + __("Chaque épreuve réussie en fait revenir ") + ((C.ile.regles.piege || {}).retour || 8) + ".</p>"));
     return v;
   }
@@ -15337,8 +15377,9 @@ function demarrerJeu() {
       sursisPrologue = anankeVu ? 2 : 1; document.body.classList.toggle("pr-sursis", anankeVu); if (anankeVu && !finSursis) majSursis(M.sursisIle(C, P));
       var qui = e.qui === "mentor" ? esc(pr.mentor) : e.qui === "ia" ? "Alpha Lyca" : e.qui === "ananke" ? "Ananké" : e.qui === "toi" || e.qui === "compteur" ? __("Dossier d'inscription") : "";
       v.innerHTML = '<div class="pr-haut"><span class="pr-pts" aria-hidden="true">' + ecrans.map(function (_, i) { return '<i class="' + (i <= n ? "on" : "") + '"></i>'; }).join("") + "</span>" +
-        (dernier ? "" : '<button type="button" class="pr-passer">' + __("Passer") + "</button>") + '</div><div class="pr-corps prol-' + e.qui + '">' + (e.qui === "mentor" && pr.portrait && C.avatar ? '<div class="pr-portrait">' + (svgNarrateur("hoshi", 110, true) || svgSavant(pr.portrait, 110)) + "</div>" : e.qui === "ananke" && svgEconome("neutre", 96) ? '<div class="pr-portrait pr-ananke">' + svgEconome("neutre", 96, true) + "</div>" : e.qui === "ia" && C.ia && C.ia.masques && C.ia.masques.length ? '<div class="pr-portrait pr-alyca">' + (svgNarrateur("alyca", 110, true, "Alpha Lyca") || svgMasque(parId(C.ia.masques, "rien") || C.ia.masques[0], "neutre", 110)) + "</div>" : "") + (qui ? '<div class="pr-qui ' + e.qui + '">' + qui + "</div>" : "") +
+        (dernier ? "" : '<button type="button" class="pr-passer">' + __("Passer") + "</button>") + '</div><div class="pr-corps prol-' + e.qui + '">' + (e.qui === "mentor" && pr.portrait && C.avatar ? '<div class="pr-portrait">' + (svgNarrateur("hoshi", 110, true) || svgSavant(pr.portrait, 110)) + "</div>" : e.qui === "ananke" && svgEconome("neutre", 96) ? '<div class="pr-portrait pr-ananke">' + svgEconome("neutre", 96, true) + "</div>" : e.survivant && sprite("survivants", e.survivant.id) ? '<div class="pr-surv">' + (svgNarrateur("alyca", 56, true, "Alpha Lyca") || "") + svgSurvivant(e.survivant.id, 132) + '</div><p class="pr-surv-nom">' + esc(tx(e.survivant.nom)) + '</p><p class="pr-surv-qui">' + esc(tx(e.survivant.qui)) + "</p>" : e.qui === "ia" && C.ia && C.ia.masques && C.ia.masques.length ? '<div class="pr-portrait pr-alyca">' + (svgNarrateur("alyca", 110, true, "Alpha Lyca") || svgMasque(parId(C.ia.masques, "rien") || C.ia.masques[0], "neutre", 110)) + "</div>" : "") + (qui && !e.survivant ? '<div class="pr-qui ' + e.qui + '">' + qui + "</div>" : "") +
         e.texte.map(function (t) { var x = esc(tx(t).replace(/\{matricule\}/g, pr.matricule)); return "<p>" + (dit ? "«\u00a0" + x + "\u00a0»" : x) + "</p>"; }).join("") +
+        (e.survivant ? htmlFicheSurvivant(e.survivant) : "") + (e.survivants ? rangSurvivants(e.survivants, e.id === "survivants") : "") +
         (signe ? '<p class="pr-aparte">«\u00a0' + esc(tx(e.signature)) + '\u00a0»</p><label class="pr-signe"><span>' + __("Nom") + " <i>" + __("(facultatif)") + '</i></span><input type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(nomCompteur()) + '"></label>' + DETAILS_DONNEES() : "") +
         (e.qui === "compteur" ? "<p>" + __("Peut-on te compter parmi les joueurs ?") + "</p><p>" + __("Si tu acceptes, le jeu enverra un seul signal, après ta première épreuve : « un joueur de plus », avec la date et « web » ou « Android ».") +
           "</p>" + '<p class="pr-note">' + __("Rien d'autre : ni identifiant, ni cookie, ni ta progression. Le créateur du jeu veut seulement savoir combien de personnes jouent. Si tu as signé de ton nom, il part avec le signal et lui seul le lira. Tu peux changer d'avis dans Personnage › Réglages.") + "</p>" : "") +

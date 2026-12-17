@@ -3185,3 +3185,26 @@ function res2(C, P, id, n, ok) { return M.tirerQuestions(C, P, id, n).map((q, i)
   assert.equal(PG.griot.surnom, "mecanique"); assert.equal(r.changeSurnom.ancien.fr, G.surnoms.logique.fr);
   console.log("OK : surnom du griot, non genré, qui suit l'arbre le plus fourni");
 }
+
+// Victor (2026-12-17, carte « Ouverture + fiches gardées ») : Alyca présente les survivants nommés dans l'ouverture ;
+// ils partent explorer les premiers, et un survivant perdu l'est pour de bon.
+{
+  const CS = M.indexerContenu(d("regles.json"), d("skills.json"), d("questions.json"), d("succes.json"), { commentaires: d("commentaires.json"), ia: d("ia.json"), ile: d("ile.json") });
+  const t = 1795000000000, PS = M.nouvellePartie(t); PS.mode = "ile";
+  const S = CS.ile.survivants, pr = M.prologue(CS, PS), ids = pr.ecrans.map(e => e.id);
+  assert.ok(S.length >= 3 && S.some(s => s.espece === "neandertal") && S.some(s => s.espece === "sapiens"), "Néandertaliens et sapiens");
+  assert.equal(ids.indexOf("survivants"), ids.indexOf("alyca-ile") + 1, "juste après « Voilà votre île »");
+  S.forEach(s => assert.ok(ids.indexOf("survivant-" + s.id) > ids.indexOf("survivants"), "un écran pour " + s.id));
+  assert.ok(ids.indexOf("survivants-fin") < ids.indexOf("ananke"), "avant Ananké");
+  PS.mode = "parcours"; assert.ok(!M.prologue(CS, PS).ecrans.some(e => e.survivant || e.survivants), "pas en mode Parcours"); assert.deepEqual(M.survivantsIle(CS, PS), []);
+  PS.mode = "ile"; M.ile(CS, PS, t); PS.population.e = 0; PS.population.a = 6; PS.population.v = 0;
+  let L = M.survivantsIle(CS, PS);
+  assert.deepEqual(L.map(x => x.id), S.map(s => s.id), "ordre de départ = ordre de la liste");
+  assert.ok(L.every(x => x.vivant && x.present));
+  const r = M.perdreSurvivant(CS, PS, S[0].id, t + 1);
+  assert.equal(r.perdu, 1); assert.equal(r.survivant, S[0].id); assert.equal(PS.population.a, 5, "un habitant de moins");
+  L = M.survivantsIle(CS, PS); assert.ok(!L[0].vivant && !L[0].present && L[0].perdu === t + 1 && L[1].vivant);
+  PS.ageIle = 2; assert.ok(M.survivantsIle(CS, PS).every(x => !x.present), "au village, des générations ont passé");
+  assert.ok(!M.perdreSurvivant(CS, PS, S[1].id, t + 2).survivant, "plus de survivant nommé à perdre au village");
+  console.log("OK : survivants nommés présentés dans l'ouverture, perdus pour de bon");
+}
