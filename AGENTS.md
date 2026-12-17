@@ -27,3 +27,6 @@ rappels selon la courbe de l'oubli, un plateau et une IA narratrice moqueuse, Al
    indices des quêtes (`ile.json › epreuves[].quete.objets[].zone` et `trouve`) : ils doivent dire vrai à l'âge de la
    quête (pas de rivière, de bois ou d'étang qui n'existe pas alors). À l'échelle réelle, l'indice affiché est calculé
    (`zoneObjet` dans `web/index.html` : distance, direction, milieu réel) ; les textes `trouve` ne nomment pas de lieu.
+   Revoir aussi les **animations** qui montrent l'île (fête de nouvel âge `svgAgeIle`, chantier `animerChantier`,
+   scènes de quartier et de campement) : elles reprennent les couleurs de la carte de l'âge (steppe `#E2CE6A` avant
+   le rang 2, lande `#EED74F` ensuite, comme `canopeeFenetre`).

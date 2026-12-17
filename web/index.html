@@ -2865,15 +2865,19 @@ function demarrerJeu() {
   // Victor (2026-11-12) : chaque passage d'âge (survivants, campement, village…) se fête par une petite scène : l'ancien
   // décor s'efface, le nouveau paraît, puis son nom.
   function svgAgeIle(rang, cls) {
-    var W = 360, H = 200, s = '<rect width="' + W + '" height="' + H + '" fill="#A3D98A"/>', plan = [];
-    for (var p = 0; p < 7; p++) { var gp = graine("age" + rang + "p" + p); s += '<path d="' + tache(gp % W, (gp >>> 9) % H, 40 + (gp >>> 4) % 40, 20 + (gp >>> 6) % 20, "ag" + rang + p) + '" fill="' + (p % 2 ? "#B4E39A" : "#96CF80") + '" opacity=".6"/>'; }
+    // Victor (2026-12-17) : « l'animation de création du campement est sur les anciennes couleurs de carte ». Mêmes
+    // teintes que la carte d'aujourd'hui (canopeeFenetre, campement) : steppe glaciaire avant le rang 2, lande dorée ensuite.
+    var froid = rang < 2, W = 360, H = 200, s = '<rect width="' + W + '" height="' + H + '" fill="' + (froid ? "#E2CE6A" : "#EED74F") + '"/>', plan = [];
+    for (var p = 0; p < 7; p++) { var gp = graine("age" + rang + "p" + p); s += '<path d="' + tache(gp % W, (gp >>> 9) % H, 40 + (gp >>> 4) % 40, 20 + (gp >>> 6) % 20, "ag" + rang + p) + '" fill="' + (froid ? (p % 2 ? "#D8CB8E" : "#C4B676") : p % 2 ? "#FFDD5D" : "#D7D048") + '" opacity=".6"/>'; }
+    // La steppe froide : touffes d'herbe rase, comme sur la carte.
+    if (froid) for (var t = 0; t < 26; t++) { var gt = graine("aget" + rang + t), tx0 = 8 + gt % (W - 16), ty0 = 20 + (gt >>> 9) % (H - 26); s += '<path d="M' + (tx0 - 3) + " " + ty0 + "l-1 -5M" + tx0 + " " + ty0 + "v-6M" + (tx0 + 3) + " " + ty0 + 'l1.2 -4.6" stroke="#9C9A62" stroke-width="1.4" stroke-linecap="round" fill="none"/>'; }
     function gens(n, pres) { for (var i = 0; i < n; i++) { var g = graine("ageh" + rang + i), a = Math.PI * 2 * i / n + 0.4, x = pres ? 180 + Math.cos(a) * 78 : 30 + (g % 300), y = pres ? 128 + Math.sin(a) * 30 : 70 + (g >>> 9) % 110, peau = PEAUX[(g >>> 3) % PEAUX.length], bete = rang < 2 ? ["#8A5A2B", "#A67444", "#6E4A26"][g % 3] : null;
       if (!pres) { x = [46, 300, 150][i % 3]; y = [150, 96, 182][i % 3]; }
       plan.push([y, '<g' + (pres && rang === 1 ? ' class="ile-danse" style="animation-delay:-' + ((g % 9) / 10).toFixed(1) + 's"' : !pres ? ' class="ile-traine" style="--dx:' + Math.round((180 - x) * 0.5) + "px;--dy:" + Math.round((128 - y) * 0.5) + "px;animation-delay:" + (i * 0.35).toFixed(2) + 's"' : "") + ' shape-rendering="crispEdges">' + (bete ? pixels(femme(g) ? HABITANTE2 : HABITANT2, { h: CHEVEUX[g % 3], s: peau, v: bete, w: ombre(bete), k: "#2B2B33", j: peau }, null, Math.round(x - 10), Math.round(y - 32), 2) : '<g transform="translate(' + Math.round(x - 6) + " " + Math.round(y - 20) + ') scale(2.4)">' + svgHabitant(0, 0, g) + "</g>") + "</g>"]); } }
     // Victor (2026-11-25) : peu de survivants, loin les uns des autres, au pas traînant, sous un jour froid.
     if (rang === 0) { gens(3, false); plan.push([999, '<rect width="' + W + '" height="' + H + '" fill="#2A3550" opacity=".42"/>']); }
     else {
-      s += '<ellipse cx="180" cy="128" rx="62" ry="24" fill="#D9C590" opacity=".75"/>';
+      s += '<ellipse cx="180" cy="128" rx="62" ry="24" fill="#DDB04A" opacity=".75"/><ellipse cx="180" cy="130" rx="34" ry="12" fill="#B79E6E" opacity=".6"/>';
       if (rang === 1) [[112, 78], [248, 80]].forEach(function (c) { plan.push([c[1] - 30, '<g shape-rendering="crispEdges">' + svgAmenagement({ id: "foyer", dessin: "abri" }, c[0], c[1], 44) + "</g>"]); });
       var nm = rang === 1 ? 0 : rang === 2 ? 5 : 9;
       for (var m = 0; m < nm; m++) { var rg = m < 5 ? 0 : 1, k = rg ? m - 5 : m, n = rg ? 4 : 5, mx = 180 + (k - (n - 1) / 2) * (rg ? 78 : 68), my = rg ? 58 : 92 - Math.abs(k - 2) * 6; plan.push([my - 40, svgMaison(Math.round(mx), Math.round(my), rg ? 15 : 19, ["#C2603A", "#B8862B", "#4E9A45", "#2F7FB8", "#8E5BC0"][m % 5], graine("agem" + m))]); }
@@ -8980,10 +8984,11 @@ function demarrerJeu() {
   // Victor (2026-11-12) : un aménagement acheté se voit bâtir. Les bâtisseurs tapent, le bâtiment sort de terre par
   // le bas derrière son échafaudage, puis la poussière retombe et on peut aller le voir dans son quartier.
   // Victor (2026-11-30) : au bout d'un jeu (épreuve unique), on regarde le bâtiment se construire, puis retour à l'accueil.
+  // Victor (2026-12-17) : les animations suivent les couleurs de la carte (steppe au campement, lande dorée ensuite).
   function animerChantier(a, idq, apresJeu) {
     var I = M.ile(C, P, maintenant()), q = I.quartiers.filter(function (x) { return x.id === idq; })[0], camp = I.ages && I.ages.courant < 2;
     var ouv = [0, 1].map(function (i) { return '<g transform="translate(' + (i ? 142 : 20) + ',64)"><g class="ch-ouvrier" style="animation-delay:-' + (i * 0.17).toFixed(2) + 's">' + svgHabitant(0, 0, graine(a.id + "ouvrier" + i), 5) + "</g></g>"; }).join("");
-    feuilleSimple('<div class="eyebrow">' + __("Chantier") + "</div><h2>" + esc(tx(a.nom)) + '</h2><svg class="ile-chantier-anim" viewBox="0 0 180 120" role="img" aria-label="' + esc(tx(a.nom)) + '"><rect width="180" height="120" rx="12" fill="#B9E29C"/><ellipse cx="90" cy="100" rx="62" ry="12" fill="#A5D488"/>' +
+    feuilleSimple('<div class="eyebrow">' + __("Chantier") + "</div><h2>" + esc(tx(a.nom)) + '</h2><svg class="ile-chantier-anim" viewBox="0 0 180 120" role="img" aria-label="' + esc(tx(a.nom)) + '"><rect width="180" height="120" rx="12" fill="' + (camp ? "#E2CE6A" : "#EED74F") + '"/><ellipse cx="90" cy="100" rx="62" ry="12" fill="#DDB04A" opacity=".75"/>' +
       '<g class="ch-bati"><svg x="42" y="6" width="96" height="96" viewBox="-14 -26 28 28">' + svgAmenagement(a, 0, 0, 24) + '</svg></g>' +
       '<g class="ch-echaf" stroke="#8A5A2B" stroke-width="3" stroke-linecap="round" fill="none"><path d="M48 100V30M132 100V30M48 78H132M48 54H132M48 100L132 78M132 54L48 78"/></g>' + ouv +
       '<g class="ch-poussiere" fill="#F3E7C4"><circle cx="58" cy="100" r="7"/><circle cx="90" cy="104" r="9"/><circle cx="122" cy="100" r="7"/></g></svg>' +
