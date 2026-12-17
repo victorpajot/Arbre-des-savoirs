@@ -1385,7 +1385,8 @@ svg.grille .interro { transition: opacity .3s; }
 .ex-haut { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 8px 16px; color: #fff; font-size: 17px; text-shadow: 0 1px 3px rgba(0,0,0,.5); pointer-events: none; }
 .ex-x, .ex-zoom button { pointer-events: auto; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--surface); color: var(--text); font-size: 26px; font-weight: 700; line-height: 1; box-shadow: 0 2px 8px rgba(0,0,0,.3); cursor: pointer; }
 .explorer .ex-x { color: #20222E; background: #fff; text-shadow: none; font-family: system-ui, sans-serif; } .ex-zoom { position: absolute; right: 8px; top: calc(70px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; gap: 8px; }
-.ex-chaud { position: absolute; left: 12px; top: calc(46px + env(safe-area-inset-top, 0px)); z-index: 5; width: 172px; height: 34px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 17px; background: rgba(27,29,42,.62); border: 1.5px solid var(--cf, #E0B43A); pointer-events: none; overflow: hidden; } .ex-chaud b { font-size: 16px; color: var(--cf, #E0B43A); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ex-chaud-f { flex: none; width: 18px; text-align: center; font-size: 18px; line-height: 1; color: var(--cf); }
+.ex-plier { flex: none; width: 100%; border: 0; border-top: 1px solid var(--line); background: var(--bg); color: var(--muted); font: inherit; font-size: 15px; font-weight: 700; padding: 6px 0 4px; cursor: pointer; } .explorer.plie .ex-bas { display: none; } .explorer.plie .ex-plier { padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+.ex-cible { vector-effect: non-scaling-stroke; stroke-width: 1.6 !important; } .ex-chaud { position: absolute; left: 12px; top: calc(46px + env(safe-area-inset-top, 0px)); z-index: 5; width: 172px; height: 34px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 17px; background: rgba(27,29,42,.62); border: 1.5px solid var(--cf, #E0B43A); pointer-events: none; overflow: hidden; } .ex-chaud b { font-size: 16px; color: var(--cf, #E0B43A); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ex-chaud-f { flex: none; width: 18px; text-align: center; font-size: 18px; line-height: 1; color: var(--cf); }
 .ex-envoi { display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; } .ex-envoi > span { flex: 1; font-size: 17px; font-weight: 700; } .ex-envoi small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); line-height: 1.3; } .ex-nb { display: flex; align-items: center; gap: 6px; } .ex-bas .ex-nb .btn { width: 44px; height: 44px; padding: 0; font-size: 22px; } .ex-nb b { min-width: 28px; text-align: center; font-size: 22px; }
 .ex-cr-tete p { font-size: 17px; margin: 4px 0 10px; } .ex-cr { border: 2px solid var(--line); border-left-width: 6px; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; } .ex-cr.mort { background: rgba(217,43,43,.07); } .ex-cr p { margin: 4px 0; font-size: 17px; line-height: 1.35; } .ex-cr-t { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; } .ex-cr-t span { width: 12px; height: 12px; border-radius: 50%; flex: none; }
 .ex-cr-acc { color: #B5531F; font-weight: 700; } .ex-cr-acc.mort { color: #D92B2B; } .ex-cr-ok { color: var(--good); font-weight: 700; } .ex-cr-rien { color: var(--muted); font-style: italic; } .ex-cr-l { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; } .ex-cr-l > b { width: 100%; font-size: 15px; }
@@ -2985,7 +2986,7 @@ function demarrerJeu() {
   // Victor (2026-11-13) : « Explorer en plein écran ». Un doigt déplace, deux doigts zooment, + et − aussi. Les détails
   // n'apparaissent qu'à mi-chemin, les objets de quête que de tout près ; avant, un éclat signale qu'il y a quelque chose.
   // Victor (2026-11-14) : depuis la vue du campement, un bouton envoie tout de suite un explorateur.
-  var explorerDirect = false;
+  var explorerDirect = false, EX_PLIE = false;
   function envoyerExplorateur(torche) { explorerDirect = torche === "torche" ? "torche" : true; ouvrirExplorer(); explorerDirect = false; }
   // Le bouton de la torche : absent tant qu'on ne sait pas faire de feu, grisé si les crédits manquent.
   function boutonTorche() {
@@ -2999,8 +3000,14 @@ function demarrerJeu() {
     // F : l'échelle du vivant (explorateur, bêtes, objets, distances, vitesses) ; FQ : celle des hameaux ; FG : grottes.
     var F = echVivant(), FQ = echHameau(), FG = echGrotte();
     var z = el('<div class="explorer' + (F < 1 ? " reel" : "") + '" role="dialog" aria-modal="true" aria-label="' + __("Explorer l'île") + '"><div class="ex-vue"><canvas class="ex-decor"></canvas>' + svgCarteIle(I) + '<canvas class="ex-fog"></canvas></div><div class="ex-haut"><b>' + __("Explorer l'île") + '</b><button type="button" class="ex-x" aria-label="' + __("Fermer") + '">✕</button></div>' +
-      '<div class="ex-zoom"><button type="button" data-z="1" aria-label="' + __("Zoomer") + '">+</button><button type="button" data-z="-1" aria-label="' + __("Dézoomer") + '">−</button></div><div class="ex-bas"></div></div>');
+      '<div class="ex-zoom"><button type="button" data-z="1" aria-label="' + __("Zoomer") + '">+</button><button type="button" data-z="-1" aria-label="' + __("Dézoomer") + '">−</button></div><button type="button" class="ex-plier" aria-expanded="true"></button><div class="ex-bas"></div></div>');
     var vueE = z.querySelector(".ex-vue"), svg = vueE.querySelector("svg"), bas = z.querySelector(".ex-bas");
+    // Victor (2026-12-17) : « rétrécir les commentaires en bas pour être en plein écran sur la carte ». Une poignée replie
+    // le panneau ; l'état est gardé d'une ouverture à l'autre (pendant la session).
+    var plier = z.querySelector(".ex-plier");
+    function majPlier() { z.classList.toggle("plie", EX_PLIE); plier.setAttribute("aria-expanded", EX_PLIE ? "false" : "true"); plier.textContent = EX_PLIE ? "▴ " + __("Afficher le panneau") : "▾ " + __("Replier le panneau"); }
+    majPlier();
+    plier.onclick = function () { EX_PLIE = !EX_PLIE; majPlier(); requestAnimationFrame(function () { if (typeof appliquer === "function") appliquer(); }); };
     svg.removeAttribute("width"); svg.removeAttribute("height"); svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
     // Victor (2026-11-13) : en zoomant fort, on doit voir autant qu'en entrant dans le quartier. La scène de chaque
     // quartier fondé (bâtiments, habitants qui vont et viennent) se pose sur son hameau et apparaît de tout près.
@@ -3226,6 +3233,17 @@ function demarrerJeu() {
       for (var k = 0; k < 24 && !praticable(x, y); k++) { var a = Math.atan2(dy, dx) + (k % 2 ? 1 : -1) * (0.15 + 0.1 * (k >> 1)); x = FX + Math.cos(a) * d2; y = FY + Math.sin(a) * d2; }
       return (POS_OBJ[cle] = [x, y]);
     }
+    // Victor (2026-12-17) : « les conseils disent que l'amadou est près de la rivière mais il n'y a plus de rivière à cet
+    // âge ». À l'échelle réelle, l'objet a été rapproché du camp (posObjet) et l'île change selon l'âge : l'indice écrit
+    // (ile.json › zone) ne colle plus. Il est donc calculé là où l'objet se trouve vraiment : direction et distance depuis
+    // le camp, et le milieu seulement s'il existe à cet âge (bois, marais, rivage).
+    function zoneObjet(o) {
+      if (F >= 1 || !foyer || !o.position) return tx(o.zone);
+      var p = posObjet(o), m = Math.max(10, Math.round(Math.hypot(p[0] - FX, p[1] - FY) * 9.4 / 10) * 10), a = Math.atan2(-(p[1] - FY), p[0] - FX);
+      var dir = [__("à l'est du camp"), __("au nord-est du camp"), __("au nord du camp"), __("au nord-ouest du camp"), __("à l'ouest du camp"), __("au sud-ouest du camp"), __("au sud du camp"), __("au sud-est du camp")][(Math.round(a / (Math.PI / 4)) + 8) % 8];
+      var mi = enBois(p[0], p[1]) ? __("dans le bois, ") : enMarais(p[0], p[1]) ? __("près du marais, ") : !surTerre(p[0], p[1], 0.93) ? __("près du rivage, ") : "";
+      return mi + __("à {m} m {dir}", { m: m, dir: dir });
+    }
     function auSol(id) { return sacsPerdus().some(function (k) { return k.objets.indexOf(id) >= 0; }); }
     function baieAuSol(id) { return sacsPerdus().some(function (k) { return (k.baies || []).indexOf(id) >= 0; }); }
     function versOu(k) {
@@ -3269,7 +3287,7 @@ function demarrerJeu() {
           if (X && X.sac.indexOf(o.id) >= 0) return '<li class="sac"><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">' + (DESSINS_QUETE[o.id] || "") + "</svg><span><b>" + esc(tx(o.nom)) + "</b><small>" + __("dans le sac : à ramener") + "</small></span></li>";
           var ks = o.pris ? null : sacsPerdus().filter(function (k) { return k.objets.indexOf(o.id) >= 0; })[0];
           if (ks) return '<li class="perdu"><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">' + (DESSINS_QUETE[o.id] || "") + "</svg><span><b>" + esc(tx(o.nom)) + "</b><small>" + __("dans le sac de l'explorateur perdu, ") + esc(versOu(ks)) + "</small></span></li>";
-          return '<li class="' + (o.pris ? "ok" : "") + '"><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">' + (DESSINS_QUETE[o.id] || "") + "</svg><span><b>" + esc(tx(o.nom)) + (o.pris ? " ✓" : "") + "</b>" + (o.pris || !o.zone ? "" : "<small>" + esc(tx(o.zone)) + "</small>") + "</span></li>"; }).join("") + "</ul>";
+          return '<li class="' + (o.pris ? "ok" : "") + '"><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">' + (DESSINS_QUETE[o.id] || "") + "</svg><span><b>" + esc(tx(o.nom)) + (o.pris ? " ✓" : "") + "</b>" + (o.pris || !o.zone ? "" : "<small>" + esc(zoneObjet(o)) + "</small>") + "</span></li>"; }).join("") + "</ul>";
         sacsPerdus().forEach(function (k) { if ((k.baies || []).length || k.viande) h += '<div class="ex-site">🎒 ' + __("Un sac est resté {ou} : ", { ou: versOu(k) }) + [k.viande ? __("de la viande") : "", (k.baies || []).length ? __("des baies") : ""].filter(Boolean).join(__(" et ")) + ".</div>"; });
         if (X && X.viande) h += '<div class="ex-site ok">🥩 ' + __("Viande dans le sac : +{n} de nourriture, à rapporter", { n: X.viande }) + "</div>";
         if (BA && (nba || (X && X.baies.length))) h += '<div class="ex-site' + (X && X.baies.length ? " ok" : "") + '">🫐 ' + (X && X.baies.length ? __("Baies dans le sac : {n}, à rapporter", { n: X.baies.length }) + (nba ? " · " : "") : "") + (nba ? (nba > 1 ? __("{n} buissons de baies à trouver", { n: nba }) : __("1 buisson de baies à trouver")) + " (+" + chiffre(BA.nourriture) + " " + __("de nourriture chacun") + ")" : "") + "</div>";
