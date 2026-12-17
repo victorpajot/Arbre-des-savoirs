@@ -1389,6 +1389,16 @@ svg.grille .interro { transition: opacity .3s; }
 .ex-cible { vector-effect: non-scaling-stroke; stroke-width: 1.6 !important; } .ex-chaud { position: absolute; left: 12px; top: calc(46px + env(safe-area-inset-top, 0px)); z-index: 5; width: 172px; height: 34px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 17px; background: rgba(27,29,42,.62); border: 1.5px solid var(--cf, #E0B43A); pointer-events: none; overflow: hidden; } .ex-chaud b { font-size: 16px; color: var(--cf, #E0B43A); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ex-chaud-f { flex: none; width: 18px; text-align: center; font-size: 18px; line-height: 1; color: var(--cf); }
 .ex-envoi { display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; } .ex-envoi > span { flex: 1; font-size: 17px; font-weight: 700; } .ex-envoi small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); line-height: 1.3; } .ex-nb { display: flex; align-items: center; gap: 6px; } .ex-bas .ex-nb .btn { width: 44px; height: 44px; padding: 0; font-size: 22px; } .ex-nb b { min-width: 28px; text-align: center; font-size: 22px; }
 .ex-cr-tete p { font-size: 17px; margin: 4px 0 10px; } .ex-cr { border: 2px solid var(--line); border-left-width: 6px; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; } .ex-cr.mort { background: rgba(217,43,43,.07); } .ex-cr p { margin: 4px 0; font-size: 17px; line-height: 1.35; } .ex-cr-t { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; } .ex-cr-t span { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.cr-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .cr-tout { font: inherit; font-size: 15px; font-weight: 700; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 6px; }
+.cr-scene { display: flex; align-items: flex-end; gap: 10px; margin: 8px 0; min-height: 90px; } .cr-perso { flex: none; border-bottom: 4px solid var(--c); border-radius: 0 0 6px 6px; animation: cr-entre .6s cubic-bezier(.2,1.4,.4,1) both; } .cr-perso.mort { opacity: .22; filter: grayscale(1); border-color: #D92B2B; animation: cr-fond 1.4s ease-out both; }
+.cr-bulle { position: relative; flex: 1; background: #fff; border: 2px solid var(--c); border-radius: 16px; padding: 10px 12px; font-size: 17px; line-height: 1.45; margin-bottom: 26px; animation: cr-bulle .45s ease-out .35s both; } .cr-bulle p { margin: 0; } .cr-bulle::after { content: ""; position: absolute; left: -9px; bottom: 12px; border: 8px solid transparent; border-right-color: var(--c); border-left: 0; }
+.cr-mime { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .cr-mime > * { animation: cr-mime 1.1s ease-in-out infinite alternate; } .cr-mime > *:nth-child(2) { animation-delay: .3s; } .cr-mime > *:nth-child(3) { animation-delay: .6s; } .cr-emo { font-size: 30px; line-height: 1; }
+.cr-alyca { display: flex; gap: 8px; align-items: flex-start; font-size: 17px; line-height: 1.45; background: #F4EEFF; border-radius: 12px; padding: 8px 10px; animation: cr-bulle .45s ease-out .8s both; } .cr-alyca p { margin: 0; } .cr-alyca > :first-child { flex: none; }
+.cr-silence { flex: 1; font-size: 17px; font-style: italic; color: var(--muted); animation: cr-bulle 1s ease-out .6s both; }
+.cr-decs { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; } .cr-dec { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 6px 10px; animation: cr-carte .5s ease-out both; } .cr-dec > span:not(.cr-emo) { flex: 1; } .cr-dec b { display: block; font-size: 16px; } .cr-dec small { font-size: 14px; color: var(--muted); } .ex-bas .cr-dec .btn { flex: none; width: auto; min-width: 0; margin: 0; padding: 8px 14px; } .cr-dec > span { min-width: 0; } .cr-tete .eyebrow { margin: 0; } .cr-demain { flex: none; }
+@keyframes cr-entre { from { transform: translateX(-60px); opacity: 0; } } @keyframes cr-fond { from { opacity: .9; filter: none; } } @keyframes cr-bulle { from { transform: scale(.6); opacity: 0; } } @keyframes cr-carte { from { transform: rotateX(80deg) translateY(-8px); opacity: 0; } } @keyframes cr-mime { to { transform: translateY(-4px) rotate(-4deg); } }
+.ex-traces .dim { opacity: .18 !important; }
+@media (prefers-reduced-motion: reduce) { .cr-perso, .cr-bulle, .cr-alyca, .cr-dec, .cr-mime > *, .cr-silence { animation: none !important; } }
 .ex-consignes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 4px; } .ex-consignes > b { width: 100%; font-size: 15px; } .ex-consignes small { width: 100%; font-size: 15px; color: var(--muted); line-height: 1.35; }
 .ex-consigne { font: inherit; font-size: 15px; font-weight: 700; padding: 7px 11px; border-radius: 999px; border: 2px solid var(--line); background: var(--card, #fff); color: inherit; cursor: pointer; } .ex-consigne.choisie { border-color: #E0A800; background: #FFF3C4; }
 .ex-eviter { width: 100%; display: flex; align-items: center; gap: 8px; font-size: 15px; margin-top: 4px; } .ex-eviter input { width: 20px; height: 20px; }
@@ -3288,6 +3298,16 @@ function demarrerJeu() {
         bas.querySelector('[data-a="cr-fin"]').onclick = function () { vueBilans = false; panneau(); };
         bas.querySelectorAll("[data-bilan]").forEach(function (b2) { b2.onclick = function () { var bl = (P.bilansExp || [])[+b2.getAttribute("data-bilan")]; if (!bl) return; rapport = bl; bas.innerHTML = ""; tracer(bl); panneau(); }; });
         return; }
+      if (rapport && etapeCR != null && rapportVif && rapportVif.bilan === rapport) {
+        var dejaE = bas.querySelector(".cr-tete") && bas.getAttribute("data-etape") === String(etapeCR), h0 = dejaE ? bas.scrollTop : 0;
+        bas.innerHTML = htmlEtape(rapport, etapeCR); bas.setAttribute("data-etape", etapeCR); bas.scrollTop = h0;
+        if (dejaE) [].forEach.call(bas.querySelectorAll(".cr-dec, .cr-perso, .cr-bulle, .cr-alyca, .cr-silence"), function (n) { n.style.animation = "none"; });
+        bas.querySelector('[data-a="cr-suiv"]').onclick = function () { etapeCR++; if (etapeCR >= rapport.n) { etapeCR = null; focusTrace(null); tracer(rapport); } else focusTrace(etapeCR); bas.innerHTML = ""; panneau(); };
+        bas.querySelector('[data-a="cr-tout"]').onclick = function () { etapeCR = null; bas.innerHTML = ""; focusTrace(null); tracer(rapport); panneau(); };
+        bas.querySelectorAll("[data-esp]").forEach(function (b2) { b2.onclick = function () { var x = M.especeDe(C, b2.getAttribute("data-esp")); if (!x) return; var dessus = function () { var v = document.querySelector("#couche .voile:last-child"); if (v) v.classList.add("sur-ex"); };
+          ouvrirEspece(x, { retour: __("← Retour à l'explorateur"), apres: function () { dessus(); if (rapport) panneau(); } }); dessus(); }; });
+        return; }
+      bas.removeAttribute("data-etape");
       if (rapport) {
         var haut0 = bas.innerHTML ? bas.scrollTop : 0, deja = bas.querySelector(".ex-cr-tete"); bas.innerHTML = htmlRapport(rapport); bas.scrollTop = deja ? haut0 : 0; bas.querySelector('[data-a="cr-ok"]').onclick = function () { vueBilans = false; fermerRapport(); };
         var bli = bas.querySelector('[data-a="cr-liste"]'); if (bli) bli.onclick = function () { fermerRapport(); vueBilans = true; panneau(); };
@@ -3694,10 +3714,10 @@ function demarrerJeu() {
       if (!foyer || X) return;
       if (consigneType() === "point" && !pointExp) { message = __("Touche d'abord la carte pour montrer où aller."); panneau(); return; }
       var r = M.envoyerExplorateurs(C, P, nbEnvoi, terrainExpedition(), maintenant()); if (!r) return;
-      sauver(); rapport = r.bilan; rapportVif = r; vueBilans = false; pointExp = null; tracer(rapport); objets(); peindreZones(); peindreFog(); panneau();
+      sauver(); rapport = r.bilan; rapportVif = r; vueBilans = false; pointExp = null; etapeCR = 0; tracer(rapport); focusTrace(0); objets(); peindreZones(); peindreFog(); panneau();
     }
     function fermerRapport() {
-      var r = rapport && rapportVif && rapportVif.bilan === rapport ? rapportVif : null; rapport = rapportVif = null; var tr = svg.querySelector(".ex-traces"); if (tr) tr.remove();
+      var r = rapport && rapportVif && rapportVif.bilan === rapport ? rapportVif : null; rapport = rapportVif = null; etapeCR = null; var tr = svg.querySelector(".ex-traces"); if (tr) tr.remove();
       message = ""; objets(); peindreFog(); panneau(r && r.quete && r.quete.complete ? r.quete : undefined);
     }
     // Les chemins des explorateurs, dessinés sur la carte (l'aller ; de ceux qui ne sont pas revenus, le début seulement,
@@ -3718,8 +3738,8 @@ function demarrerJeu() {
       var u = (bb.w / S.k) / Math.max(1, bb.r.width), g = "";
       L.forEach(function (e) {
         var x = e[0], i = e[1], pts = e[2], c = x.mort ? "#D92B2B" : COUL_EXP[i % COUL_EXP.length], fin = pts[pts.length - 1];
-        g += '<polyline class="ex-trace" style="animation-delay:' + (i * 0.2).toFixed(2) + 's" points="' + pts.map(function (p) { return fx(p[0]) + "," + fx(p[1]); }).join(" ") + '" fill="none" stroke="' + c + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"' + (x.mort ? ' stroke-dasharray="2 7"' : "") + ' vector-effect="non-scaling-stroke"/>' +
-          (x.mort ? "" : '<circle class="ex-trace" cx="' + fx(fin[0]) + '" cy="' + fx(fin[1]) + '" r="' + (u * 5).toFixed(3) + '" fill="' + c + '" stroke="#1B1D2A" stroke-width="1.5" vector-effect="non-scaling-stroke"/>');
+        g += '<polyline class="ex-trace" data-i="' + i + '" style="animation-delay:' + (i * 0.2).toFixed(2) + 's" points="' + pts.map(function (p) { return fx(p[0]) + "," + fx(p[1]); }).join(" ") + '" fill="none" stroke="' + c + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"' + (x.mort ? ' stroke-dasharray="2 7"' : "") + ' vector-effect="non-scaling-stroke"/>' +
+          (x.mort ? "" : '<circle class="ex-trace" data-i="' + i + '" cx="' + fx(fin[0]) + '" cy="' + fx(fin[1]) + '" r="' + (u * 5).toFixed(3) + '" fill="' + c + '" stroke="#1B1D2A" stroke-width="1.5" vector-effect="non-scaling-stroke"/>');
       });
       svg.insertAdjacentHTML("beforeend", '<g class="ex-traces" pointer-events="none">' + g + "</g>");
       appliquer();
@@ -3783,6 +3803,75 @@ function demarrerJeu() {
       });
       if (vif && b.nouvelles.length) h += '<p class="note" style="font-size:15px">' + __("Les espèces nouvelles entrent dans ta collection Nature, en silhouette : réponds à leur question pour leur rendre leurs couleurs.") + "</p>";
       return h + (vif ? '<button type="button" class="btn large" data-a="cr-ok">' + __("Compris") + "</button>" : '<div class="ex-cr-nav"><button type="button" class="btn sec large" data-a="cr-liste">' + __("← Tous les bilans") + '</button><button type="button" class="btn large" data-a="cr-ok">' + __("Fermer") + "</button></div>");
+    }
+    // ——— Le retour, un explorateur à la fois (Victor, 2026-12-17) ———
+    // « présenter chaque explorateur un à un avec leurs découvertes, ce qui nous permettra de répondre aux questions sur
+    // la faune et la flore », avec leurs commentaires : avant le village, ils miment et Alyca traduit (carte « Mimes
+    // traduits par Alyca ») ; ensuite ils parlent ; dès le temps des découvertes, en savants (C.ile.explorateurs).
+    var etapeCR = null;
+    function registreExp() {
+      var E = C.ile.explorateurs, rang = M.rangIle(C, P), id = "paroles"; if (!E) return id;
+      (E.registres || []).forEach(function (r) { if (rang >= r.de) id = r.id; });
+      return id;
+    }
+    function catExp(x) {
+      var fa = Object.keys(x.faune || {}), tout = fa.concat(x.flore || []), dang = fa.filter(function (id) { var s = M.especeDe(C, id); return s && s.danger; });
+      return x.mort ? "disparu" : x.acc ? "blesse" : x.objet ? "objet" : (x.sacs || []).length ? "sac" : (x.zones || []).length ? "zone" : dang.length ? "danger" : (x.grottes || []).length ? "grotte" : x.rate ? "rate" : tout.length ? "especes" : "rien";
+    }
+    // Deux explorateurs d'une même expédition ne disent pas la même chose (tant qu'il reste des variantes).
+    function tirerExp(L, b, i, cat) { if (!L || !L.length) return ""; var rang = 0; for (var j = 0; j < i; j++) if (catExp(b.ex[j]) === cat) rang++; return tx(L[(graine(b.t + "|" + cat) + rang) % L.length]); }
+    function repliqueExp(b, x, i) {
+      var E = C.ile.explorateurs || {}, reg = registreExp(), fin = x.pts && x.pts.length ? x.pts[x.pts.length - 1] : null, ou = fin ? versOuDepuisCamp(fin) : __("dans le brouillard"), cat = catExp(x);
+      if (x.mort) return tirerExp((E.disparu || {})[reg], b, i, cat).replace("{ou}", ou);
+      var fa = Object.keys(x.faune || {}), tout = fa.concat(x.flore || []), dang = fa.filter(function (id) { var s = M.especeDe(C, id); return s && s.danger; });
+      var t = tirerExp(((E.repliques || {})[reg] || {})[cat], b, i, cat) || tirerExp(((E.repliques || {}).paroles || {})[cat], b, i, cat);
+      return t.replace(/\{espece\}/g, nomEspece(dang[0] || tout[0] || "")).replace(/\{objet\}/g, nomQuete(x.objet || x.cid || "")).replace(/\{grotte\}/g, (x.grottes || [])[0] ? nomGrotte(x.grottes[0]) : "").replace(/\{n\}/g, tout.length).replace(/\{ou\}/g, ou);
+    }
+    function persoExp(b, i, mort) {
+      var s = svgExplo(graine("exp" + b.t + "|" + i), false).replace('data-v="profil"', 'data-v="profil" style="display:none"').replace('data-v="face" style="display:none"', 'data-v="face"');
+      return '<div class="cr-perso' + (mort ? " mort" : "") + '"><svg viewBox="-6 -13 12 15" width="66" height="82" shape-rendering="crispEdges" aria-hidden="true">' + s + "</svg></div>";
+    }
+    function etatEsp(id) { return (P.especesVues || {})[id] || 0; }
+    function carteDec(h, d) { return '<div class="cr-dec" style="animation-delay:' + (0.5 + d * 0.28).toFixed(2) + 's">' + h + "</div>"; }
+    function htmlEtape(b, i) {
+      var x = b.ex[i], reg = registreExp(), c = x.mort ? "#D92B2B" : COUL_EXP[i % COUL_EXP.length], rep = repliqueExp(b, x, i), cartes = [], d = 0;
+      var h = '<div class="cr-tete"><div class="eyebrow">' + __("Retour d'expédition") + " · " + __("{i} sur {n}", { i: i + 1, n: b.n }) + '</div><button type="button" class="cr-tout" data-a="cr-tout">' + __("Tout voir") + "</button></div>";
+      var picto = [];
+      if (!x.mort) {
+        if (x.objet) picto.push('<svg viewBox="-14 -14 28 28" width="40" height="40" aria-hidden="true">' + (DESSINS_QUETE[x.objet] || "") + "</svg>");
+        Object.keys(x.faune || {}).concat(x.flore || []).slice(0, 3).forEach(function (id) { picto.push(imgEspece(id, 40, Math.max(1, etatEsp(id)))); });
+        if ((x.grottes || []).length) picto.push('<span class="cr-emo">🕳</span>'); if ((x.zones || []).length) picto.push('<span class="cr-emo">🐾</span>'); if ((x.sacs || []).length) picto.push('<span class="cr-emo">🎒</span>');
+        if (!picto.length) picto.push('<span class="cr-emo">🤷</span>');
+      }
+      var nomA = M.nomIA(C, P) || __("L'IA");
+      h += '<div class="cr-scene" style="--c:' + c + '">' + persoExp(b, i, x.mort) +
+        (x.mort ? '<p class="cr-silence">' + esc(rep) + "</p>" : reg === "mimes" ? '<div class="cr-bulle cr-mime">' + picto.join("") + "</div>" : '<div class="cr-bulle"><p>' + esc(rep) + "</p></div>") + "</div>";
+      if (!x.mort && reg === "mimes") h += '<div class="cr-alyca">' + svgNarrateur("alyca", 40) + "<p><b>" + esc(__("{n} traduit :", { n: nomA })) + "</b> " + esc(rep) + "</p></div>";
+      if (!x.mort) {
+        if (x.acc) cartes.push(carteDec('<span class="cr-emo">🤕</span><span><b>' + __("Blessé") + "</b><small>" + esc((CAUSES_EXP[x.acc.cause] || CAUSES_EXP.chute)(x.acc)) + "</small></span>", d++));
+        if (x.objet) cartes.push(carteDec('<svg viewBox="-14 -14 28 28" width="48" height="48" aria-hidden="true">' + (DESSINS_QUETE[x.objet] || "") + "</svg><span><b>" + esc(nomQuete(x.objet)) + "</b><small>" + __("Rapporté au village") + "</small></span>", d++));
+        (x.sacs || []).forEach(function (k) { cartes.push(carteDec('<span class="cr-emo">🎒</span><span><b>' + __("Le sac d'un disparu") + "</b><small>" + esc((k.objets || []).map(nomQuete).concat(k.baies ? [__("des baies")] : [], k.viande ? [__("de la viande")] : []).join(", ") || __("vide")) + "</small></span>", d++)); });
+        (x.zones || []).forEach(function () { cartes.push(carteDec('<span class="cr-emo">🐾</span><span><b>' + __("Zone de chasse") + "</b><small>" + __("Cerclée de rouge sur la carte") + "</small></span>", d++)); });
+        (x.grottes || []).forEach(function (g) { cartes.push(carteDec('<span class="cr-emo">🕳</span><span><b>' + esc(nomGrotte(g)) + "</b><small>" + __("Une entrée de grotte") + "</small></span>", d++)); });
+        Object.keys(x.faune || {}).concat(x.flore || []).forEach(function (id) {
+          var e = etatEsp(id), neuf = b.nouvelles.indexOf(id) >= 0, ok = e >= 2, peut = !ok && M.especeEssayable(P, id, maintenant());
+          cartes.push(carteDec(imgEspece(id, 48, Math.max(1, e)) + "<span><b>" + esc(nomEspece(id)) + ((x.faune || {})[id] > 1 ? " ×" + x.faune[id] : "") + "</b><small>" + (ok ? __("Dans ta collection") : neuf ? __("Nouvelle, en silhouette") : __("En silhouette")) + "</small></span>" +
+            (ok ? "" : peut ? '<button type="button" class="btn sec" data-esp="' + esc(id) + '">' + __("Répondre") + "</button>" : '<small class="cr-demain">' + __("Demain") + "</small>"), d++));
+        });
+        if (!cartes.length) cartes.push(carteDec('<span class="cr-emo">🌫</span><span><b>' + __("Rien de notable") + "</b><small>" + __("Du brouillard et des cailloux") + "</small></span>", d++));
+      }
+      h += '<div class="cr-decs">' + cartes.join("") + "</div>";
+      return h + '<button type="button" class="btn large" data-a="cr-suiv">' + (i + 1 < b.n ? __("Explorateur suivant ›") : __("Voir le bilan")) + "</button>";
+    }
+    // Sur la carte, le chemin de l'explorateur présenté ressort ; la vue le cadre.
+    function focusTrace(i) {
+      var g = svg.querySelector(".ex-traces"); if (!g) return;
+      [].forEach.call(g.querySelectorAll("[data-i]"), function (n) { n.classList.toggle("dim", i != null && +n.getAttribute("data-i") !== i); });
+      var x = i != null && rapport && rapport.ex[i]; if (!x || !x.pts || x.pts.length < 2) { appliquer(); return; }
+      var bx = [Infinity, Infinity, -Infinity, -Infinity]; x.pts.forEach(function (p) { bx[0] = Math.min(bx[0], p[0]); bx[1] = Math.min(bx[1], p[1]); bx[2] = Math.max(bx[2], p[0]); bx[3] = Math.max(bx[3], p[1]); });
+      bx[0] = Math.min(bx[0], FX); bx[1] = Math.min(bx[1], FY); bx[2] = Math.max(bx[2], FX); bx[3] = Math.max(bx[3], FY);
+      var bb = base(), mn = F < 1 ? 70 : 420, lw = Math.max(bx[2] - bx[0], mn), lh = Math.max(bx[3] - bx[1], mn);
+      S.x = (bx[0] + bx[2]) / 2; S.y = (bx[1] + bx[3]) / 2; S.k = Math.max(1 / ILE_K, Math.min(KMAX, bb.w / (lw * 1.3), bb.h / (lh * 1.3))); appliquer();
     }
     // Le registre des expéditions (Victor, 2026-12-17 : « recenser et pouvoir retrouver les bilans d'explorateurs »).
     function htmlBilans() {

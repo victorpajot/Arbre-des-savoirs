@@ -5670,6 +5670,7 @@
       }
      }
     },
+    "explorateurs": {"type": "object", "additionalProperties": false, "description": "Répliques des explorateurs au retour d'expédition (Victor, 2026-12-17) : registres par âge (mimes traduits par Alyca, paroles, savants), répliques par catégorie ({espece}, {objet}, {grotte}, {n}), et le silence pour un disparu ({ou}).", "properties": {"registres": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["de", "id"], "properties": {"de": {"type": "integer", "minimum": 0}, "id": {"type": "string"}}}}, "repliques": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/texte"}}}}, "disparu": {"type": "object", "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/texte"}}}}},
     "arbre_mythes": {
      "type": "object", "additionalProperties": false, "required": ["nom", "branches"],
      "description": "Victor (2026-11-17) : un arbre qui rassemble les mythologies des grottes. La racine et les branches citent des zones de grottes ; une feuille par récit entendu.",
