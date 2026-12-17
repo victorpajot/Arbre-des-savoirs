@@ -2691,19 +2691,148 @@
     var offerte = !partie.torche, prix = offerte ? 0 : R.prix;
     return { prix: prix, offerte: offerte, feu: feu, possible: feu && solde >= prix, fuite: R.fuite || 0, calme: R.calme || 0, surprise: R.surprise || 0, repere: R.repere || 0 };
   }
-  // Victor (2026-11-25) : ne pas avoir à explorer la carte. Contre des crédits, les habitants rapportent d'un coup tous
-  // les objets qui manquent à une quête. Prix : regles.coursier.objet par objet manquant.
-  function coursierIle(contenu, partie, id) {
-    var R = modeIle(partie) && contenu.ile && contenu.ile.regles && contenu.ile.regles.coursier, q = R && queteIle(contenu, partie, id);
-    if (!q || q.complete) return null;
-    var prix = q.reste * R.objet, solde = partie.credits ? partie.credits.solde : 0;
-    return { id: id, reste: q.reste, prix: prix, possible: solde >= prix };
+  // Victor (2026-12-17) : « changer l'option pour envoyer un explorateur. Elle doit être moins chère et on doit
+  // pouvoir choisir le nombre d'explorateurs à envoyer. » Elle remplace le coursier (20 crédits par objet, sûr) :
+  // un prix par explorateur (regles.expedition.prix), de 1 à `max` explorateurs, pris parmi les adultes (puis les
+  // anciens), sans jamais vider l'île (les deux derniers habitants restent).
+  function reglesExpedition(contenu) { return (contenu.ile && contenu.ile.regles && contenu.ile.regles.expedition) || null; }
+  function expeditionIle(contenu, partie, n) {
+    var R = modeIle(partie) && reglesExpedition(contenu); if (!R) return null;
+    var pop = partie.population || { e: 0, a: 0, v: 0 }, dispo = Math.max(0, Math.min(pop.a + pop.v, pop.e + pop.a + pop.v - 2));
+    var max = Math.min(R.max, dispo), k = Math.max(1, Math.min(max || 1, Math.round(n || 1))), solde = partie.credits ? partie.credits.solde : 0;
+    return { n: k, max: max, prix: k * R.prix, unitaire: R.prix, possible: max >= 1 && solde >= k * R.prix };
   }
-  function payerCoursier(contenu, partie, id, t) {
-    var K = coursierIle(contenu, partie, id); if (!K || !K.possible) return null;
-    partie.credits.solde -= K.prix;
-    queteIle(contenu, partie, id).objets.forEach(function (o) { if (!o.pris) ramasserIle(contenu, partie, id, o.id, t); });
-    return { ok: true, prix: K.prix, solde: partie.credits.solde, quete: queteIle(contenu, partie, id) };
+  // Le brouillard qui se souvient (Victor, 2026-12-17) : « si un explorateur passe à un endroit, son opacité doit
+  // diminuer de 20 % à chaque fois ». La carte est une grille (l × h cases de `pas` unités) ; chaque case compte les
+  // passages, de 0 (brouillard plein) à `passages` (dégagée : 5 fois 20 %). Dans la sauvegarde, la grille est
+  // compressée par plages (partie.brume.d : « valeur, longueur en base 36 », séparées par des virgules).
+  var BRUME_CACHE = typeof WeakMap === "function" ? new WeakMap() : null;
+  function brumeIle(contenu, partie, l, h, pas) {
+    var R = reglesExpedition(contenu), B = partie.brume, top = (R && R.passages) || 5;
+    if (!B || B.l !== l || B.h !== h || B.pas !== pas) { B = partie.brume = { l: l, h: h, pas: pas, d: "" }; }
+    var c = BRUME_CACHE && BRUME_CACHE.get(partie);
+    if (c && c.d === B.d && c.g.length === l * h) return { l: l, h: h, pas: pas, g: c.g, max: top };
+    var g = new Uint8Array(l * h), i = 0;
+    (B.d || "").split(",").forEach(function (r) { if (!r) return; var v = +r[0], k = parseInt(r.slice(1), 36) || 0; if (v) g.fill(v, i, Math.min(g.length, i + k)); i += k; });
+    if (BRUME_CACHE) BRUME_CACHE.set(partie, { d: B.d, g: g });
+    return { l: l, h: h, pas: pas, g: g, max: top };
+  }
+  function encoderBrume(g) {
+    var o = [], v = g[0], k = 0;
+    for (var i = 0; i < g.length; i++) { if (g[i] === v) { k++; continue; } o.push(v + k.toString(36)); v = g[i]; k = 1; }
+    if (k && v) o.push(v + k.toString(36));
+    return o.join(",");
+  }
+  // Un passage : chaque case du disque de rayon r autour de chaque point compte une fois (même si le chemin y repasse).
+  // `deja` (facultatif) : les cases déjà comptées pendant cette sortie, pour qu'un explorateur qui piétine ne dégage pas
+  // tout d'un coup. Renvoie le nombre de cases éclaircies.
+  function eclaircirBrume(contenu, partie, l, h, pas, points, r, deja) {
+    var B = brumeIle(contenu, partie, l, h, pas), vus = deja || {}, n = 0, rc = Math.max(0, r / pas);
+    points.forEach(function (p) {
+      var ci = p[0] / pas, cj = p[1] / pas;
+      for (var j = Math.max(0, Math.floor(cj - rc)); j <= Math.min(h - 1, Math.ceil(cj + rc)); j++)
+        for (var i = Math.max(0, Math.floor(ci - rc)); i <= Math.min(l - 1, Math.ceil(ci + rc)); i++) {
+          if ((i + 0.5 - ci) * (i + 0.5 - ci) + (j + 0.5 - cj) * (j + 0.5 - cj) > rc * rc + 0.5) continue;
+          var k = j * l + i; if (vus[k]) continue; vus[k] = 1;
+          if (B.g[k] < B.max) { B.g[k]++; n++; }
+        }
+    });
+    if (n) { partie.brume.d = encoderBrume(B.g); if (BRUME_CACHE) BRUME_CACHE.set(partie, { d: partie.brume.d, g: B.g }); }
+    return n;
+  }
+  // L'expédition (Victor, 2026-12-17) : les explorateurs partent, chacun vers un but tiré au sort. Les poids suivent
+  // les lieux des éléments de quête (regles.expedition.poids : un objet manquant pèse plus qu'une grotte pas encore
+  // trouvée, qui pèse plus qu'un coin au hasard). Ils reviennent avec un compte rendu de ce qu'ils ont croisé, tiré
+  // dans la bibliothèque (faune et flore vivantes à cet âge, selon le milieu de chaque étape du chemin), et des
+  // grottes qu'ils ont longées. Ils peuvent avoir un accident, et en mourir.
+  // `terrain` vient de l'écran, qui seul connaît la carte : { W, H, quete (id de la quête en cours), cibles: [{ type: "objet"|"grotte", id, x, y }],
+  // route(cible, alea) → { pts: [[x, y]…] (l'aller), milieux: [[noms]…] (un par étape), grottes: [ids], cote: étapes
+  // près de la côte, atteint: bool, sacs: [{ id, etape }] (sacs perdus longés) }, brume: { l, h, pas, r } }. `alea` : une fonction 0..1 (Math.random par défaut).
+  function envoyerExplorateurs(contenu, partie, n, terrain, t, alea) {
+    var K = expeditionIle(contenu, partie, n); if (!K || !K.possible || !terrain) return null;
+    var R = reglesExpedition(contenu), rnd = alea || Math.random, P = R.poids || {};
+    partie.credits.solde -= K.prix; partie.maj = t;
+    ile(contenu, partie, t);
+    var S = partie.ressources || {}, E = S.especes || {}, rang = rangIle(contenu, partie);
+    var vivantes = especesIle(contenu).filter(function (x) { return E[x.id] > 0 && especePresente(x, rang); });
+    var q = terrain.quete ? queteIle(contenu, partie, terrain.quete) : null;
+    var pris = {}, rapport = [], perdus = 0, repris = {};
+    function cleSac(k) { return k.x + "," + k.y + "," + k.t; }
+    function sacDe(id) { return (partie.sacsPerdus || []).filter(function (k) { return cleSac(k) === id; })[0] || null; }
+    function tirer(L) { var tot = L.reduce(function (s, x) { return s + x[1]; }, 0); if (!(tot > 0)) return null; var r = rnd() * tot; for (var i = 0; i < L.length; i++) { r -= L[i][1]; if (r <= 0) return L[i][0]; } return L[L.length - 1][0]; }
+    for (var e = 0; e < K.n; e++) {
+      // Le but : un objet de quête encore au sol (moins s'il est déjà visé par un autre), une grotte, ou au hasard.
+      var choix = [[null, P.hasard || 1]];
+      (terrain.cibles || []).forEach(function (c) {
+        if (c.type === "objet" && !pris[c.id]) choix.push([c, (P.objet || 4) / (1 + rapport.filter(function (x) { return x.cible === c; }).length)]);
+        if (c.type === "grotte" && !grotteTrouvee(partie, c.id)) choix.push([c, P.grotte || 1.5]);
+        // Victor (2026-12-17) : le sac d'un explorateur mort est aussi un but (et on le ramasse en passant à côté).
+        if (c.type === "sac" && !repris[c.id] && sacDe(c.id)) choix.push([c, (P.sac || 3) / (1 + rapport.filter(function (x) { return x.cible === c; }).length)]);
+      });
+      var cible = tirer(choix), r = terrain.route(cible, rnd) || { pts: [], milieux: [], grottes: [], cote: 0, atteint: false };
+      // Les rencontres, étape par étape : une chance sur `rencontre` de croiser une espèce du milieu, plus souvent
+      // les plus nombreuses. Une bête dangereuse croisée rend l'accident plus probable.
+      var faune = {}, flore = {}, dangers = [];
+      (r.milieux || []).forEach(function (ms) {
+        if (rnd() >= (R.rencontre || 0.35)) return;
+        var L = vivantes.filter(function (x) { return ms.indexOf(x.milieu) >= 0; }).map(function (x) { return [x, Math.max(0.05, Math.min(1, E[x.id] / x.max))]; });
+        var x = tirer(L); if (!x) return;
+        if (estPlante(x)) flore[x.id] = 1; else { faune[x.id] = (faune[x.id] || 0) + 1; if (x.danger && dangers.indexOf(x.id) < 0) dangers.push(x.id); }
+      });
+      var etapes = Math.max(1, (r.pts || []).length), marais = (r.milieux || []).some(function (ms) { return ms.indexOf("marais") >= 0; });
+      var risque = (R.accident || 0) + dangers.length * (R.danger || 0) + Math.min(R.cote_max || 0, (r.cote || 0) * (R.cote || 0)) + (marais ? R.marais || 0 : 0);
+      var acc = null;
+      if (rnd() < risque) {
+        // Où : un point de l'aller ou du retour ; la cause suit ce qui a été croisé.
+        var ou = Math.floor(rnd() * etapes * 2), causes = [];
+        dangers.forEach(function (d) { causes.push(["bete", 3, d]); }); if (r.cote) causes.push(["cote", 2]); if (marais) causes.push(["marais", 2]); causes.push(["chute", 1]); causes.push(["egare", 1]);
+        var cz = tirer(causes.map(function (c) { return [c, c[1]]; }));
+        acc = { cause: cz[0], espece: cz[2] || null, aller: ou < etapes, etape: ou < etapes ? ou : 2 * etapes - 1 - ou, mort: cz[0] === "bete" ? rnd() < (R.mortel_bete || 0.8) : rnd() < (R.mortel || 0.5) };
+      }
+      var arrive = !acc || !acc.aller, objet = null, rate = false;
+      if (cible && cible.type === "objet" && r.atteint && arrive) { if (rnd() < (R.trouve || 0.75)) { objet = cible.id; pris[cible.id] = 1; } else rate = true; }
+      var grottes = (r.grottes || []).filter(function (g, i, a) { return a.indexOf(g) === i; });
+      if (acc && acc.aller) grottes = grottes.filter(function (g) { return (r.grottesEtape || {})[g] != null && r.grottesEtape[g] <= acc.etape; });
+      // Les sacs perdus qu'il croise (avant un éventuel accident à l'aller) : il les reprend, et nul autre après lui.
+      var sacs = [];
+      (r.sacs || []).forEach(function (sk) { var k = sacDe(sk.id); if (!k || repris[sk.id] || (acc && acc.aller && sk.etape > acc.etape)) return; repris[sk.id] = 1; sacs.push(k); });
+      if (sacs.length) partie.sacsPerdus = (partie.sacsPerdus || []).filter(function (k) { return sacs.indexOf(k) < 0; });
+      var x = { cible: cible, but: cible ? cible.type : "hasard", sacs: sacs, fin: r.pts && r.pts.length ? r.pts[r.pts.length - 1] : null, pts: r.pts || [], atteint: !!r.atteint, faune: faune, flore: Object.keys(flore), grottes: grottes, objet: objet, rate: rate, accident: acc, mort: false, sac: null };
+      // Le brouillard s'éclaircit le long du chemin parcouru, aller et retour (ou jusqu'à l'accident).
+      if (terrain.brume) {
+        var B = terrain.brume, pts = r.pts || [], vus = {};
+        var parcours = acc && acc.mort ? (acc.aller ? pts.slice(0, acc.etape + 1) : pts.concat(pts.slice(acc.etape).reverse())) : pts;
+        x.eclaircies = eclaircirBrume(contenu, partie, B.l, B.h, B.pas, parcours, B.r, vus);
+      }
+      if (acc && acc.mort) {
+        var pm = perdreExplorateur(contenu, partie, t);
+        if (pm && pm.perdu) {
+          x.mort = true; perdus++;
+          var lieu = pts && pts.length ? pts[Math.max(0, Math.min(pts.length - 1, acc.etape))] : null;
+          // Ce qu'il portait (son objet, les sacs repris en route) tombe avec lui, dans un seul sac.
+          var obj = (objet ? [objet] : []), bai = [], via = 0;
+          sacs.forEach(function (k) { (k.objets || []).forEach(function (o) { if (obj.indexOf(o) < 0) obj.push(o); }); (k.baies || []).forEach(function (b) { if (bai.indexOf(b) < 0) bai.push(b); }); via += k.viande || 0; });
+          if ((obj.length || bai.length || via) && lieu) { x.sac = { x: Math.round(lieu[0] / terrain.W * 1000) / 1000, y: Math.round(lieu[1] / terrain.H * 1000) / 1000, objets: obj, baies: bai, viande: via, t: t + e }; partie.sacsPerdus = (partie.sacsPerdus || []).concat([x.sac]); }
+          if (objet) delete pris[objet];
+        } else acc.mort = false;
+      }
+      rapport.push(x);
+    }
+    // Ce que les survivants rapportent compte au retour : objets ramassés, espèces vues (en silhouette), grottes repérées.
+    var trouves = [], vues = [], grottesT = [];
+    rapport.forEach(function (x) {
+      if (x.mort) return;
+      if (x.objet && q && !x.sac) { var rr = ramasserIle(contenu, partie, q.id, x.objet, t); if (rr) trouves.push(x.objet); }
+      x.sacs.forEach(function (k) {
+        (k.objets || []).forEach(function (o) { if (q && ramasserIle(contenu, partie, q.id, o, t)) trouves.push(o); });
+        var cb = (k.baies || []).length ? cueillirBaies(contenu, partie, k.baies, t) : null, cv = k.viande ? rapporterViande(contenu, partie, k.viande, t) : null;
+        x.nourriture = (x.nourriture || 0) + (cb ? cb.nourriture : 0) + (cv ? cv.nourriture : 0);
+      });
+      Object.keys(x.faune).concat(x.flore).forEach(function (id) { var o = observerEspece(contenu, partie, id, t); if (o && o.nouveau) vues.push(id); });
+      x.grottes.forEach(function (g) { var tg = trouverGrotte(contenu, partie, g, t); if (tg && grottesT.indexOf(g) < 0) grottesT.push(g); });
+    });
+    partie.expeditions = (partie.expeditions || 0) + 1;
+    return { n: K.n, prix: K.prix, solde: partie.credits.solde, explorateurs: rapport, perdus: perdus, trouves: trouves, nouvelles: vues, grottes: grottesT, quete: q ? queteIle(contenu, partie, q.id) : null };
   }
   function prendreTorche(contenu, partie, t) {
     var T = torcheIle(contenu, partie); if (!T || !T.possible) return null;
@@ -6175,7 +6304,7 @@
     repliqueDuJour: repliqueDuJour,
     themeDe: themeDe, themeCase: themeCase, themeEpreuve: themeEpreuve,
     masqueActuel: masqueActuel, masqueDebloque: masqueDebloque, masquePourTon: masquePourTon, aparte: aparte,
-    coursierIle: coursierIle, payerCoursier: payerCoursier, matricule: matricule, prologue: prologue, griot: griot, griotVisible: griotVisible, chanterGriot: chanterGriot, chansonGriot: chansonGriot, surnomGriot: surnomGriot, jalonsGriot: jalonsGriot, gloiresIle: gloiresIle, suivreGloire: suivreGloire, choixIA: choixIA, quizIle: quizIle, serieProposable: serieProposable, lancerSerie: lancerSerie, abandonnerSerie: abandonnerSerie, serieReprenable: serieReprenable, reprendreSerie: reprendreSerie, serieEnCours: serieEnCours, casesParTour: casesParTour, derniereCase: derniereCase, arbreFini: arbreFini, tirerEvenement: tirerEvenement, choixArbre: choixArbre, tarifSucces: tarifSucces, tenterUltimatum: tenterUltimatum, repondreUltimatum: repondreUltimatum, exigence: exigence, retirerNiveaux: retirerNiveaux, agacerIA: agacerIA, potPossible: potPossible, corrompre: corrompre, dateAtteinte: dateAtteinte, humeur: humeur, revisionEnCours: revisionEnCours, compARevisier: compARevisier, arbreOuvert: arbreOuvert, specialDe: specialDe, ennemisPlateau: ennemisPlateau, tirerDuel: tirerDuel, terminerDuel: terminerDuel,
+    expeditionIle: expeditionIle, envoyerExplorateurs: envoyerExplorateurs, brumeIle: brumeIle, eclaircirBrume: eclaircirBrume, matricule: matricule, prologue: prologue, griot: griot, griotVisible: griotVisible, chanterGriot: chanterGriot, chansonGriot: chansonGriot, surnomGriot: surnomGriot, jalonsGriot: jalonsGriot, gloiresIle: gloiresIle, suivreGloire: suivreGloire, choixIA: choixIA, quizIle: quizIle, serieProposable: serieProposable, lancerSerie: lancerSerie, abandonnerSerie: abandonnerSerie, serieReprenable: serieReprenable, reprendreSerie: reprendreSerie, serieEnCours: serieEnCours, casesParTour: casesParTour, derniereCase: derniereCase, arbreFini: arbreFini, tirerEvenement: tirerEvenement, choixArbre: choixArbre, tarifSucces: tarifSucces, tenterUltimatum: tenterUltimatum, repondreUltimatum: repondreUltimatum, exigence: exigence, retirerNiveaux: retirerNiveaux, agacerIA: agacerIA, potPossible: potPossible, corrompre: corrompre, dateAtteinte: dateAtteinte, humeur: humeur, revisionEnCours: revisionEnCours, compARevisier: compARevisier, arbreOuvert: arbreOuvert, specialDe: specialDe, ennemisPlateau: ennemisPlateau, tirerDuel: tirerDuel, terminerDuel: terminerDuel,
     faveurIA: faveurIA, radoucirIA: radoucirIA, jeuFerme: jeuFerme, purger: purger, questionRattrapage: questionRattrapage, repondreRattrapage: repondreRattrapage, themesCorvee: themesCorvee, fichesImposees: fichesImposees, piegeIA: piegeIA, masquesDuJour: masquesDuJour, sansMasque: sansMasque, selonMode: selonMode, reglesDuJour: reglesDuJour, questionsQuiz: questionsQuiz, seuilAtome: seuilAtome,
     anneeIle: anneeIle, especesIle: especesIle, especeDe: especeDe, etatEspeces: etatEspeces, observerEspece: observerEspece, especeEssayable: especeEssayable, repondreEspece: repondreEspece, especesConnues: especesConnues, rangIle: rangIle, especePresente: especePresente, estPlante: estPlante, urgencesIle: urgencesIle, trierBesoins: trierBesoins, gibierIle: gibierIle, abattreIle: abattreIle, rapporterViande: rapporterViande, epreuvesBloquees: epreuvesBloquees, atomeSauvage: atomeSauvage, tirerCombat: tirerCombat, astuceNumero: astuceNumero, atomeDit: atomeDit, lectureCouches: lectureCouches, dessinCouches: dessinCouches, COULEURS_COUCHES: COULEURS_COUCHES, terminerCombat: terminerCombat, laisserPartir: laisserPartir, acheter: acheter, duelBloquant: duelBloquant, piegeEnAttente: piegeEnAttente, masterclassImposee: masterclassImposee, masterclassLue: masterclassLue, questionPiege: questionPiege, repondrePiege: repondrePiege, choisirSuite: choisirSuite, ilePresente: ilePresente, exodeIle: exodeIle, placesIle: placesIle, modeIle: modeIle, chercherMateriau: chercherMateriau, defiIle: defiIle, construireIle: construireIle, etatAmenagement: etatAmenagement, agesIle: agesIle, conditionRemplie: conditionRemplie, savoirOuvertIle: savoirOuvertIle, reglerEffort: reglerEffort, chantierExceptionnel: chantierExceptionnel, annonceAlea: annonceAlea, preparerAlea: preparerAlea, forcerAlea: forcerAlea, ressourcesIle: ressourcesIle, visitesIle: visitesIle, repondreVisiteur: repondreVisiteur, passerAge: passerAge, epreuveIle: epreuveIle, epreuveFaite: epreuveFaite, perdreExplorateur: perdreExplorateur, baiesIle: baiesIle, cueillirBaies: cueillirBaies, repererSite: repererSite, siteRefuse: siteRefuse, epreuvesEnAttente: epreuvesEnAttente, queteIle: queteIle, ramasserIle: ramasserIle, reussirEpreuve: reussirEpreuve, grotteIle: grotteIle, grottesIle: grottesIle, arbreMythes: arbreMythes, trouverGrotte: trouverGrotte, grotteRequise: grotteRequise, visiterGrotte: visiterGrotte, torcheIle: torcheIle, prendreTorche: prendreTorche, sursisIle: sursisIle, ecoulerSursis: ecoulerSursis, gameOverIle: gameOverIle, entendreGrotte: entendreGrotte, troublesIle: troublesIle, questionQuartier: questionQuartier, ouvrirQuartier: ouvrirQuartier, niveauxIle: niveauxIle, chasserParasites: chasserParasites, objectifIle: objectifIle, ile: ile, etatInstallation: etatInstallation, listeDonjons: listeDonjons, donjonDe: donjonDe, donjonOuvert: donjonOuvert, donjonsOuverts: donjonsOuverts, arbreReussi: arbreReussi, etatDonjon: etatDonjon, bilanDonjon: bilanDonjon, atelierCourant: atelierCourant, piecesEnPanne: piecesEnPanne, entrerDonjon: entrerDonjon, epreuveAtelier: epreuveAtelier, verifierEpreuve: verifierEpreuve, questionsAtelier: questionsAtelier, finirAtelier: finirAtelier, questionBug: questionBug, chasserBug: chasserBug, allumer: allumer, repliqueDonjon: repliqueDonjon, listeProces: listeProces, procesDe: procesDe, procesOuvert: procesOuvert, etatProces: etatProces, maxSalle: maxSalle, itemsSalle: itemsSalle, optionsEchange: optionsEchange, votesJury: votesJury, salleProces: salleProces, entrerProces: entrerProces, repondreSalle: repondreSalle, scoreProces: scoreProces, verdictProces: verdictProces, repliqueProces: repliqueProces, entreesDonjons: entreesDonjons, dessinerParcours: dessinerParcours, formeParcours: formeParcours, bornesBonusJouer: bornesBonusJouer, emplettesIA: emplettesIA, empletteAVoir: empletteAVoir, utiliser: utiliser, enPoche: enPoche, joker: joker, relancerAtome: relancerAtome, enRayon: enRayon, boutique: boutique, articleDe: articleDe, arbreAchete: arbreAchete, estCapture: estCapture, texteMasse: texteMasse,
     ficheBestiaire: ficheBestiaire, cadeauPossible: cadeauPossible, donnerObjet: donnerObjet, surnom: surnom, tirerButin: tirerButin, butinOuvert: butinOuvert, chanceButin: chanceButin, savantActuel: savantActuel, rencontrer: rencontrer, rencontre: rencontre, tenterFarce: tenterFarce, farceActive: farceActive, rendreVisage: rendreVisage, nomIA: nomIA,

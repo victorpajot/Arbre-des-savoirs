@@ -1385,6 +1385,11 @@ svg.grille .interro { transition: opacity .3s; }
 .ex-haut { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 8px 16px; color: #fff; font-size: 17px; text-shadow: 0 1px 3px rgba(0,0,0,.5); pointer-events: none; }
 .ex-x, .ex-zoom button { pointer-events: auto; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--surface); color: var(--text); font-size: 26px; font-weight: 700; line-height: 1; box-shadow: 0 2px 8px rgba(0,0,0,.3); cursor: pointer; }
 .explorer .ex-x { color: #20222E; background: #fff; text-shadow: none; font-family: system-ui, sans-serif; } .ex-zoom { position: absolute; right: 8px; top: calc(70px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.ex-envoi { display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; } .ex-envoi > span { flex: 1; font-size: 17px; font-weight: 700; } .ex-envoi small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); line-height: 1.3; } .ex-nb { display: flex; align-items: center; gap: 6px; } .ex-bas .ex-nb .btn { width: 44px; height: 44px; padding: 0; font-size: 22px; } .ex-nb b { min-width: 28px; text-align: center; font-size: 22px; }
+.ex-cr-tete p { font-size: 17px; margin: 4px 0 10px; } .ex-cr { border: 2px solid var(--line); border-left-width: 6px; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; } .ex-cr.mort { background: rgba(217,43,43,.07); } .ex-cr p { margin: 4px 0; font-size: 17px; line-height: 1.35; } .ex-cr-t { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; } .ex-cr-t span { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.ex-cr-acc { color: #B5531F; font-weight: 700; } .ex-cr-acc.mort { color: #D92B2B; } .ex-cr-ok { color: var(--good); font-weight: 700; } .ex-cr-rien { color: var(--muted); font-style: italic; } .ex-cr-l { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; } .ex-cr-l > b { width: 100%; font-size: 15px; }
+.ex-esp-cr { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; border-radius: 10px; background: var(--card, rgba(0,0,0,.04)); border: 1px solid var(--line); font-size: 15px; } .ex-esp-cr img { image-rendering: pixelated; max-height: 34px; width: auto; } .ex-esp-cr small { display: block; font-size: 12px; color: #E0A800; font-weight: 800; text-transform: uppercase; } .ex-esp-cr.neuf { border-color: #E0A800; }
+.ex-trace { opacity: 0; animation: ex-trace .9s ease-out forwards; } @keyframes ex-trace { to { opacity: .95; } }
 .ex-bas { flex: none; background: var(--bg); padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); max-height: 46vh; overflow-y: auto; box-shadow: 0 -4px 14px rgba(0,0,0,.25); }
 .ex-msg { font-size: 17px; line-height: 1.4; margin-bottom: 8px; } .ex-liste li.perdu { border-style: dashed; border-color: #B5531F; } .ex-liste li.perdu small { color: #B5531F; font-weight: 700; } .explorer.pose .ile-marcheur, .explorer.pose .ex-scene { display: none !important; } .ex-avis { position: absolute; left: 16px; right: 16px; top: 34%; z-index: 6; display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; background: #1B1D2A; color: #fff; border: 2px solid #F2B632; box-shadow: 0 8px 28px rgba(0,0,0,.45); } .ex-avis span { font-size: 30px; line-height: 1; } .ex-avis p { margin: 0; font-size: 19px; line-height: 1.4; font-weight: 700; } .ex-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .ex-liste li { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-radius: 10px; border: 2px dashed var(--line); } .ex-liste li svg { flex: none; } .ex-liste li.ok { border-style: solid; border-color: var(--good); } .ex-liste li:not(.ok) svg { filter: grayscale(1); opacity: .45; }
@@ -3015,7 +3020,7 @@ function demarrerJeu() {
       if (toile.width !== w || toile.height !== h) { toile.width = w; toile.height = h; }
       var T = I.quartiers.filter(function (q) { return (q.fonde || q.camp) && q.position; }).map(function (q) { return [(q.position[0] * ILE_W - x0) * e, (q.position[1] * ILE_H + 4 * FQ - y0) * e, 96 * FQ * e]; });
       if (X) T.push([(X.x - x0) * e, (X.y - 4 * F - y0) * e, vueExp() * 1.9 * e]);  // 4·F : le haut du corps, à l'échelle du vivant
-      peindreBrouillard(toile.getContext("2d"), w, h, T);
+      peindreBrouillard(toile.getContext("2d"), w, h, T, { x0: x0, y0: y0, e: e });
     }
     var S = { x: ILE_W / 2, y: ILE_H / 2, k: 1 / ILE_K }, KMAX = 12 / F, message = "";
     // Victor (2026-11-14, soir) : « pourquoi tu ne redessines pas que ce qui est visible ? ». Le navigateur ne peint pas
@@ -3237,16 +3242,20 @@ function demarrerJeu() {
     }
     function panneau(fini) {
       var q = queteActive(), h = "";
+      if (rapport) { bas.innerHTML = htmlRapport(rapport); bas.scrollTop = 0; bas.querySelector('[data-a="cr-ok"]').onclick = fermerRapport; return; }
       if (fini) h = '<div class="ex-msg">' + esc(message) + "</div>" + blocQuete(fini, false).replace('class="ile-passage"', 'class="ile-passage ex-quete"') + '<button type="button" class="btn large" data-a="go">' + __("Épreuve unique : ") + esc(tx(M.epreuveIle(C, fini.id).nom)) + "</button>";
       else {
         var sites = foyer ? sitesAFaire() : [], prets = sitesPrets(), BA = foyer ? M.baiesIle(C, P, maintenant()) : null, nba = BA ? BA.reste - (X ? X.baies.length : 0) : 0;
         h = '<div class="ex-msg">' + esc(message || (!foyer ? (q ? __("Zoome : ce que tu cherches ne se voit que de près.") : __("Rien à chercher pour l'instant. Zoome pour voir ton île de près.")) : q ? __("Le brouillard cache l'île. Envoie un explorateur : il ne voit qu'autour de lui, et il n'est pas seul là-dedans.") :
           sites.length ? __("Un quartier attend son emplacement. Envoie un explorateur, choisis l'endroit, puis reviens le dire au village.") : nba ? __("Des baies ont mûri quelque part dans le brouillard. Un explorateur peut aller les cueillir.") : __("Rien à chercher pour l'instant. Le brouillard garde le reste de l'île."))) + "</div>" +
-          (foyer && !X && (q || sites.length || nba) ? '<button type="button" class="btn large" data-a="partir">' + __("Envoyer un explorateur") + "</button>" + boutonTorche() : "");
-        // Victor (2026-11-25) : un moyen de ne pas explorer. Contre des crédits, les habitants rapportent ce qui manque.
-        var KO = q && !X ? M.coursierIle(C, P, q.id) : null;
-        if (KO) h += '<button type="button" class="btn sec large ile-explorer" data-a="coursier"' + (KO.possible ? "" : " disabled") + ">🧺 " + (KO.reste > 1 ? __("Faire rapporter les {n} objets ({p} crédits)", { n: KO.reste, p: KO.prix }) : __("Faire rapporter l'objet manquant ({p} crédits)", { p: KO.prix })) + "</button>" +
-          (KO.possible ? "" : '<p class="note" style="font-size:15px;margin:6px 0 0">' + __("Il te manque {n} crédits pour ça.", { n: KO.prix - P.credits.solde }) + "</p>");
+          (foyer && !X && (q || sites.length || nba) ? '<button type="button" class="btn sec large" data-a="partir">🔍 ' + __("Guider un explorateur toi-même") + "</button>" + boutonTorche() : "");
+        // Victor (2026-12-17) : envoyer des explorateurs, moins cher que l'ancien coursier, autant qu'on veut (dans la
+        // limite des adultes), sans les guider. Ils reviennent avec un compte rendu ; certains ne reviennent pas.
+        var EK = foyer && !X ? M.expeditionIle(C, P, nbEnvoi) : null;
+        if (EK && EK.max >= 1) { nbEnvoi = EK.n;
+          h += '<div class="ex-envoi"><span>' + __("Explorateurs à envoyer") + '<small>' + __("Ils partent seuls et racontent ce qu'ils ont croisé. Tous ne reviennent pas.") + '</small></span><div class="ex-nb"><button type="button" class="btn sec" data-nb="-1" aria-label="' + __("Un de moins") + '"' + (EK.n <= 1 ? " disabled" : "") + '>−</button><b>' + EK.n + '</b><button type="button" class="btn sec" data-nb="1" aria-label="' + __("Un de plus") + '"' + (EK.n >= EK.max ? " disabled" : "") + ">+</button></div></div>" +
+            '<button type="button" class="btn large ile-explorer" data-a="envoi"' + (EK.possible ? "" : " disabled") + ">🧭 " + (EK.n > 1 ? __("Envoyer {n} explorateurs ({p} crédits)", { n: EK.n, p: EK.prix }) : __("Envoyer 1 explorateur ({p} crédits)", { p: EK.prix })) + "</button>" +
+            (EK.possible ? "" : '<p class="note" style="font-size:15px;margin:6px 0 0">' + __("Il te manque {n} crédits pour ça.", { n: EK.prix - P.credits.solde }) + "</p>"); }
         if (q) h += '<ul class="ex-liste">' + q.objets.map(function (o) {
           if (X && X.sac.indexOf(o.id) >= 0) return '<li class="sac"><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">' + (DESSINS_QUETE[o.id] || "") + "</svg><span><b>" + esc(tx(o.nom)) + "</b><small>" + __("dans le sac : à ramener") + "</small></span></li>";
           var ks = o.pris ? null : sacsPerdus().filter(function (k) { return k.objets.indexOf(o.id) >= 0; })[0];
@@ -3264,10 +3273,8 @@ function demarrerJeu() {
       var go = bas.querySelector('[data-a="go"]'); if (go) go.onclick = function () { fermer(); ouvrirEpreuveIle(fini.id); };
       var bp = bas.querySelector('[data-a="partir"]'); if (bp) bp.onclick = partir;
       var bto = bas.querySelector('[data-a="torche"]'); if (bto) bto.onclick = partirTorche;
-      var bco = bas.querySelector('[data-a="coursier"]'); if (bco) bco.onclick = function () {
-        var rc = M.payerCoursier(C, P, q.id, maintenant()); if (!rc) return;
-        sauver(); message = __("Les habitants ont tout rapporté au village. Tout y est."); objets(); panneau(rc.quete);
-      };
+      bas.querySelectorAll("[data-nb]").forEach(function (b2) { b2.onclick = function () { nbEnvoi += +b2.getAttribute("data-nb"); panneau(); }; });
+      var ben = bas.querySelector('[data-a="envoi"]'); if (ben) ben.onclick = envoyerExpedition;
       bas.querySelectorAll("[data-site]").forEach(function (b2) { b2.onclick = function () { planter(b2.getAttribute("data-site")); }; });
       bas.querySelectorAll("[data-ouvrir]").forEach(function (b2) { b2.onclick = function () { var idq = b2.getAttribute("data-ouvrir"); fermer(); ouvrirVerrouQuartier(idq); }; });
     }
@@ -3506,7 +3513,135 @@ function demarrerJeu() {
       var x = M.especeDe(C, id); message = __("Tu observes : {n}. Elle rejoint ta collection Nature, en silhouette : réponds à sa question pour lui rendre ses couleurs.", { n: tx(x.nom) }); panneau();
     }
     function habiller() { X.graine = 1 + Math.floor(Math.random() * 1e6); X.ee.setAttribute("class", "ex-explo"); X.ee.querySelector(".ex-corps").innerHTML = svgExplo(X.graine, X.torche); X.vue = "face"; X.vueMontree = null; X.marche = false; X.ev = [].slice.call(X.ee.querySelectorAll(".ex-v")); X.bt = [].slice.call(X.ee.querySelectorAll(".ex-baton")); X.coup = 0; X.cible = null; }
-    function finExpe() { cancelAnimationFrame(raf); X = null; masquer(); z.classList.remove("expe"); acteurs.innerHTML = ""; var pe = z.querySelector(".ex-perdu"); if (pe) pe.remove(); }
+    // ——— L'expédition sans guide (Victor, 2026-12-17) ———
+    // Chacun part du village vers son but (tiré par le moteur), à petits pas sur la terre praticable, en déviant un peu
+    // à chaque pas ; un obstacle (lac, ronces, mer) se contourne, et s'il n'y a pas de passage il fait demi-tour.
+    var rapport = null, nbEnvoi = 1;
+    function routeAuto(c, rnd) {
+      var st = F < 1 ? 1 : 6, dest = null;
+      if (c) dest = [c.x, c.y];
+      else for (var k0 = 0; k0 < 80 && !dest; k0++) { var a1 = rnd() * 6.2832, d1 = F < 1 ? 25 + rnd() * 90 : 120 + rnd() * 260, x1 = FX + Math.cos(a1) * d1, y1 = FY + Math.sin(a1) * d1; if (praticable(x1, y1)) dest = [x1, y1]; }
+      if (!dest) dest = [FX, FY];
+      var x = FX, y = FY, pts = [[x, y]], max = Math.ceil(Math.hypot(dest[0] - FX, dest[1] - FY) / st * 2.5) + 10, derive = 0, prec = null;
+      while (pts.length < max) {
+        var dx = dest[0] - x, dy = dest[1] - y, d = Math.hypot(dx, dy); if (d < st * 1.5) break;
+        derive = derive * 0.85 + (rnd() - 0.5) * 0.5; var a0 = Math.atan2(dy, dx) + derive, ok = false;
+        for (var k = 0; k < 15 && !ok; k++) { var a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.35, nx = x + Math.cos(a) * st, ny = y + Math.sin(a) * st;
+          if (praticable(nx, ny) && !(prec && Math.hypot(nx - prec[0], ny - prec[1]) < st * 0.5)) { prec = [x, y]; x = nx; y = ny; ok = true; } }
+        if (!ok) break; pts.push([x, y]);
+      }
+      // Une étape toutes les ~3 unités (une trentaine de mètres) : son milieu dit ce qu'on peut y croiser.
+      var tous = Math.max(1, Math.round((F < 1 ? 3 : 18) / st)), milieux = [], cote = 0, grottes = [], gEtape = {};
+      var G = M.grottesIle(C, P).filter(function (g) { return g.presente && g.position; }), sacs = [], vusSac = {}, rSac = Math.max(st * 3, 7 * F);
+      pts.forEach(function (p, i) {
+        sacsPerdus().forEach(function (k) { var id = k.x + "," + k.y + "," + k.t; if (!vusSac[id] && Math.hypot(k.x * ILE_W - p[0], k.y * ILE_H - p[1]) < rSac) { vusSac[id] = 1; sacs.push({ id: id, etape: i }); } });
+        G.forEach(function (g) { if (gEtape[g.id] == null && Math.hypot(g.position[0] * ILE_W - p[0], g.position[1] * ILE_H + 4 * FG - p[1]) < Math.max(st * 4, 10 * FG)) { gEtape[g.id] = i; grottes.push(g.id); } });
+        if (i % tous) return; var ms = milieuxEn(p[0], p[1]); if (ms.indexOf("estran") >= 0) cote++; milieux.push(ms);
+      });
+      var fin = pts[pts.length - 1];
+      return { pts: pts, milieux: milieux, cote: cote, grottes: grottes, grottesEtape: gEtape, sacs: sacs, atteint: Math.hypot(dest[0] - fin[0], dest[1] - fin[1]) < (c && c.type === "grotte" ? Math.max(st * 4, 10 * FG) : st * 3) };
+    }
+    // Les milieux de la bibliothèque à un endroit, lus comme pour les bêtes d'Explorer (masque OpenStreetMap).
+    function milieuxEn(x, y) {
+      var o = [];
+      if (!surTerre(x, y, 0.93)) o.push("estran", "mer");
+      if (surTerre(x, y, 0.97) && !surTerre(x, y, 0.88)) o.push("dune");
+      if (enBois(x, y)) o.push("foret");
+      if (enMarais(x, y)) o.push("marais");
+      var m = milieuIle(x, y);
+      Object.keys(MILIEU_BETE).forEach(function (k) { if ((m < 0 && k !== "foret") || MILIEU_BETE[k].indexOf(m) >= 0) if (o.indexOf(k) < 0) o.push(k); });
+      return o;
+    }
+    function terrainExpedition() {
+      var q = queteActive(), cibles = [], pas = brumePas();
+      if (q) q.objets.forEach(function (o) { if (o.pris || o.chasse || !o.position || auSol(o.id)) return; var p = posObjet(o); cibles.push({ type: "objet", id: o.id, x: p[0], y: p[1] }); });
+      sacsPerdus().forEach(function (k) { cibles.push({ type: "sac", id: k.x + "," + k.y + "," + k.t, x: k.x * ILE_W, y: k.y * ILE_H }); });
+      M.grottesIle(C, P).forEach(function (g) { if (g.presente && g.position) cibles.push({ type: "grotte", id: g.id, x: g.position[0] * ILE_W, y: g.position[1] * ILE_H + 4 * FG }); });
+      return { W: ILE_W, H: ILE_H, quete: q ? q.id : null, cibles: cibles, route: routeAuto, brume: { l: Math.ceil(ILE_W / pas), h: Math.ceil(ILE_H / pas), pas: pas, r: vueExp() * 1.9 * 0.5 } };
+    }
+    function envoyerExpedition() {
+      if (!foyer || X) return;
+      var r = M.envoyerExplorateurs(C, P, nbEnvoi, terrainExpedition(), maintenant()); if (!r) return;
+      sauver(); rapport = r; tracer(r); objets(); peindreFog(); panneau();
+    }
+    function fermerRapport() {
+      var r = rapport; rapport = null; var tr = svg.querySelector(".ex-traces"); if (tr) tr.remove();
+      message = ""; objets(); peindreFog(); panneau(r && r.quete && r.quete.complete ? r.quete : undefined);
+    }
+    // Les chemins des explorateurs, dessinés un instant sur la carte (aller seulement ; une croix là où l'un est tombé).
+    var COUL_EXP = ["#F2B632", "#5EC4E8", "#E86A9E", "#8BD45E", "#B48CF2", "#F28C5E"];
+    function tracer(r) {
+      var old = svg.querySelector(".ex-traces"); if (old) old.remove();
+      var bx = [Infinity, Infinity, -Infinity, -Infinity], L = [];
+      r.explorateurs.forEach(function (x, i) {
+        var pts = x.accident && x.accident.mort && x.accident.aller ? x.pts.slice(0, x.accident.etape + 1) : x.pts; if (pts.length < 2) return;
+        pts.forEach(function (p) { bx[0] = Math.min(bx[0], p[0]); bx[1] = Math.min(bx[1], p[1]); bx[2] = Math.max(bx[2], p[0]); bx[3] = Math.max(bx[3], p[1]); });
+        L.push([x, i, pts]);
+      });
+      // La vue englobe les chemins ; les marques (point d'arrivée, croix) gardent une taille lisible à l'écran.
+      var b = base();
+      if (bx[0] < Infinity) { var lw = Math.max(bx[2] - bx[0], 20 * F + 4), lh = Math.max(bx[3] - bx[1], 20 * F + 4);
+        S.x = (bx[0] + bx[2]) / 2; S.y = (bx[1] + bx[3]) / 2; S.k = Math.max(1 / ILE_K, Math.min(KMAX, b.w / (lw * 1.25), b.h / (lh * 1.25))); }
+      var u = (b.w / S.k) / Math.max(1, b.r.width), g = "";
+      L.forEach(function (e) {
+        var x = e[0], i = e[1], pts = e[2], c = x.mort ? "#D92B2B" : COUL_EXP[i % COUL_EXP.length], fin = pts[pts.length - 1], lieu = x.mort ? x.pts[Math.max(0, Math.min(x.pts.length - 1, x.accident.etape))] : fin;
+        g += '<polyline class="ex-trace" style="animation-delay:' + (i * 0.2).toFixed(2) + 's" points="' + pts.map(function (p) { return fx(p[0]) + "," + fx(p[1]); }).join(" ") + '" fill="none" stroke="' + c + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+          (x.mort ? '<g class="ex-trace" transform="translate(' + fx(lieu[0]) + "," + fx(lieu[1]) + ") scale(" + (u * 7).toFixed(3) + ')"><circle r="1.4" fill="#fff" stroke="#D92B2B" stroke-width=".3"/><path d="M0 -.9 V.9 M-.6 -.3 H.6" stroke="#D92B2B" stroke-width=".32" stroke-linecap="round"/></g>' :
+            '<circle class="ex-trace" cx="' + fx(fin[0]) + '" cy="' + fx(fin[1]) + '" r="' + (u * 5).toFixed(3) + '" fill="' + c + '" stroke="#1B1D2A" stroke-width="1.5" vector-effect="non-scaling-stroke"/>');
+      });
+      svg.insertAdjacentHTML("beforeend", '<g class="ex-traces" pointer-events="none">' + g + "</g>");
+      appliquer();
+    }
+    function versOuDepuisCamp(p) {
+      var dx = p[0] - FX, dy = p[1] - FY; if (Math.hypot(dx, dy) < 4 * F + 2) return __("autour du camp");
+      var a = Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)), k = (a + 8) % 8;
+      return [__("vers l'est"), __("vers le nord-est"), __("vers le nord"), __("vers le nord-ouest"), __("vers l'ouest"), __("vers le sud-ouest"), __("vers le sud"), __("vers le sud-est")][k];
+    }
+    function nomQuete(id) { var q = queteActive(), o = q && q.objets.filter(function (x) { return x.id === id; })[0]; return o ? tx(o.nom) : id; }
+    function nomGrotte(id) { var g = C.ile.grottes.filter(function (x) { return x.id === id; })[0]; return g && g.nom ? tx(g.nom) : __("une grotte"); }
+    var CAUSES_EXP = {
+      bete: function (x) { return __("Attaqué par : {n}.", { n: tx(M.especeDe(C, x.accident.espece).nom) }); },
+      cote: function () { return __("Il a glissé sur les rochers de la côte."); },
+      marais: function () { return __("Il s'est enlisé dans le marais."); },
+      chute: function () { return __("Une mauvaise chute dans un ravin."); },
+      egare: function () { return __("Il s'est perdu dans le brouillard."); }
+    };
+    function puceEspece(id, n, neuf) {
+      var e = (P.especesVues || {})[id] || 1, x = M.especeDe(C, id);
+      return '<span class="ex-esp-cr' + (neuf ? " neuf" : "") + '">' + imgEspece(id, 34, e) + "<span>" + esc(tx(x.nom)) + (n > 1 ? " ×" + n : "") + (neuf ? "<small>" + __("nouveau") + "</small>" : "") + "</span></span>";
+    }
+    function htmlRapport(r) {
+      var revenus = r.n - r.perdus, h = '<div class="ex-cr-tete"><div class="eyebrow">' + __("Compte rendu d'expédition") + "</div><p>" +
+        (r.n > 1 ? __("{n} explorateurs partis, {r} revenus.", { n: r.n, r: revenus }) : revenus ? __("Ton explorateur est revenu.") : __("Ton explorateur n'est pas revenu.")) +
+        (r.trouves.length ? " " + __("Rapporté au village : {o}.", { o: r.trouves.map(nomQuete).join(", ") }) : "") + (r.quete && r.quete.complete ? " " + __("Tout y est.") : "") + "</p></div>";
+      r.explorateurs.forEach(function (x, i) {
+        var c = x.mort ? "#D92B2B" : COUL_EXP[i % COUL_EXP.length], lignes = [];
+        var ou = x.fin ? versOuDepuisCamp(x.fin) : "";
+        if (x.accident) lignes.push('<p class="ex-cr-acc' + (x.mort ? " mort" : "") + '">⚠ ' + esc(CAUSES_EXP[x.accident.cause](x)) + " " + (x.mort ? __("Il n'est pas revenu. Un habitant de moins.") : x.accident.aller ? __("Il est rentré blessé, avant d'arriver.") : __("Il est rentré blessé.")) + "</p>");
+        if (x.mort) {
+          if (x.sac) { var porte = x.sac.objets.map(nomQuete).concat(x.sac.baies.length ? [__("des baies")] : [], x.sac.viande ? [__("de la viande")] : []);
+            lignes.push("<p>🎒 " + __("Il portait : {o}. Son sac est resté {ou}.", { o: porte.join(", "), ou: versOu(x.sac) }) + "</p>"); }
+          lignes.push('<p class="ex-cr-rien">' + __("Personne ne saura ce qu'il a vu.") + "</p>");
+        } else {
+          if (x.objet) lignes.push('<p class="ex-cr-ok">✓ ' + __("Trouvé et rapporté : {o}.", { o: nomQuete(x.objet) }) + "</p>");
+          else if (x.rate) lignes.push("<p>" + __("Il est passé près de : {o}, sans le voir.", { o: nomQuete(x.cible.id) }) + "</p>");
+          else if (x.but === "objet" && !x.accident) lignes.push("<p>" + __("Il n'a pas trouvé de passage jusqu'à : {o}.", { o: nomQuete(x.cible.id) }) + "</p>");
+          x.sacs.forEach(function (k) {
+            var quoi = (k.objets || []).map(nomQuete).concat((k.baies || []).length ? [__("des baies")] : [], k.viande ? [__("de la viande")] : []);
+            lignes.push('<p class="ex-cr-ok">🎒 ' + __("Il a retrouvé le sac d'un explorateur perdu") + (quoi.length ? " : " + esc(quoi.join(", ")) : "") + "." + (x.nourriture ? " " + __("+{n} de nourriture.", { n: chiffre(x.nourriture) }) : "") + "</p>");
+          });
+          x.grottes.forEach(function (g) { lignes.push("<p>🕳 " + __("Il a vu l'entrée d'une grotte : {g}.", { g: nomGrotte(g) }) + "</p>"); });
+          var fa = Object.keys(x.faune), fl = x.flore;
+          if (fa.length) lignes.push('<div class="ex-cr-l"><b>' + __("Faune") + "</b>" + fa.map(function (id) { return puceEspece(id, x.faune[id], r.nouvelles.indexOf(id) >= 0); }).join("") + "</div>");
+          if (fl.length) lignes.push('<div class="ex-cr-l"><b>' + __("Flore") + "</b>" + fl.map(function (id) { return puceEspece(id, 1, r.nouvelles.indexOf(id) >= 0); }).join("") + "</div>");
+          if (!fa.length && !fl.length && !x.grottes.length && !x.objet && !x.sacs.length) lignes.push('<p class="ex-cr-rien">' + __("Rien de notable : du brouillard et des cailloux.") + "</p>");
+        }
+        h += '<div class="ex-cr' + (x.mort ? " mort" : "") + '" style="border-color:' + c + '"><div class="ex-cr-t"><span style="background:' + c + '"></span>' + __("Explorateur {n}", { n: i + 1 }) + (ou ? " · " + esc(ou) : "") + "</div>" + lignes.join("") + "</div>";
+      });
+      if (r.nouvelles.length) h += '<p class="note" style="font-size:15px">' + __("Les espèces nouvelles entrent dans ta collection Nature, en silhouette : réponds à leur question pour leur rendre leurs couleurs.") + "</p>";
+      return h + '<button type="button" class="btn large" data-a="cr-ok">' + __("Compris") + "</button>";
+    }
+    function finExpe() { cancelAnimationFrame(raf); if (X && X.brumeAsauver) sauver(); X = null; masquer(); z.classList.remove("expe"); acteurs.innerHTML = ""; var pe = z.querySelector(".ex-perdu"); if (pe) pe.remove(); }
     // Les prédateurs ont aussi trois allures : de profil, de face (ils descendent), de dos (ils montent).
     var LOUP_FACE = '<ellipse cy="4.6" rx="3.8" ry="1.2" fill="rgba(0,0,0,.25)"/><path d="M-3 4.4 L-3.2 -1 L-3.8 -5.2 L-1.6 -3.6 L1.6 -3.6 L3.8 -5.2 L3.2 -1 L3 4.4 L1.3 4.4 L1.3 2.2 L-1.3 2.2 L-1.3 4.4 Z" fill="#2E313B"/><circle cx="-1.4" cy="-1.3" r=".7" fill="#FF4D3D"/><circle cx="1.4" cy="-1.3" r=".7" fill="#FF4D3D"/><path d="M-.7 .5 L.7 .5 L0 1.4 Z" fill="#14151A"/>',
       LOUP_DOS = '<ellipse cy="4.6" rx="3.8" ry="1.2" fill="rgba(0,0,0,.25)"/><path d="M-3 4.4 L-3.2 -1 L-3.8 -5.2 L-1.6 -3.6 L1.6 -3.6 L3.8 -5.2 L3.2 -1 L3 4.4 L1.3 4.4 L1.3 2.2 L-1.3 2.2 L-1.3 4.4 Z" fill="#2E313B"/><path d="M-1.8 -2.4 L1.8 -2.4 L2.2 1 L-2.2 1 Z" fill="#3D414E"/><path d="M0 .6 C1.6 1.6 1.4 3.4 .2 4.6" stroke="#4A4E5C" stroke-width="1.4" stroke-linecap="round" fill="none"/>';
@@ -3594,6 +3729,8 @@ function demarrerJeu() {
       if (X.cible) { X.tx = X.cible.x; X.ty = X.cible.y; if (Math.hypot(X.tx - X.x, X.ty - X.y) < EXP.portee && performance.now() > (X.recharge || 0)) frapper(X.cible); }
       var ddx = X.tx - X.x, ddy = X.ty - X.y;
       X.marche = pas(X, X.tx, X.ty, EXP.vite * dt);
+      // Victor (2026-12-17) : chaque passage éclaircit le brouillard de 20 % (une fois par sortie pour chaque case).
+      if (X.marche || !X.brumeVus) { var Bp = brumePas(); X.brumeVus = X.brumeVus || {}; if (M.eclaircirBrume(C, P, Math.ceil(ILE_W / Bp), Math.ceil(ILE_H / Bp), Bp, [[X.x, X.y]], vueExp() * 1.9 * 0.5, X.brumeVus)) X.brumeAsauver = true; }
       if (!X.marche) { X.tx = X.x; X.ty = X.y; if (!X.coup) X.vue = "face"; } else X.vue = Math.abs(ddy) > Math.abs(ddx) * 1.2 ? (ddy > 0 ? "face" : "dos") : "profil";
       var sauf = abri(X.x, X.y, 40), pris = false;
       X.betes.forEach(function (b) {
@@ -7498,8 +7635,40 @@ function demarrerJeu() {
   // Victor (2026-11-13) : sur Android, le brouillard en masque SVG sautait pendant le zoom. Il est désormais peint
   // sur un canevas : gris sombre partout, percé d'un disque au bord fondu (brume claire puis épaisse) par trou.
   var FOG = "124,138,150", FOG_CACHE = {};
-  function peindreBrouillard(ctx, w, h, trous) {
-    ctx.globalCompositeOperation = "source-over"; ctx.clearRect(0, 0, w, h); ctx.fillStyle = "rgb(" + FOG + ")"; ctx.fillRect(0, 0, w, h);
+  // Victor (2026-12-17) : « si un explorateur passe à un endroit, son opacité doit diminuer de 20 % à chaque fois ».
+  // Le brouillard garde la mémoire des passages (M.brumeIle) : une grille de cases, chacune à 100 %, 80 %, … 0 %.
+  // Elle est peinte une fois en petit (un pixel par case), puis étirée avec lissage sous les trous des quartiers et de
+  // l'explorateur. À l'échelle réelle, une case fait 2 unités (une vingtaine de mètres).
+  function brumePas() { return ileReelle() ? 2 : 8; }
+  function grilleBrume() { var pas = brumePas(); return M.brumeIle(C, P, Math.ceil(ILE_W / pas), Math.ceil(ILE_H / pas), pas); }
+  var BRUME_TOILE = null;
+  function toileBrume() {
+    if (!M.modeIle(P) || !C.ile || !C.ile.regles || !C.ile.regles.expedition) return null;
+    var B = grilleBrume(), d = (P.brume && P.brume.d) || "";
+    if (!d) return null;
+    if (BRUME_TOILE && BRUME_TOILE.d === d && BRUME_TOILE.l === B.l && BRUME_TOILE.h === B.h) return BRUME_TOILE;
+    var c = BRUME_TOILE && BRUME_TOILE.l === B.l && BRUME_TOILE.h === B.h ? BRUME_TOILE.c : document.createElement("canvas");
+    try {
+      c.width = B.l; c.height = B.h; var ctx = c.getContext("2d"), im = ctx.createImageData(B.l, B.h), px = im.data, rgb = FOG.split(",").map(Number);
+      for (var k = 0; k < B.g.length; k++) { var o = k * 4; px[o] = rgb[0]; px[o + 1] = rgb[1]; px[o + 2] = rgb[2]; px[o + 3] = Math.round(255 * Math.max(0, 1 - B.g[k] / B.max)); }
+      ctx.putImageData(im, 0, 0);
+    } catch (e) { return null; }
+    BRUME_TOILE = { d: d, l: B.l, h: B.h, pas: B.pas, c: c }; return BRUME_TOILE;
+  }
+  // Victor (2026-11-13) : sur Android, le brouillard en masque SVG sautait pendant le zoom. Il est désormais peint
+  // sur un canevas : gris sombre partout (moins là où les explorateurs sont passés), percé d'un disque au bord fondu
+  // (brume claire puis épaisse) par trou. `vue` : { x0, y0, e } pour passer de la carte à l'écran (sinon 1 pour 1).
+  function peindreBrouillard(ctx, w, h, trous, vue) {
+    ctx.globalCompositeOperation = "source-over"; ctx.clearRect(0, 0, w, h); ctx.fillStyle = "rgb(" + FOG + ")";
+    var TB = toileBrume(), V = vue || { x0: 0, y0: 0, e: 1 };
+    if (TB) {
+      // La grille couvre la carte ; au-delà de ses bords (vue dézoomée), le brouillard reste plein.
+      var gx = -V.x0 * V.e, gy = -V.y0 * V.e, gw = TB.l * TB.pas * V.e, gh = TB.h * TB.pas * V.e;
+      ctx.imageSmoothingEnabled = true; if ("imageSmoothingQuality" in ctx) ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(TB.c, gx, gy, gw, gh);
+      if (gy > 0) ctx.fillRect(0, 0, w, gy); if (gy + gh < h) ctx.fillRect(0, gy + gh, w, h - gy - gh);
+      if (gx > 0) ctx.fillRect(0, Math.max(0, gy), gx, Math.min(h, gy + gh) - Math.max(0, gy)); if (gx + gw < w) ctx.fillRect(gx + gw, Math.max(0, gy), w - gx - gw, Math.min(h, gy + gh) - Math.max(0, gy));
+    } else ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = "destination-out";
     trous.forEach(function (t) {
       if (t[2] <= 0 || t[0] + t[2] < 0 || t[1] + t[2] < 0 || t[0] - t[2] > w || t[1] - t[2] > h) return;
@@ -7513,8 +7682,8 @@ function demarrerJeu() {
   // Sur la carte de l'onglet, rien ne bouge : le brouillard est une image fixe, peinte une fois par disposition.
   function brouillardIle(I, lieux) {
     if (!M.modeIle(P)) return "";
-    var trous = trousQuartiers(I, lieux), cle = trous.map(function (t) { return Math.round(t[0]) + "," + Math.round(t[1]); }).join(";"), url = FOG_CACHE[cle];
-    if (!url) { try { var c = document.createElement("canvas"), k = 1; c.width = ILE_W * k; c.height = ILE_H * k; var ctx = c.getContext("2d"); ctx.scale(k, k); peindreBrouillard(ctx, ILE_W, ILE_H, trous); url = FOG_CACHE[cle] = c.toDataURL("image/png"); } catch (x) { return ""; } }
+    var trous = trousQuartiers(I, lieux), cle = trous.map(function (t) { return Math.round(t[0]) + "," + Math.round(t[1]); }).join(";") + "|" + graine((P.brume && P.brume.d) || ""), url = FOG_CACHE[cle];
+    if (!url) { FOG_CACHE = {}; try { var c = document.createElement("canvas"), k = 1; c.width = ILE_W * k; c.height = ILE_H * k; var ctx = c.getContext("2d"); ctx.scale(k, k); peindreBrouillard(ctx, ILE_W, ILE_H, trous); url = FOG_CACHE[cle] = c.toDataURL("image/png"); } catch (x) { return ""; } }
     return '<image class="ile-brouillard" href="' + url + '" width="' + ILE_W + '" height="' + ILE_H + '" preserveAspectRatio="none" pointer-events="none"/>';
   }
   function svgCarteIle(I) {
@@ -8384,7 +8553,7 @@ function demarrerJeu() {
         }
       }
       // Victor (2026-11-30) : « supprime le bouton jouer des quartiers ». On joue depuis Aujourd'hui, en haut de chaque page.
-      if (M.modeIle(P) && q.camp) { var bxp = el('<button type="button" class="btn sec large ile-explorer">🔍 ' + __("Envoyer un explorateur") + "</button>"); bxp.onclick = function () { envoyerExplorateur(); }; v.appendChild(bxp);
+      if (M.modeIle(P) && q.camp) { var bxp = el('<button type="button" class="btn sec large ile-explorer">🔍 ' + __("Guider un explorateur toi-même") + "</button>"); bxp.onclick = function () { envoyerExplorateur(); }; v.appendChild(bxp);
         var bt2 = boutonTorche() && el(boutonTorche()); if (bt2) { bt2.onclick = function () { envoyerExplorateur("torche"); }; v.appendChild(bt2); } }
       if (campFeu(q)) {
         var cit = ((C.ile.ages || []).filter(function (a) { return a.citation; })[0] || {}).citation;
