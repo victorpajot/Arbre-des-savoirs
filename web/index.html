@@ -1395,7 +1395,7 @@ svg.grille .interro { transition: opacity .3s; }
 .cr-mime { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .cr-mime > * { animation: cr-mime 1.1s ease-in-out infinite alternate; } .cr-mime > *:nth-child(2) { animation-delay: .3s; } .cr-mime > *:nth-child(3) { animation-delay: .6s; } .cr-emo { font-size: 30px; line-height: 1; }
 .cr-alyca { display: flex; gap: 8px; align-items: flex-start; font-size: 17px; line-height: 1.45; background: #F4EEFF; border-radius: 12px; padding: 8px 10px; animation: cr-bulle .45s ease-out .8s both; } .cr-alyca p { margin: 0; } .cr-alyca > :first-child { flex: none; }
 .cr-silence { flex: 1; font-size: 17px; font-style: italic; color: var(--muted); animation: cr-bulle 1s ease-out .6s both; }
-.cr-decs { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; } .cr-dec { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 6px 10px; animation: cr-carte .5s ease-out both; } .cr-dec > span:not(.cr-emo) { flex: 1; } .cr-dec b { display: block; font-size: 16px; } .cr-dec small { font-size: 14px; color: var(--muted); } .ex-bas .cr-dec .btn { flex: none; width: auto; min-width: 0; margin: 0; padding: 8px 14px; } .cr-dec > span { min-width: 0; } .cr-tete .eyebrow { margin: 0; } .cr-demain { flex: none; }
+.cr-decs { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; } .cr-dec { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 6px 10px; animation: cr-carte .5s ease-out both; } .cr-dec > span:not(.cr-emo) { flex: 1; } .cr-dec b { display: block; font-size: 16px; } .cr-dec small { font-size: 14px; color: var(--muted); } .ex-bas .cr-dec .btn { flex: none; width: auto; min-width: 0; margin: 0; padding: 8px 14px; } .cr-dec > span { min-width: 0; } .cr-tete .eyebrow { margin: 0; } .cr-nom { display: block; font-size: 20px; letter-spacing: 0; text-transform: none; color: var(--ink, #1B1D2A); margin-top: 2px; } .cr-nomme svg, .cr-nomme img { display: block; } .cr-demain { flex: none; }
 @keyframes cr-entre { from { transform: translateX(-60px); opacity: 0; } } @keyframes cr-fond { from { opacity: .9; filter: none; } } @keyframes cr-bulle { from { transform: scale(.6); opacity: 0; } } @keyframes cr-carte { from { transform: rotateX(80deg) translateY(-8px); opacity: 0; } } @keyframes cr-mime { to { transform: translateY(-4px) rotate(-4deg); } }
 .ex-traces .dim { opacity: .18 !important; }
 @media (prefers-reduced-motion: reduce) { .cr-perso, .cr-bulle, .cr-alyca, .cr-dec, .cr-mime > *, .cr-silence { animation: none !important; } }
@@ -3799,7 +3799,7 @@ function demarrerJeu() {
           if (fl.length) lignes.push('<div class="ex-cr-l"><b>' + __("Flore") + "</b>" + fl.map(function (id) { return puceEspece(id, 1, b.nouvelles.indexOf(id) >= 0); }).join("") + "</div>");
           if (!fa.length && !fl.length && !(x.grottes || []).length && !x.objet && !(x.sacs || []).length && !(x.zones || []).length) lignes.push('<p class="ex-cr-rien">' + __("Rien de notable : du brouillard et des cailloux.") + "</p>");
         }
-        h += '<div class="ex-cr' + (x.mort ? " mort" : "") + '" style="border-color:' + c + '"><div class="ex-cr-t"><span style="background:' + c + '"></span>' + __("Explorateur {n}", { n: i + 1 }) + (ou ? " · " + esc(ou) : "") + "</div>" + lignes.join("") + "</div>";
+        h += '<div class="ex-cr' + (x.mort ? " mort" : "") + '" style="border-color:' + c + '"><div class="ex-cr-t"><span style="background:' + c + '"></span>' + esc(nomExp(b, i)) + (ou ? " · " + esc(ou) : "") + "</div>" + lignes.join("") + "</div>";
       });
       if (vif && b.nouvelles.length) h += '<p class="note" style="font-size:15px">' + __("Les espèces nouvelles entrent dans ta collection Nature, en silhouette : réponds à leur question pour leur rendre leurs couleurs.") + "</p>";
       return h + (vif ? '<button type="button" class="btn large" data-a="cr-ok">' + __("Compris") + "</button>" : '<div class="ex-cr-nav"><button type="button" class="btn sec large" data-a="cr-liste">' + __("← Tous les bilans") + '</button><button type="button" class="btn large" data-a="cr-ok">' + __("Fermer") + "</button></div>");
@@ -3827,7 +3827,11 @@ function demarrerJeu() {
       var t = tirerExp(((E.repliques || {})[reg] || {})[cat], b, i, cat) || tirerExp(((E.repliques || {}).paroles || {})[cat], b, i, cat);
       return t.replace(/\{espece\}/g, nomEspece(dang[0] || tout[0] || "")).replace(/\{objet\}/g, nomQuete(x.objet || x.cid || "")).replace(/\{grotte\}/g, (x.grottes || [])[0] ? nomGrotte(x.grottes[0]) : "").replace(/\{n\}/g, tout.length).replace(/\{ou\}/g, ou);
     }
+    // Un survivant nommé (fil « Présenter les survivants ») : son portrait et son surnom.
+    function survivantDe(x) { if (!x || !x.qui || typeof M.survivantsIle !== "function") return null; return M.survivantsIle(C, P).filter(function (v) { return v.id === x.qui; })[0] || null; }
+    function nomExp(b, i) { var v = survivantDe(b.ex[i]); return v ? tx(v.surnom) : __("Explorateur {n}", { n: i + 1 }); }
     function persoExp(b, i, mort) {
+      if (b.ex[i] && b.ex[i].qui && typeof svgSurvivant === "function") return '<div class="cr-perso cr-nomme' + (mort ? " mort" : "") + '">' + svgSurvivant(b.ex[i].qui, 46, false) + "</div>";
       var s = svgExplo(graine("exp" + b.t + "|" + i), false).replace('data-v="profil"', 'data-v="profil" style="display:none"').replace('data-v="face" style="display:none"', 'data-v="face"');
       return '<div class="cr-perso' + (mort ? " mort" : "") + '"><svg viewBox="-6 -13 12 15" width="66" height="82" shape-rendering="crispEdges" aria-hidden="true">' + s + "</svg></div>";
     }
@@ -3835,7 +3839,7 @@ function demarrerJeu() {
     function carteDec(h, d) { return '<div class="cr-dec" style="animation-delay:' + (0.5 + d * 0.28).toFixed(2) + 's">' + h + "</div>"; }
     function htmlEtape(b, i) {
       var x = b.ex[i], reg = registreExp(), c = x.mort ? "#D92B2B" : COUL_EXP[i % COUL_EXP.length], rep = repliqueExp(b, x, i), cartes = [], d = 0;
-      var h = '<div class="cr-tete"><div class="eyebrow">' + __("Retour d'expédition") + " · " + __("{i} sur {n}", { i: i + 1, n: b.n }) + '</div><button type="button" class="cr-tout" data-a="cr-tout">' + __("Tout voir") + "</button></div>";
+      var h = '<div class="cr-tete"><div class="eyebrow">' + __("Retour d'expédition") + " · " + __("{i} sur {n}", { i: i + 1, n: b.n }) + "<b class=\"cr-nom\">" + esc(nomExp(b, i)) + '</b></div><button type="button" class="cr-tout" data-a="cr-tout">' + __("Tout voir") + "</button></div>";
       var picto = [];
       if (!x.mort) {
         if (x.objet) picto.push('<svg viewBox="-14 -14 28 28" width="40" height="40" aria-hidden="true">' + (DESSINS_QUETE[x.objet] || "") + "</svg>");

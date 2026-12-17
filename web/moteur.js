@@ -2763,6 +2763,9 @@
     var CO = terrain.consigne || {}, PO = CO.type === "quete" ? { objet: P.objet || 4, sac: P.sac || 3, grotte: 0.4, hasard: 0.3 } : CO.type === "grottes" ? { objet: 0.5, sac: 1, grotte: 3 * (P.grotte || 1.5), hasard: 0.3 } : CO.type === "brouillard" ? { objet: 0, sac: 0, grotte: 0, hasard: 1 } : P;
     function cleSac(k) { return k.x + "," + k.y + "," + k.t; }
     function sacDe(id) { return (partie.sacsPerdus || []).filter(function (k) { return cleSac(k) === id; })[0] || null; }
+    // Les survivants nommés encore là partent les premiers (fil « Présenter les survivants », 2026-12-17) : leur nom
+    // et leur portrait dans le compte rendu ; s'ils ne reviennent pas, leur perte est marquée.
+    var nommes = typeof survivantsIle === "function" ? survivantsIle(contenu, partie).filter(function (v) { return v.present; }).map(function (v) { return v.id; }) : [];
     function tirer(L) { var tot = L.reduce(function (s, x) { return s + x[1]; }, 0); if (!(tot > 0)) return null; var r = rnd() * tot; for (var i = 0; i < L.length; i++) { r -= L[i][1]; if (r <= 0) return L[i][0]; } return L[L.length - 1][0]; }
     for (var e = 0; e < K.n; e++) {
       // Le but : un objet de quête encore au sol (moins s'il est déjà visé par un autre), une grotte, ou au hasard.
@@ -2805,7 +2808,7 @@
       var sacs = [];
       (r.sacs || []).forEach(function (sk) { var k = sacDe(sk.id); if (!k || repris[sk.id] || (acc && acc.aller && sk.etape > acc.etape)) return; repris[sk.id] = 1; sacs.push(k); });
       if (sacs.length) partie.sacsPerdus = (partie.sacsPerdus || []).filter(function (k) { return sacs.indexOf(k) < 0; });
-      var x = { cible: cible, zones: zones, but: cible ? cible.type : "hasard", sacs: sacs, fin: r.pts && r.pts.length ? r.pts[r.pts.length - 1] : null, pts: r.pts || [], atteint: !!r.atteint, faune: faune, flore: Object.keys(flore), grottes: grottes, objet: objet, rate: rate, accident: acc, mort: false, sac: null };
+      var x = { qui: nommes[e] || null, cible: cible, zones: zones, but: cible ? cible.type : "hasard", sacs: sacs, fin: r.pts && r.pts.length ? r.pts[r.pts.length - 1] : null, pts: r.pts || [], atteint: !!r.atteint, faune: faune, flore: Object.keys(flore), grottes: grottes, objet: objet, rate: rate, accident: acc, mort: false, sac: null };
       // Le brouillard s'éclaircit le long du chemin parcouru, aller et retour (ou jusqu'à l'accident).
       if (terrain.brume) {
         var B = terrain.brume, pts = r.pts || [], vus = {};
@@ -2815,7 +2818,7 @@
         x.eclaircies = eclaircirBrume(contenu, partie, B.l, B.h, B.pas, parcours, B.r, vus);
       }
       if (acc && acc.mort) {
-        var pm = perdreExplorateur(contenu, partie, t);
+        var pm = x.qui && typeof perdreSurvivant === "function" ? perdreSurvivant(contenu, partie, x.qui, t) : perdreExplorateur(contenu, partie, t);
         if (pm && pm.perdu) {
           x.mort = true; perdus++;
           var lieu = pts && pts.length ? pts[Math.max(0, Math.min(pts.length - 1, acc.etape))] : null;
@@ -2851,7 +2854,7 @@
     var bilan = { t: t, n: K.n, perdus: perdus, consigne: CO.type || null, trouves: trouves.slice(), nouvelles: vues.slice(), zones: zonesNeuves, quete: q ? q.id : null,
       ex: rapport.map(function (x) {
         var pts = x.pts || [], vis = x.mort ? pts.slice(0, Math.max(2, Math.min(x.accident.aller ? x.accident.etape + 1 : pts.length, Math.ceil(pts.length / 4)))) : pts;
-        var o = { but: x.but, cid: x.cible ? x.cible.id : null, pts: simplifier(vis) };
+        var o = { but: x.but, cid: x.cible ? x.cible.id : null, pts: simplifier(vis) }; if (x.qui) o.qui = x.qui;
         if (x.mort) { o.mort = true; return o; }
         if (x.accident) o.acc = { cause: x.accident.cause, espece: x.accident.espece, aller: x.accident.aller };
         if (x.objet) o.objet = x.objet; if (x.rate) o.rate = true; if (x.atteint) o.atteint = true;
