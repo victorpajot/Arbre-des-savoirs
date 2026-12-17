@@ -191,21 +191,29 @@ def ananke():
     s.px('veille',(24,54))
     return s
 def hoshi():
-    # Hoshi : érudit inquiétant, crâne pâle, visière à fente rouge, long manteau noir, un livre sous le bras.
-    s=Sprite(dict(peau=(226,220,214),peau2=(188,180,178),visiere=(30,30,42),rouge=(236,60,52),noir=(40,34,44),manteau=(52,52,68),manteau2=(34,34,46),manche=(60,60,78),
-                  livre=(128,52,56),blanc=(244,240,228),or_=(226,178,60),botte=(30,28,36)))
-    s.plat|={'peau','peau2','rouge','noir','manteau2','blanc','or_'}
-    s.ell('peau',13,16,15,22); s.ell('peau',33,16,35,22)
-    s.ell('peau',14,5,34,31); joue(s,y0=6,y1=31)
-    s.rect('visiere',13,14,35,20); s.rect('rouge',16,17,32,17); s.px('rouge',(17,16),(31,16))
-    s.px('peau2',(24,22),(24,23),(23,24),(24,24)); s.rect('noir',21,27,27,27)
+    # Hoshi, le préposé (Victor, 2026-12-17 : plus de visière, « c'est un employé ») : son long manteau noir et son livre
+    # gardés, visage découvert aux cernes marqués, cheveux gris plaqués à raie, lunettes fines, badge numéroté du programme.
+    s=Sprite(dict(peau=(226,214,204),peau2=(186,170,164),iris=(70,72,80),bouche=(160,112,108),blanc=(246,243,236),noir=(40,34,44),
+                  gris=(150,148,150),gris2=(120,118,122),monture=(200,200,206),manteau=(52,52,68),manteau2=(34,34,46),manche=(60,60,78),col=(220,222,226),
+                  livre=(128,52,56),or_=(226,178,60),botte=(30,28,36),badge=(232,232,226),num=(52,52,68)))
+    s.plat|={'peau','peau2','noir','iris','bouche','blanc','gris2','manteau2','or_','monture','num'}
     s.rect('botte',15,79,22,83); s.rect('botte',26,79,33,83)
     s.ell('manteau',11,35,37,52); s.poly('manteau',(12,45),(36,45),(38,78),(10,78))
-    s.line('manteau2',24,40,24,78); s.px('or_',(22,46),(22,54),(22,62))
-    s.poly('manteau',(15,29),(33,29),(35,38),(13,38)); s.poly('manteau2',(21,30),(27,30),(24,40)); s.px('rouge',(18,34))
+    s.line('manteau2',24,40,24,78); s.px('or_',(22,50),(22,58),(22,66))
+    s.poly('manteau',(15,30),(33,30),(35,38),(13,38)); s.poly('col',(21,31),(27,31),(24,37)); s.poly('manteau2',(22,33),(26,33),(24,38))
+    s.rect('badge',27,41,33,45); s.px('num',(28,43),(29,43),(31,43),(32,43))
     s.ell('manche',7,38,13,45); s.rect('manche',7,42,11,61); s.rect('peau',7,62,11,65)
-    s.ell('manche',35,38,41,45); s.rect('manche',37,42,41,55); s.rect('livre',33,54,42,66); s.rect('blanc',34,66,41,66); s.rect('or_',36,57,39,58)
-    s.rect('peau',38,59,41,62)
+    s.ell('manche',35,38,41,45); s.rect('manche',37,42,41,55); s.rect('livre',33,54,42,66); s.rect('blanc',34,66,41,66); s.rect('or_',36,57,39,58); s.rect('peau',38,59,41,62)
+    s.ell('peau',13,16,15,23); s.ell('peau',33,16,35,23)
+    s.ell('peau',16,8,32,30); menton(s,y0=20,y1=32); joue(s,y0=9,y1=32)
+    s.poly('gris',(15,17),(15,9),(19,5),(26,4),(31,6),(33,10),(33,17),(31,11),(20,10),(17,13)); s.line('gris2',18,7,30,7); s.px('peau2',(20,6),(20,7),(20,8),(20,9))
+    orbites(s,17,2)
+    s.rect('noir',18,19,20,19); s.rect('noir',28,19,30,19); s.px('blanc',(18,20),(20,20),(28,20),(30,20)); s.px('iris',(19,20),(29,20))
+    s.px('peau2',(18,22),(19,22),(20,22),(28,22),(29,22),(30,22))
+    s.px('peau2',(25,21),(25,22),(25,23),(25,24),(24,25),(25,25))
+    s.rect('bouche',21,28,27,28); s.px('peau2',(23,30),(24,30),(25,30))
+    s.rect('monture',16,18,22,18); s.rect('monture',26,18,32,18); s.rect('monture',16,21,22,21); s.rect('monture',26,21,32,21)
+    s.px('monture',(16,19),(16,20),(22,19),(22,20),(26,19),(26,20),(32,19),(32,20),(23,19),(24,19),(25,19),(14,19),(15,19),(33,19),(34,19))
     return s
 def kouyate():
     # Kouyaté : griot mandingue, grand boubou indigo brodé, coiffe, large sourire, une kora dans les bras.
