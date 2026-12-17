@@ -5693,7 +5693,19 @@ function demarrerJeu() {
     puceSursis.style.setProperty("--dy", Math.round(innerHeight / 2 - (r.top + r.height / 2)) + "px");
     puceSursis.style.setProperty("--k", Math.min(3, innerWidth * 0.88 / Math.max(1, r.width)).toFixed(2));
     puceSursis.classList.remove("pop"); void puceSursis.offsetWidth; puceSursis.classList.add("pop");
-    setTimeout(function () { puceSursis.classList.remove("pop"); }, 3000);
+    var fin = setTimeout(function () { puceSursis.classList.remove("pop"); lacher(); }, 3000);
+    // Victor (2026-12-17) : toucher l'écran pendant le pop ne fait que rétrécir le compteur. Le toucher ne passe pas la
+    // réplique d'Ananké, qu'on doit avoir le temps de lire.
+    var avale = function (ev) { ev.preventDefault(); ev.stopPropagation(); if (puceSursis.classList.contains("pop")) { clearTimeout(fin); retrecirSursis(); setTimeout(lacher, 350); } };
+    var lacher = function () { ["click", "touchend", "keydown"].forEach(function (t) { document.removeEventListener(t, avale, true); }); };
+    ["click", "touchend", "keydown"].forEach(function (t) { document.addEventListener(t, avale, true); });
+  }
+  // Le compteur quitte le centre là où l'animation l'a laissé et rejoint sa place en un tiers de seconde.
+  function retrecirSursis() {
+    var tr = getComputedStyle(puceSursis).transform;
+    puceSursis.classList.remove("pop"); puceSursis.style.transform = tr; void puceSursis.offsetWidth;
+    puceSursis.style.transition = "transform .35s ease-in"; puceSursis.style.transform = "";
+    setTimeout(function () { puceSursis.style.transition = ""; }, 400);
   }
   // Victor (2026-11-14, « Partie effacée, tout recommence ») : à zéro, la partie est finie pour de bon. Elle est
   // marquée « fini » (une partie finie ne se recharge plus, même depuis le compte), retirée de l'appareil, puis le jeu
