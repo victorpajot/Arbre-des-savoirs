@@ -3895,8 +3895,11 @@ function demarrerJeu() {
       if (bouge > 10) return;
       if (X) {
         if (X.gel) return;
-        var pt = versCarte(ev.clientX, ev.clientY), proie = null, dmin = 7;
-        X.betes.forEach(function (b) { var d = Math.hypot(b.x - pt[0], b.y - 1 - pt[1]); if (!b.ko && d < dmin && Math.hypot(b.x - X.x, b.y - X.y) < vueExp() * 1.5) { dmin = d; proie = b; } });
+        // Victor (2026-12-17) : « je n'arrive pas à annuler en cliquant autre part ». La prise était de 7 unités, l'ancienne
+        // échelle (65 m à l'échelle réelle) : toucher près d'une bête la reprenait. Elle se mesure maintenant à l'écran
+        // (28 px autour de la bête), et toucher ailleurs annule la visée.
+        var bb = base(), pt = versCarte(ev.clientX, ev.clientY), proie = null, dmin = 28 * (bb.w / S.k) / Math.max(1, bb.r.width);
+        X.betes.forEach(function (b) { var d = Math.hypot(b.x - pt[0], b.y - 3 * F - pt[1]); if (!b.ko && d < dmin && Math.hypot(b.x - X.x, b.y - X.y) < vueExp() * 1.5) { dmin = d; proie = b; } });
         X.cible = proie; if (!proie) { X.tx = pt[0]; X.ty = pt[1]; }
         return;
       }
