@@ -4431,7 +4431,8 @@ function demarrerJeu() {
       '<p class="age-texte">' + __("Avant : ") + esc(tx(avant.nom)).toLowerCase() + ". " + __("Désormais : ") + "<b>" + esc(tx(a.nom)).toLowerCase() + "</b>. " + (a.description ? esc(tx(a.description)) : "") + "</p>" +
       (nb ? '<p class="age-texte">' + (nb > 1 ? __("{n} nouveaux besoins à couvrir.", { n: nb }) : __("Un nouveau besoin à couvrir.")) + "</p>" : "") +
       '<button type="button" class="btn large">' + __("Continuer") + "</button></div></div>");
-    z.querySelector(".btn").onclick = function () { P.ageFete = A.courant; sauver(); z.remove(); vue = "ile"; quartierVu = lieuVu = null; rendre(); window.scrollTo(0, 0); };
+    z.querySelector(".btn").onclick = function () { P.ageFete = A.courant; sauver(); z.remove(); vue = "aujourdhui"; quartierVu = lieuVu = null; rendre(); window.scrollTo(0, 0); };
+    // Victor (2026-12-17) : après la fête (et le couplet de Kouyaté qui suit), retour à l'accueil, pas sur l'île.
     document.body.appendChild(z); z.querySelector(".btn").focus({ preventScroll: true });
     return true;
   }
