@@ -14988,11 +14988,13 @@ function demarrerJeu() {
 
   // --- Nouvelle partie : nom et langue, packs, rappels du matin ---
   // Victor (2026-11-12) : en mode Île, ni packs ni cases par tour à choisir : l'île a besoin de tous les savoirs, et n'a pas de plateau.
-  function pasAssistant() { return assistant && assistant.mode === "ile" ? [1, 3] : [1, 2, 3]; }
+  // Victor (2026-12-17) : le plateau caché, l'île tient en une seule fenêtre (nom, langue, rappels, Commencer).
+  function pasAssistant() { return assistant && assistant.mode === "ile" ? (PARCOURS_VISIBLE ? [1, 3] : [1]) : [1, 2, 3]; }
   function enteteEtape(n, titreEtape) {
     var pas = pasAssistant(), vu = pas.indexOf(n) + 1, total = pas.length;
     var h = el('<div><div class="entete-r"><button type="button" class="retour" aria-label="' + __("Retour") + '">←</button><h1>' + titreEtape + '</h1></div><div class="pas-l"><span class="eyebrow">' +
       __("Nouvelle partie · étape ") + vu + __(" sur ") + total + '</span><span class="pts" aria-hidden="true">' + pas.map(function (x, i) { return '<i class="' + (i < vu ? "on" : "") + '"></i>'; }).join("") + "</span></div></div>");
+    if (total < 2) h.querySelector(".pas-l").remove(); // écran unique : pas d'« étape 1 sur 1 »
     h.querySelector(".retour").onclick = function () { if (n === 1) allerTitre(); else { assistant.etape = pas[vu - 2]; rendre(); window.scrollTo(0, 0); } };
     return h;
   }
@@ -15034,9 +15036,12 @@ function demarrerJeu() {
       // Victor (2026-11-12) : deux façons de jouer, qui ne se marchent plus dessus.
       if (BRUT && BRUT["ile.json"] && !PARCOURS_VISIBLE && !A.mode) { A.mode = "ile"; ecrireSession(CLE_ASSISTANT, A); }
       var bcm = BRUT && BRUT["ile.json"] && PARCOURS_VISIBLE && choixMode(A.mode || "parcours", function (m) { A.mode = m; ecrireSession(CLE_ASSISTANT, A); rendre(); }); if (bcm) v.appendChild(bcm);
-      var s1 = el('<button type="button" class="btn large">' + (A.mode === "ile" ? __("Suivant →") : __("Suivant : les domaines →")) + "</button>");
-      s1.onclick = function () { A.nom = A.nom.trim() || nomLibre(__("Ma partie")); etapeSuivante(); };
-      v.appendChild(s1);
+      if (pasAssistant().length === 1) blocPret(v, A, true);
+      else {
+        var s1 = el('<button type="button" class="btn large">' + (A.mode === "ile" ? __("Suivant →") : __("Suivant : les domaines →")) + "</button>");
+        s1.onclick = function () { A.nom = A.nom.trim() || nomLibre(__("Ma partie")); etapeSuivante(); };
+        v.appendChild(s1);
+      }
     } else if (A.etape === 2 && A.mode !== "ile") {
       v.appendChild(enteteEtape(2, __("Tes domaines")));
       v.appendChild(el('<p class="note">' + __("Le jeu est fait de packs : un par domaine de savoir, un par jeu du plateau. Tous sont allumés ; éteins ceux qui ne te tentent pas. Rien n'est perdu : ils se rallument dans les réglages.") + "</p>"));
@@ -15067,6 +15072,12 @@ function demarrerJeu() {
       v.appendChild(bas);
     } else {
       v.appendChild(enteteEtape(3, __("Prêt ?")));
+      blocPret(v, A, false);
+    }
+    return v;
+  }
+  // Rappels du matin, réglages du parcours, récapitulatif et Commencer ; sans récapitulatif sur l'écran unique.
+  function blocPret(v, A, unique) {
       if (NATIF) {
         var ro = el('<div class="bloc"><label class="interrupteur"><span><b>' + __("Rappels du matin") + '</b><br><span class="note">' +
           __("Une notification avec les rappels du jour et une idée de domaine à faire grandir.") + '</span></span><input type="checkbox"></label><label class="heure">' +
@@ -15085,13 +15096,11 @@ function demarrerJeu() {
       var rc = el('<div class="bloc"><h2>' + __("Récapitulatif") + '</h2><ul class="recap"><li>' + __("Partie") + "<span>" + esc(A.nom) + "</span></li><li>" + __("Langue") + "<span>" +
         esc(nomLangue(M.langue(), M.langue())) + "</span></li><li>" + __("Façon de jouer") + "<span>" + (A.mode === "ile" ? __("L'île") : __("Le parcours")) + "</span></li><li>" + __("Domaines") + "<span>" + (A.mode === "ile" ? __("tous, l'île en a besoin") : allumes + __(" packs sur ") + tous.length) + "</span></li>" +
         (NATIF ? "<li>" + __("Rappels du matin") + "<span>" + (A.routine.active ? A.routine.heure.replace(":", " h ") : __("non")) + "</span></li>" : "") + "</ul></div>");
-      v.appendChild(rc);
+      if (!unique) v.appendChild(rc);
       var bulle = bulleTitre(LIGNES_PRET, "impatiente"); if (bulle) v.appendChild(bulle);
       var go = el('<button type="button" class="btn large">' + __("Commencer la partie") + "</button>");
       go.onclick = commencerPartie;
       v.appendChild(go);
-    }
-    return v;
   }
   // Victor (2026-11-02) : pour tester, les donjons s'ouvrent d'office dès la nouvelle partie.
   function blocChoixDonjons(A) {
