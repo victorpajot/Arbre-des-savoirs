@@ -2747,7 +2747,7 @@
   // grottes qu'ils ont longées. Ils peuvent avoir un accident, et en mourir.
   // `terrain` vient de l'écran, qui seul connaît la carte : { W, H, quete (id de la quête en cours), cibles: [{ type: "objet"|"grotte", id, x, y }],
   // route(cible, alea) → { pts: [[x, y]…] (l'aller), milieux: [[noms]…] (un par étape), grottes: [ids], cote: étapes
-  // près de la côte, atteint: bool }, brume: { l, h, pas, r } }. `alea` : une fonction 0..1 (Math.random par défaut).
+  // près de la côte, atteint: bool, sacs: [{ id, etape }] (sacs perdus longés) }, brume: { l, h, pas, r } }. `alea` : une fonction 0..1 (Math.random par défaut).
   function envoyerExplorateurs(contenu, partie, n, terrain, t, alea) {
     var K = expeditionIle(contenu, partie, n); if (!K || !K.possible || !terrain) return null;
     var R = reglesExpedition(contenu), rnd = alea || Math.random, P = R.poids || {};
@@ -2756,7 +2756,9 @@
     var S = partie.ressources || {}, E = S.especes || {}, rang = rangIle(contenu, partie);
     var vivantes = especesIle(contenu).filter(function (x) { return E[x.id] > 0 && especePresente(x, rang); });
     var q = terrain.quete ? queteIle(contenu, partie, terrain.quete) : null;
-    var pris = {}, rapport = [], perdus = 0;
+    var pris = {}, rapport = [], perdus = 0, repris = {};
+    function cleSac(k) { return k.x + "," + k.y + "," + k.t; }
+    function sacDe(id) { return (partie.sacsPerdus || []).filter(function (k) { return cleSac(k) === id; })[0] || null; }
     function tirer(L) { var tot = L.reduce(function (s, x) { return s + x[1]; }, 0); if (!(tot > 0)) return null; var r = rnd() * tot; for (var i = 0; i < L.length; i++) { r -= L[i][1]; if (r <= 0) return L[i][0]; } return L[L.length - 1][0]; }
     for (var e = 0; e < K.n; e++) {
       // Le but : un objet de quête encore au sol (moins s'il est déjà visé par un autre), une grotte, ou au hasard.
@@ -2764,6 +2766,8 @@
       (terrain.cibles || []).forEach(function (c) {
         if (c.type === "objet" && !pris[c.id]) choix.push([c, (P.objet || 4) / (1 + rapport.filter(function (x) { return x.cible === c; }).length)]);
         if (c.type === "grotte" && !grotteTrouvee(partie, c.id)) choix.push([c, P.grotte || 1.5]);
+        // Victor (2026-12-17) : le sac d'un explorateur mort est aussi un but (et on le ramasse en passant à côté).
+        if (c.type === "sac" && !repris[c.id] && sacDe(c.id)) choix.push([c, (P.sac || 3) / (1 + rapport.filter(function (x) { return x.cible === c; }).length)]);
       });
       var cible = tirer(choix), r = terrain.route(cible, rnd) || { pts: [], milieux: [], grottes: [], cote: 0, atteint: false };
       // Les rencontres, étape par étape : une chance sur `rencontre` de croiser une espèce du milieu, plus souvent
@@ -2789,7 +2793,11 @@
       if (cible && cible.type === "objet" && r.atteint && arrive) { if (rnd() < (R.trouve || 0.75)) { objet = cible.id; pris[cible.id] = 1; } else rate = true; }
       var grottes = (r.grottes || []).filter(function (g, i, a) { return a.indexOf(g) === i; });
       if (acc && acc.aller) grottes = grottes.filter(function (g) { return (r.grottesEtape || {})[g] != null && r.grottesEtape[g] <= acc.etape; });
-      var x = { cible: cible, but: cible ? cible.type : "hasard", fin: r.pts && r.pts.length ? r.pts[r.pts.length - 1] : null, pts: r.pts || [], atteint: !!r.atteint, faune: faune, flore: Object.keys(flore), grottes: grottes, objet: objet, rate: rate, accident: acc, mort: false, sac: null };
+      // Les sacs perdus qu'il croise (avant un éventuel accident à l'aller) : il les reprend, et nul autre après lui.
+      var sacs = [];
+      (r.sacs || []).forEach(function (sk) { var k = sacDe(sk.id); if (!k || repris[sk.id] || (acc && acc.aller && sk.etape > acc.etape)) return; repris[sk.id] = 1; sacs.push(k); });
+      if (sacs.length) partie.sacsPerdus = (partie.sacsPerdus || []).filter(function (k) { return sacs.indexOf(k) < 0; });
+      var x = { cible: cible, but: cible ? cible.type : "hasard", sacs: sacs, fin: r.pts && r.pts.length ? r.pts[r.pts.length - 1] : null, pts: r.pts || [], atteint: !!r.atteint, faune: faune, flore: Object.keys(flore), grottes: grottes, objet: objet, rate: rate, accident: acc, mort: false, sac: null };
       // Le brouillard s'éclaircit le long du chemin parcouru, aller et retour (ou jusqu'à l'accident).
       if (terrain.brume) {
         var B = terrain.brume, pts = r.pts || [], vus = {};
@@ -2801,7 +2809,10 @@
         if (pm && pm.perdu) {
           x.mort = true; perdus++;
           var lieu = pts && pts.length ? pts[Math.max(0, Math.min(pts.length - 1, acc.etape))] : null;
-          if (objet && lieu) { x.sac = { x: Math.round(lieu[0] / terrain.W * 1000) / 1000, y: Math.round(lieu[1] / terrain.H * 1000) / 1000, objets: [objet], baies: [], viande: 0, t: t }; partie.sacsPerdus = (partie.sacsPerdus || []).concat([x.sac]); }
+          // Ce qu'il portait (son objet, les sacs repris en route) tombe avec lui, dans un seul sac.
+          var obj = (objet ? [objet] : []), bai = [], via = 0;
+          sacs.forEach(function (k) { (k.objets || []).forEach(function (o) { if (obj.indexOf(o) < 0) obj.push(o); }); (k.baies || []).forEach(function (b) { if (bai.indexOf(b) < 0) bai.push(b); }); via += k.viande || 0; });
+          if ((obj.length || bai.length || via) && lieu) { x.sac = { x: Math.round(lieu[0] / terrain.W * 1000) / 1000, y: Math.round(lieu[1] / terrain.H * 1000) / 1000, objets: obj, baies: bai, viande: via, t: t + e }; partie.sacsPerdus = (partie.sacsPerdus || []).concat([x.sac]); }
           if (objet) delete pris[objet];
         } else acc.mort = false;
       }
@@ -2812,6 +2823,11 @@
     rapport.forEach(function (x) {
       if (x.mort) return;
       if (x.objet && q && !x.sac) { var rr = ramasserIle(contenu, partie, q.id, x.objet, t); if (rr) trouves.push(x.objet); }
+      x.sacs.forEach(function (k) {
+        (k.objets || []).forEach(function (o) { if (q && ramasserIle(contenu, partie, q.id, o, t)) trouves.push(o); });
+        var cb = (k.baies || []).length ? cueillirBaies(contenu, partie, k.baies, t) : null, cv = k.viande ? rapporterViande(contenu, partie, k.viande, t) : null;
+        x.nourriture = (x.nourriture || 0) + (cb ? cb.nourriture : 0) + (cv ? cv.nourriture : 0);
+      });
       Object.keys(x.faune).concat(x.flore).forEach(function (id) { var o = observerEspece(contenu, partie, id, t); if (o && o.nouveau) vues.push(id); });
       x.grottes.forEach(function (g) { var tg = trouverGrotte(contenu, partie, g, t); if (tg && grottesT.indexOf(g) < 0) grottesT.push(g); });
     });

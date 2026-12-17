@@ -3532,13 +3532,14 @@ function demarrerJeu() {
       }
       // Une étape toutes les ~3 unités (une trentaine de mètres) : son milieu dit ce qu'on peut y croiser.
       var tous = Math.max(1, Math.round((F < 1 ? 3 : 18) / st)), milieux = [], cote = 0, grottes = [], gEtape = {};
-      var G = M.grottesIle(C, P).filter(function (g) { return g.presente && g.position; });
+      var G = M.grottesIle(C, P).filter(function (g) { return g.presente && g.position; }), sacs = [], vusSac = {}, rSac = Math.max(st * 3, 7 * F);
       pts.forEach(function (p, i) {
+        sacsPerdus().forEach(function (k) { var id = k.x + "," + k.y + "," + k.t; if (!vusSac[id] && Math.hypot(k.x * ILE_W - p[0], k.y * ILE_H - p[1]) < rSac) { vusSac[id] = 1; sacs.push({ id: id, etape: i }); } });
         G.forEach(function (g) { if (gEtape[g.id] == null && Math.hypot(g.position[0] * ILE_W - p[0], g.position[1] * ILE_H + 4 * FG - p[1]) < Math.max(st * 4, 10 * FG)) { gEtape[g.id] = i; grottes.push(g.id); } });
         if (i % tous) return; var ms = milieuxEn(p[0], p[1]); if (ms.indexOf("estran") >= 0) cote++; milieux.push(ms);
       });
       var fin = pts[pts.length - 1];
-      return { pts: pts, milieux: milieux, cote: cote, grottes: grottes, grottesEtape: gEtape, atteint: Math.hypot(dest[0] - fin[0], dest[1] - fin[1]) < (c && c.type === "grotte" ? Math.max(st * 4, 10 * FG) : st * 3) };
+      return { pts: pts, milieux: milieux, cote: cote, grottes: grottes, grottesEtape: gEtape, sacs: sacs, atteint: Math.hypot(dest[0] - fin[0], dest[1] - fin[1]) < (c && c.type === "grotte" ? Math.max(st * 4, 10 * FG) : st * 3) };
     }
     // Les milieux de la bibliothèque à un endroit, lus comme pour les bêtes d'Explorer (masque OpenStreetMap).
     function milieuxEn(x, y) {
@@ -3554,6 +3555,7 @@ function demarrerJeu() {
     function terrainExpedition() {
       var q = queteActive(), cibles = [], pas = brumePas();
       if (q) q.objets.forEach(function (o) { if (o.pris || o.chasse || !o.position || auSol(o.id)) return; var p = posObjet(o); cibles.push({ type: "objet", id: o.id, x: p[0], y: p[1] }); });
+      sacsPerdus().forEach(function (k) { cibles.push({ type: "sac", id: k.x + "," + k.y + "," + k.t, x: k.x * ILE_W, y: k.y * ILE_H }); });
       M.grottesIle(C, P).forEach(function (g) { if (g.presente && g.position) cibles.push({ type: "grotte", id: g.id, x: g.position[0] * ILE_W, y: g.position[1] * ILE_H + 4 * FG }); });
       return { W: ILE_W, H: ILE_H, quete: q ? q.id : null, cibles: cibles, route: routeAuto, brume: { l: Math.ceil(ILE_W / pas), h: Math.ceil(ILE_H / pas), pas: pas, r: vueExp() * 1.9 * 0.5 } };
     }
@@ -3617,17 +3619,22 @@ function demarrerJeu() {
         var ou = x.fin ? versOuDepuisCamp(x.fin) : "";
         if (x.accident) lignes.push('<p class="ex-cr-acc' + (x.mort ? " mort" : "") + '">⚠ ' + esc(CAUSES_EXP[x.accident.cause](x)) + " " + (x.mort ? __("Il n'est pas revenu. Un habitant de moins.") : x.accident.aller ? __("Il est rentré blessé, avant d'arriver.") : __("Il est rentré blessé.")) + "</p>");
         if (x.mort) {
-          if (x.sac) lignes.push("<p>🎒 " + __("Il portait : {o}. Son sac est resté {ou}.", { o: x.sac.objets.map(nomQuete).join(", "), ou: versOu(x.sac) }) + "</p>");
+          if (x.sac) { var porte = x.sac.objets.map(nomQuete).concat(x.sac.baies.length ? [__("des baies")] : [], x.sac.viande ? [__("de la viande")] : []);
+            lignes.push("<p>🎒 " + __("Il portait : {o}. Son sac est resté {ou}.", { o: porte.join(", "), ou: versOu(x.sac) }) + "</p>"); }
           lignes.push('<p class="ex-cr-rien">' + __("Personne ne saura ce qu'il a vu.") + "</p>");
         } else {
           if (x.objet) lignes.push('<p class="ex-cr-ok">✓ ' + __("Trouvé et rapporté : {o}.", { o: nomQuete(x.objet) }) + "</p>");
           else if (x.rate) lignes.push("<p>" + __("Il est passé près de : {o}, sans le voir.", { o: nomQuete(x.cible.id) }) + "</p>");
           else if (x.but === "objet" && !x.accident) lignes.push("<p>" + __("Il n'a pas trouvé de passage jusqu'à : {o}.", { o: nomQuete(x.cible.id) }) + "</p>");
+          x.sacs.forEach(function (k) {
+            var quoi = (k.objets || []).map(nomQuete).concat((k.baies || []).length ? [__("des baies")] : [], k.viande ? [__("de la viande")] : []);
+            lignes.push('<p class="ex-cr-ok">🎒 ' + __("Il a retrouvé le sac d'un explorateur perdu") + (quoi.length ? " : " + esc(quoi.join(", ")) : "") + "." + (x.nourriture ? " " + __("+{n} de nourriture.", { n: chiffre(x.nourriture) }) : "") + "</p>");
+          });
           x.grottes.forEach(function (g) { lignes.push("<p>🕳 " + __("Il a vu l'entrée d'une grotte : {g}.", { g: nomGrotte(g) }) + "</p>"); });
           var fa = Object.keys(x.faune), fl = x.flore;
           if (fa.length) lignes.push('<div class="ex-cr-l"><b>' + __("Faune") + "</b>" + fa.map(function (id) { return puceEspece(id, x.faune[id], r.nouvelles.indexOf(id) >= 0); }).join("") + "</div>");
           if (fl.length) lignes.push('<div class="ex-cr-l"><b>' + __("Flore") + "</b>" + fl.map(function (id) { return puceEspece(id, 1, r.nouvelles.indexOf(id) >= 0); }).join("") + "</div>");
-          if (!fa.length && !fl.length && !x.grottes.length && !x.objet) lignes.push('<p class="ex-cr-rien">' + __("Rien de notable : du brouillard et des cailloux.") + "</p>");
+          if (!fa.length && !fl.length && !x.grottes.length && !x.objet && !x.sacs.length) lignes.push('<p class="ex-cr-rien">' + __("Rien de notable : du brouillard et des cailloux.") + "</p>");
         }
         h += '<div class="ex-cr' + (x.mort ? " mort" : "") + '" style="border-color:' + c + '"><div class="ex-cr-t"><span style="background:' + c + '"></span>' + __("Explorateur {n}", { n: i + 1 }) + (ou ? " · " + esc(ou) : "") + "</div>" + lignes.join("") + "</div>";
       });

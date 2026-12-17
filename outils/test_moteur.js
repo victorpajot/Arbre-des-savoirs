@@ -3022,6 +3022,17 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
   const PT = M.nouvellePartie(t); PT.mode = "ile"; M.ile(CI, PT, t); PT.population.e = 2; PT.population.a = 6; PT.population.v = 0; PT.credits.solde = 1000;
   const rt = M.envoyerExplorateurs(CI, PT, 2, terrain, t + 1, () => 0.5);
   assert.ok(rt.trouves.length >= 1 && rt.quete.objets.filter(o => o.pris).length === rt.trouves.length, "un objet visé et atteint est rapporté");
+  // Victor (2026-12-17) : un explorateur peut tomber sur le sac d'un mort ; il le reprend (objet de quête compris).
+  const PK = M.nouvellePartie(t); PK.mode = "ile"; M.ile(CI, PK, t); PK.population.e = 2; PK.population.a = 6; PK.population.v = 0; PK.credits.solde = 1000;
+  const ob = ep.quete.objets.find(o => o.position).id, sac = { x: 0.6, y: 0.6, objets: [ob], baies: [], viande: 4, t: 5 }, idSac = "0.6,0.6,5";
+  PK.sacsPerdus = [sac];
+  const tSac = Object.assign({}, terrain, { cibles: [], route() { const r = terrain.route(null); r.sacs = [{ id: idSac, etape: 5 }]; return r; } });
+  const rk = M.envoyerExplorateurs(CI, PK, 2, tSac, t + 1, () => 0.5);
+  assert.equal(PK.sacsPerdus.length, 0, "le sac est repris"); assert.ok(rk.trouves.indexOf(ob) >= 0 && rk.explorateurs[0].sacs.length === 1 && !rk.explorateurs[1].sacs.length, "un seul le reprend");
+  // Mort au retour après l'avoir repris : un nouveau sac tombe avec tout ce qu'il portait.
+  const PD = M.nouvellePartie(t); PD.mode = "ile"; M.ile(CI, PD, t); PD.population.e = 2; PD.population.a = 6; PD.population.v = 0; PD.credits.solde = 1000; PD.sacsPerdus = [Object.assign({}, sac)];
+  let kk = 0; const rd = M.envoyerExplorateurs(CI, PD, 1, tSac, t + 1, () => [0.5, 0.9, 0.9, 0.9, 0.0, 0.99, 0.0, 0.0][kk++] ?? 0.9);
+  if (rd.perdus) { assert.equal(PD.sacsPerdus.length, 1); assert.ok(PD.sacsPerdus[0].objets.indexOf(ob) >= 0 && PD.sacsPerdus[0].viande === 4); }
   console.log("OK : expédition de N explorateurs (prix, plafond, brouillard à 20 % par passage, accidents, deux habitants gardés)", rs.trouves.length, "objets", rs.nouvelles.length, "espèces");
 }
 
