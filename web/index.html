@@ -1389,6 +1389,11 @@ svg.grille .interro { transition: opacity .3s; }
 .ex-cible { vector-effect: non-scaling-stroke; stroke-width: 1.6 !important; } .ex-chaud { position: absolute; left: 12px; top: calc(46px + env(safe-area-inset-top, 0px)); z-index: 5; width: 172px; height: 34px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 17px; background: rgba(27,29,42,.62); border: 1.5px solid var(--cf, #E0B43A); pointer-events: none; overflow: hidden; } .ex-chaud b { font-size: 16px; color: var(--cf, #E0B43A); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ex-chaud-f { flex: none; width: 18px; text-align: center; font-size: 18px; line-height: 1; color: var(--cf); }
 .ex-envoi { display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; } .ex-envoi > span { flex: 1; font-size: 17px; font-weight: 700; } .ex-envoi small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); line-height: 1.3; } .ex-nb { display: flex; align-items: center; gap: 6px; } .ex-bas .ex-nb .btn { width: 44px; height: 44px; padding: 0; font-size: 22px; } .ex-nb b { min-width: 28px; text-align: center; font-size: 22px; }
 .ex-cr-tete p { font-size: 17px; margin: 4px 0 10px; } .ex-cr { border: 2px solid var(--line); border-left-width: 6px; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; } .ex-cr.mort { background: rgba(217,43,43,.07); } .ex-cr p { margin: 4px 0; font-size: 17px; line-height: 1.35; } .ex-cr-t { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; } .ex-cr-t span { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.ex-consignes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 4px; } .ex-consignes > b { width: 100%; font-size: 15px; } .ex-consignes small { width: 100%; font-size: 15px; color: var(--muted); line-height: 1.35; }
+.ex-consigne { font: inherit; font-size: 15px; font-weight: 700; padding: 7px 11px; border-radius: 999px; border: 2px solid var(--line); background: var(--card, #fff); color: inherit; cursor: pointer; } .ex-consigne.choisie { border-color: #E0A800; background: #FFF3C4; }
+.ex-eviter { width: 100%; display: flex; align-items: center; gap: 8px; font-size: 15px; margin-top: 4px; } .ex-eviter input { width: 20px; height: 20px; }
+.ex-vers-bilans { width: 100%; margin-top: 8px; } .ex-bilans { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 10px; } .ex-bilan { font: inherit; text-align: left; padding: 9px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--card, #fff); color: inherit; cursor: pointer; } .ex-bilan b { display: block; font-size: 16px; } .ex-bilan span { font-size: 15px; color: var(--muted); }
+.ex-cr-nav { display: flex; gap: 8px; } .ex-cr-nav .btn { flex: 1; }
 .ex-cr-acc { color: #B5531F; font-weight: 700; } .ex-cr-acc.mort { color: #D92B2B; } .ex-cr-ok { color: var(--good); font-weight: 700; } .ex-cr-rien { color: var(--muted); font-style: italic; } .ex-cr-l { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; } .ex-cr-l > b { width: 100%; font-size: 15px; }
 #couche .voile.sur-ex { z-index: 70; } .ex-esp-cr { font: inherit; color: inherit; cursor: pointer; text-align: left; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; border-radius: 10px; background: var(--card, rgba(0,0,0,.04)); border: 1px solid var(--line); font-size: 15px; } .ex-esp-cr img { image-rendering: pixelated; max-height: 34px; width: auto; } .ex-esp-cr small { display: block; font-size: 12px; color: #E0A800; font-weight: 800; text-transform: uppercase; } .ex-esp-cr.neuf { border-color: #E0A800; }
 .ex-trace { opacity: 0; animation: ex-trace .9s ease-out forwards; } @keyframes ex-trace { to { opacity: .95; } }
@@ -3033,7 +3038,17 @@ function demarrerJeu() {
       if (toile.width !== w || toile.height !== h) { toile.width = w; toile.height = h; }
       var T = I.quartiers.filter(function (q) { return (q.fonde || q.camp) && q.position; }).map(function (q) { return [(q.position[0] * ILE_W - x0) * e, (q.position[1] * ILE_H + 4 * FQ - y0) * e, rayonBrumeQuartier(q) * e]; });
       if (X) T.push([(X.x - x0) * e, (X.y - 4 * F - y0) * e, vueExp() * 1.9 * e]);  // 4·F : le haut du corps, à l'échelle du vivant
-      peindreBrouillard(toile.getContext("2d"), w, h, T, { x0: x0, y0: y0, e: e });
+      var cx = toile.getContext("2d"); peindreBrouillard(cx, w, h, T, { x0: x0, y0: y0, e: e });
+      // Par-dessus le brouillard : les zones de chasse connues et le point montré aux explorateurs.
+      if (CONS && foyer) {
+        cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = "source-over"; cx.globalAlpha = 1; cx.filter = "none"; cx.textBaseline = "middle";
+        zonesChasse().filter(zoneConnue).forEach(function (z) { cx.beginPath(); cx.arc((z.x - x0) * e, (z.y - y0) * e, z.r * e, 0, 6.2832); cx.fillStyle = "rgba(160,30,30,.16)"; cx.fill(); cx.setLineDash([]); cx.lineWidth = 2; cx.strokeStyle = "rgba(142,31,31,.85)"; cx.stroke();
+          var fs = 12, ly = (z.y - y0) * e + z.r * e + 9; if (z.r * e > 10) { cx.font = "800 " + fs + "px system-ui, sans-serif"; cx.textAlign = "center"; cx.lineWidth = 3; cx.strokeStyle = "rgba(255,253,244,.9)"; cx.strokeText(__("Zone de chasse"), (z.x - x0) * e, ly); cx.fillStyle = "#8E1F1F"; cx.fillText(__("Zone de chasse"), (z.x - x0) * e, ly); } });
+        if (pointExp && !X && CONS.type === "point") { var px = (pointExp[0] - x0) * e, py = (pointExp[1] - y0) * e, pr = Math.max(12, 12 * (F < 1 ? 1 : 6) * e);
+          cx.beginPath(); cx.arc(px, py, pr, 0, 6.2832); cx.fillStyle = "rgba(242,182,50,.22)"; cx.fill(); cx.setLineDash([5, 4]); cx.lineWidth = 2.5; cx.strokeStyle = "#E0A800"; cx.stroke(); cx.setLineDash([]);
+          cx.beginPath(); cx.arc(px, py, 5, 0, 6.2832); cx.fillStyle = "#E0A800"; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = "#fff"; cx.stroke(); }
+        cx.restore();
+      }
     }
     var S = { x: ILE_W / 2, y: ILE_H / 2, k: 1 / ILE_K }, KMAX = 12 / F, message = "";
     // Victor (2026-11-14, soir) : « pourquoi tu ne redessines pas que ce qui est visible ? ». Le navigateur ne peint pas
@@ -3258,8 +3273,8 @@ function demarrerJeu() {
     // réelle il rapetisse comme le reste (un sac grand comme la moitié d’un explorateur).
     var SAC_SOL = '<ellipse cy="3" rx="5" ry="1.4" fill="rgba(0,0,0,.25)"/><path d="M-4 3 C-5.4 -1 -3.4 -3.6 -1.6 -4 L1.6 -4 C3.4 -3.6 5.4 -1 4 3 Z" fill="#9A6B3F"/><path d="M-1.8 -4 L-2.6 -6 L2.6 -6 L1.8 -4 Z" fill="#7A5230"/><path d="M-2.2 -4 H2.2" stroke="#E6D2B0" stroke-width=".8"/><path d="M-2.4 -.6 C-1 .6 1 .6 2.4 -.6" stroke="#7A5230" stroke-width=".7" fill="none"/>';
     function objets() {
-      var q = queteActive();
-      svg.querySelector(".ex-objets").innerHTML = sacsPerdus().map(function (k) { var x = fx(k.x * ILE_W), y = fx(k.y * ILE_H);
+      var q = queteActive(); peindreZones();
+      svg.querySelector(".ex-objets").innerHTML = sacsPerdus().filter(sacVisible).map(function (k) { var x = fx(k.x * ILE_W), y = fx(k.y * ILE_H);
         return '<path class="ex-brille" transform="translate(' + x + "," + y + ')" d="M0 -5 L1.2 -1.2 L5 0 L1.2 1.2 L0 5 L-1.2 1.2 L-5 0 L-1.2 -1.2 Z" fill="#FFF3B0" stroke="#E0A800" stroke-width=".5" pointer-events="none"/><g transform="translate(' + x + "," + y + ') scale(' + (F < 1 ? 0.25 * F : 0.8) + ')">' + SAC_SOL + "</g>"; }).join("") + (X ? '<g transform="translate(' + FX.toFixed(1) + "," + FY.toFixed(1) + ') scale(' + (0.45 * (F < 1 ? 1.2 * F : 1)) + ')">' + PANIER + "</g>" : "") + baiesVues().filter(function (b) { return !(X && X.baies.indexOf(b.id) >= 0) && !baieAuSol(b.id); }).map(function (b) { return '<g class="ex-baie" transform="translate(' + b.x + "," + b.y + ')">' + BUISSON + "</g>"; }).join("") + (X ? X.vus.map(function (v) { return '<g transform="translate(' + v.x.toFixed(1) + "," + v.y.toFixed(1) + ')"><path d="M0 1 V-9" stroke="#5A3B1E" stroke-width="1.3" stroke-linecap="round"/><path d="M0 -9 L7 -7 L0 -4.6 Z" fill="#D94141"/></g>'; }).join("") : "") + (q ? q.objets.filter(function (o) { return !o.chasse && !o.pris && !auSol(o.id) && !(X && X.sac.indexOf(o.id) >= 0); }).map(function (o) {
         var po = posObjet(o), x = fx(po[0]), y = fx(po[1]);
         return '<path class="ex-brille" transform="translate(' + x + "," + y + ')" d="M0 -5 L1.2 -1.2 L5 0 L1.2 1.2 L0 5 L-1.2 1.2 L-5 0 L-1.2 -1.2 Z" fill="#FFF3B0" stroke="#E0A800" stroke-width=".5" pointer-events="none"/>' + svgObjetQuete(o, x, y, 0.42 * F); }).join("") : "");
@@ -3268,8 +3283,14 @@ function demarrerJeu() {
     }
     function panneau(fini) {
       var q = queteActive(), h = "";
+      if (vueBilans && !rapport) {
+        bas.innerHTML = htmlBilans(); bas.scrollTop = 0;
+        bas.querySelector('[data-a="cr-fin"]').onclick = function () { vueBilans = false; panneau(); };
+        bas.querySelectorAll("[data-bilan]").forEach(function (b2) { b2.onclick = function () { var bl = (P.bilansExp || [])[+b2.getAttribute("data-bilan")]; if (!bl) return; rapport = bl; bas.innerHTML = ""; tracer(bl); panneau(); }; });
+        return; }
       if (rapport) {
-        var haut0 = bas.innerHTML ? bas.scrollTop : 0, deja = bas.querySelector(".ex-cr-tete"); bas.innerHTML = htmlRapport(rapport); bas.scrollTop = deja ? haut0 : 0; bas.querySelector('[data-a="cr-ok"]').onclick = fermerRapport;
+        var haut0 = bas.innerHTML ? bas.scrollTop : 0, deja = bas.querySelector(".ex-cr-tete"); bas.innerHTML = htmlRapport(rapport); bas.scrollTop = deja ? haut0 : 0; bas.querySelector('[data-a="cr-ok"]').onclick = function () { vueBilans = false; fermerRapport(); };
+        var bli = bas.querySelector('[data-a="cr-liste"]'); if (bli) bli.onclick = function () { fermerRapport(); vueBilans = true; panneau(); };
         // Chaque découverte s'ouvre en fiche par-dessus ; « Retour au compte rendu » la referme (Victor, 2026-12-17).
         bas.querySelectorAll("[data-esp]").forEach(function (b2) { b2.onclick = function () { var x = M.especeDe(C, b2.getAttribute("data-esp")); if (!x) return; var dessus = function () { var v = document.querySelector("#couche .voile:last-child"); if (v) v.classList.add("sur-ex"); };
           ouvrirEspece(x, { retour: __("← Retour au compte rendu"), apres: function () { dessus(); if (rapport) panneau(); } }); dessus(); }; });
@@ -3284,15 +3305,20 @@ function demarrerJeu() {
         // limite des adultes), sans les guider. Ils reviennent avec un compte rendu ; certains ne reviennent pas.
         var EK = foyer && !X ? M.expeditionIle(C, P, nbEnvoi) : null;
         if (EK && EK.max >= 1) { nbEnvoi = EK.n;
-          h += '<div class="ex-envoi"><span>' + __("Explorateurs à envoyer") + '<small>' + __("Ils partent seuls et racontent ce qu'ils ont croisé. Tous ne reviennent pas.") + '</small></span><div class="ex-nb"><button type="button" class="btn sec" data-nb="-1" aria-label="' + __("Un de moins") + '"' + (EK.n <= 1 ? " disabled" : "") + '>−</button><b>' + EK.n + '</b><button type="button" class="btn sec" data-nb="1" aria-label="' + __("Un de plus") + '"' + (EK.n >= EK.max ? " disabled" : "") + ">+</button></div></div>" +
+          var ct = consigneType(), Zk = zonesChasse().filter(zoneConnue);
+          h += '<div class="ex-consignes"><b>' + __("Consigne") + "</b>" + consignes().map(function (c) { return '<button type="button" class="ex-consigne' + (c[0] === ct ? " choisie" : "") + '" data-cons="' + c[0] + '" aria-pressed="' + (c[0] === ct) + '">' + c[1] + " " + esc(c[2]) + "</button>"; }).join("") +
+            (ct === "point" ? '<small>' + (pointExp ? __("Ils iront fouiller autour du point jaune. Touche ailleurs pour le déplacer.") : __("Touche la carte pour montrer où aller.")) + "</small>" : "") +
+            (Zk.length ? '<label class="ex-eviter"><input type="checkbox" data-a="eviter"' + (CONS.eviter ? " checked" : "") + "> " + __("Contourner les zones de chasse connues ({n})", { n: Zk.length }) + "</label>" : "") + "</div>" +
+            '<div class="ex-envoi"><span>' + __("Explorateurs à envoyer") + '<small>' + __("Ils partent seuls et racontent ce qu'ils ont croisé. Tous ne reviennent pas.") + '</small></span><div class="ex-nb"><button type="button" class="btn sec" data-nb="-1" aria-label="' + __("Un de moins") + '"' + (EK.n <= 1 ? " disabled" : "") + '>−</button><b>' + EK.n + '</b><button type="button" class="btn sec" data-nb="1" aria-label="' + __("Un de plus") + '"' + (EK.n >= EK.max ? " disabled" : "") + ">+</button></div></div>" +
             '<button type="button" class="btn large ile-explorer" data-a="envoi"' + (EK.possible ? "" : " disabled") + ">🧭 " + (EK.n > 1 ? __("Envoyer {n} explorateurs ({p} crédits)", { n: EK.n, p: EK.prix }) : __("Envoyer 1 explorateur ({p} crédits)", { p: EK.prix })) + "</button>" +
             (EK.possible ? "" : '<p class="note" style="font-size:15px;margin:6px 0 0">' + __("Il te manque {n} crédits pour ça.", { n: EK.prix - P.credits.solde }) + "</p>"); }
+        if (!X && (P.bilansExp || []).length) h += '<button type="button" class="btn sec ex-vers-bilans" data-a="bilans">📜 ' + __("Bilans des expéditions ({n})", { n: P.bilansExp.length }) + "</button>";
         if (q) h += '<ul class="ex-liste">' + q.objets.map(function (o) {
           if (X && X.sac.indexOf(o.id) >= 0) return '<li class="sac"><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">' + (DESSINS_QUETE[o.id] || "") + "</svg><span><b>" + esc(tx(o.nom)) + "</b><small>" + __("dans le sac : à ramener") + "</small></span></li>";
           var ks = o.pris ? null : sacsPerdus().filter(function (k) { return k.objets.indexOf(o.id) >= 0; })[0];
-          if (ks) return '<li class="perdu"><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">' + (DESSINS_QUETE[o.id] || "") + "</svg><span><b>" + esc(tx(o.nom)) + "</b><small>" + __("dans le sac de l'explorateur perdu, ") + esc(versOu(ks)) + "</small></span></li>";
+          if (ks) return '<li class="perdu"><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">' + (DESSINS_QUETE[o.id] || "") + "</svg><span><b>" + esc(tx(o.nom)) + "</b><small>" + (sacVisible(ks) ? __("dans le sac de l'explorateur perdu, ") + esc(versOu(ks)) : __("dans le sac d'un explorateur qui n'est pas revenu")) + "</small></span></li>";
           return '<li class="' + (o.pris ? "ok" : "") + '"><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">' + (DESSINS_QUETE[o.id] || "") + "</svg><span><b>" + esc(tx(o.nom)) + (o.pris ? " ✓" : "") + "</b>" + (o.pris || !o.zone ? "" : "<small>" + esc(zoneObjet(o)) + "</small>") + "</span></li>"; }).join("") + "</ul>";
-        sacsPerdus().forEach(function (k) { if ((k.baies || []).length || k.viande) h += '<div class="ex-site">🎒 ' + __("Un sac est resté {ou} : ", { ou: versOu(k) }) + [k.viande ? __("de la viande") : "", (k.baies || []).length ? __("des baies") : ""].filter(Boolean).join(__(" et ")) + ".</div>"; });
+        sacsPerdus().forEach(function (k) { if (sacVisible(k) && ((k.baies || []).length || k.viande)) h += '<div class="ex-site">🎒 ' + __("Un sac est resté {ou} : ", { ou: versOu(k) }) + [k.viande ? __("de la viande") : "", (k.baies || []).length ? __("des baies") : ""].filter(Boolean).join(__(" et ")) + ".</div>"; });
         if (X && X.viande) h += '<div class="ex-site ok">🥩 ' + __("Viande dans le sac : +{n} de nourriture, à rapporter", { n: X.viande }) + "</div>";
         if (BA && (nba || (X && X.baies.length))) h += '<div class="ex-site' + (X && X.baies.length ? " ok" : "") + '">🫐 ' + (X && X.baies.length ? __("Baies dans le sac : {n}, à rapporter", { n: X.baies.length }) + (nba ? " · " : "") : "") + (nba ? (nba > 1 ? __("{n} buissons de baies à trouver", { n: nba }) : __("1 buisson de baies à trouver")) + " (+" + chiffre(BA.nourriture) + " " + __("de nourriture chacun") + ")" : "") + "</div>";
         if (sites.length || prets.length) h += '<div class="ex-sites">' + sites.map(function (x) {
@@ -3306,6 +3332,9 @@ function demarrerJeu() {
       var bto = bas.querySelector('[data-a="torche"]'); if (bto) bto.onclick = partirTorche;
       bas.querySelectorAll("[data-nb]").forEach(function (b2) { b2.onclick = function () { nbEnvoi += +b2.getAttribute("data-nb"); panneau(); }; });
       var ben = bas.querySelector('[data-a="envoi"]'); if (ben) ben.onclick = envoyerExpedition;
+      bas.querySelectorAll("[data-cons]").forEach(function (b2) { b2.onclick = function () { CONS.type = b2.getAttribute("data-cons"); P.consigneExp = { type: CONS.type, eviter: CONS.eviter }; sauver(); if (CONS.type !== "point") pointExp = null; message = ""; peindreZones(); panneau(); }; });
+      var bev = bas.querySelector('[data-a="eviter"]'); if (bev) bev.onchange = function () { CONS.eviter = bev.checked; P.consigneExp = { type: CONS.type, eviter: CONS.eviter }; sauver(); };
+      var bbi = bas.querySelector('[data-a="bilans"]'); if (bbi) bbi.onclick = function () { vueBilans = true; panneau(); };
       bas.querySelectorAll("[data-site]").forEach(function (b2) { b2.onclick = function () { planter(b2.getAttribute("data-site")); }; });
       bas.querySelectorAll("[data-ouvrir]").forEach(function (b2) { b2.onclick = function () { var idq = b2.getAttribute("data-ouvrir"); fermer(); ouvrirVerrouQuartier(idq); }; });
     }
@@ -3334,6 +3363,10 @@ function demarrerJeu() {
     }
     function pointLibre(esp) {
       var cx = X ? X.x : FX, cy = X ? X.y : FY, Rp = F < 1 ? 520 * F : 0;
+      // Un prédateur naît plus volontiers dans son territoire de chasse, s'il y en a un à portée (Victor, 2026-12-17).
+      var ex = M.especeDe(C, esp), zc = ex && ex.danger && Rp ? zonesChasse().filter(function (z) { return Math.hypot(z.x - cx, z.y - cy) < Rp + z.r; }) : [];
+      if (zc.length && Math.random() < 0.7) { var zz = zc[Math.floor(Math.random() * zc.length)];
+        for (var n0 = 0; n0 < 40; n0++) { var a0 = Math.random() * 6.2832, d0 = Math.sqrt(Math.random()) * zz.r, x0 = zz.x + Math.cos(a0) * d0, y0 = zz.y + Math.sin(a0) * d0; if (praticable(x0, y0) && (!X || Math.hypot(x0 - X.x, y0 - X.y) > EXP.vue)) return [x0, y0]; } }
       for (var n = 0; n < 300; n++) { var x = Rp ? cx + (Math.random() * 2 - 1) * Rp : 30 + Math.random() * (ILE_W - 60), y = Rp ? cy + (Math.random() * 2 - 1) * Rp : 40 + Math.random() * (ILE_H - 80); if (praticable(x, y) && !abri(x, y, 75) && (!X || !Rp || Math.hypot(x - X.x, y - X.y) > EXP.vue) && (n >= 220 || dansMilieu(esp, x, y))) return [x, y]; }
       return Rp ? [cx + Rp, cy] : [ILE_CX, 140];
     }
@@ -3544,33 +3577,91 @@ function demarrerJeu() {
       var x = M.especeDe(C, id); message = __("Tu observes : {n}. Elle rejoint ta collection Nature, en silhouette : réponds à sa question pour lui rendre ses couleurs.", { n: tx(x.nom) }); panneau();
     }
     function habiller() { X.graine = 1 + Math.floor(Math.random() * 1e6); X.ee.setAttribute("class", "ex-explo"); X.ee.querySelector(".ex-corps").innerHTML = svgExplo(X.graine, X.torche); X.vue = "face"; X.vueMontree = null; X.marche = false; X.ev = [].slice.call(X.ee.querySelectorAll(".ex-v")); X.bt = [].slice.call(X.ee.querySelectorAll(".ex-baton")); X.coup = 0; X.cible = null; }
-    // ——— L'expédition sans guide (Victor, 2026-12-17) ———
-    // Chacun part du village vers son but (tiré par le moteur), à petits pas sur la terre praticable, en déviant un peu
-    // à chaque pas ; un obstacle (lac, ronces, mer) se contourne, et s'il n'y a pas de passage il fait demi-tour.
-    var rapport = null, nbEnvoi = 1;
-    function routeAuto(c, rnd) {
-      var st = F < 1 ? 1 : 6, dest = null;
-      if (c) dest = [c.x, c.y];
-      else for (var k0 = 0; k0 < 80 && !dest; k0++) { var a1 = rnd() * 6.2832, d1 = F < 1 ? 25 + rnd() * 90 : 120 + rnd() * 260, x1 = FX + Math.cos(a1) * d1, y1 = FY + Math.sin(a1) * d1; if (praticable(x1, y1)) dest = [x1, y1]; }
-      if (!dest) dest = [FX, FY];
-      var x = FX, y = FY, pts = [[x, y]], max = Math.ceil(Math.hypot(dest[0] - FX, dest[1] - FY) / st * 2.5) + 10, derive = 0, prec = null;
-      while (pts.length < max) {
-        var dx = dest[0] - x, dy = dest[1] - y, d = Math.hypot(dx, dy); if (d < st * 1.5) break;
-        derive = derive * 0.85 + (rnd() - 0.5) * 0.5; var a0 = Math.atan2(dy, dx) + derive, ok = false;
-        for (var k = 0; k < 15 && !ok; k++) { var a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.35, nx = x + Math.cos(a) * st, ny = y + Math.sin(a) * st;
-          if (praticable(nx, ny) && !(prec && Math.hypot(nx - prec[0], ny - prec[1]) < st * 0.5)) { prec = [x, y]; x = nx; y = ny; ok = true; } }
-        if (!ok) break; pts.push([x, y]);
+    var rapport = null, rapportVif = null, nbEnvoi = 1, vueBilans = false, pointExp = null;
+    // Les consignes (Victor, 2026-12-17 : « on devrait leur donner des consignes, là ils partent souvent tout droit »).
+    // Gardées d'une sortie à l'autre (P.consigneExp) ; le point montré, lui, ne vaut que tant que l'écran reste ouvert.
+    var CONS = Object.assign({ type: null, eviter: true }, P.consigneExp || {});
+    // Les zones de chasse (Victor, 2026-12-17 : « certaines zones devraient être plus dangereuses que les autres, des
+    // zones de chasse »). Quelques territoires par âge, là où vit un prédateur de l'âge (en forêt pour le loup et l'ours ;
+    // partout dans la steppe glaciaire), loin du camp. On ne les voit sur la carte qu'une fois qu'un explorateur en est
+    // revenu (P.zonesChasse). Taille et nombre : choix de Claude (regles.expedition.zones).
+    var ZC = null;
+    function zonesChasse() {
+      if (ZC) return ZC; ZC = [];
+      var RX = C.ile.regles.expedition || {}, N = RX.zones || 0, rang = M.rangIle(C, P), E = (P.ressources && P.ressources.especes) || {}, U = F < 1 ? 1 : 6;
+      var preds = M.especesIle(C).filter(function (x) { return x.danger && !x.mer && !x.introduit && M.especePresente(x, rang) && E[x.id] > 0; });
+      if (!N || !preds.length || !foyer) return ZC;
+      for (var i = 0; i < N; i++) for (var k = 0; k < 240; k++) {
+        var h = graine("chasse|" + rang + "|" + i + "|" + k + "|" + (P.cree || 0)), a = (h % 3600) / 3600 * 6.2832, d = (35 + (h >>> 12) % 110) * U, x = FX + Math.cos(a) * d, y = FY + Math.sin(a) * d, r = (14 + (h >>> 20) % 12) * U;
+        if (!praticable(x, y) || abri(x, y, 75)) continue;
+        var bois = enBois(x, y), L = preds.filter(function (p) { return rang < 2 || k > 160 || (p.milieu === "foret") === bois; });
+        if (!L.length || ZC.some(function (z) { return Math.hypot(z.x - x, z.y - y) < z.r + r; })) continue;
+        ZC.push({ id: "c" + rang + "-" + i, x: x, y: y, r: r, espece: L[(h >>> 8) % L.length].id }); break;
       }
+      return ZC;
+    }
+    function zoneConnue(z) { return !!(P.zonesChasse && P.zonesChasse[z.id]); }
+    function peindreZones() { peindreFog(); }
+    // Un sac perdu ne se voit que là où le brouillard a déjà été percé au moins une fois : de ceux qui ne reviennent
+    // pas, on ne sait pas où ils sont tombés.
+    function sacVisible(k) { var B = grilleBrume(), i = Math.floor(k.x * ILE_W / B.pas), j = Math.floor(k.y * ILE_H / B.pas); return i >= 0 && j >= 0 && i < B.l && j < B.h && B.g[j * B.l + i] > 0; }
+    // ——— L'expédition sans guide (Victor, 2026-12-17) ———
+    // Chacun part du village vers son but (tiré par le moteur selon la consigne), par un ou deux détours, à petits pas
+    // sur la terre praticable, en déviant un peu à chaque pas ; un obstacle (lac, ronces, mer, zone de chasse connue si
+    // la consigne le dit) se contourne, et s'il n'y a pas de passage il fait demi-tour. Arrivé, il fouille les environs
+    // en spirale (sauf pour une grotte ou un sac, dont on sait où ils sont).
+    function routeAuto(c, rnd) {
+      var U = F < 1 ? 1 : 6, st = U, dest = null, Z = zonesChasse(), evite = CONS.eviter ? Z.filter(zoneConnue) : [];
+      function libre(x, y) { return praticable(x, y) && !evite.some(function (z) { return Math.hypot(x - z.x, y - z.y) < z.r; }); }
+      function autour(x0, y0, rr) { for (var k = 0; k < 30; k++) { var a = rnd() * 6.2832, d = Math.sqrt(rnd()) * rr, x = x0 + Math.cos(a) * d, y = y0 + Math.sin(a) * d; if (libre(x, y)) return [x, y]; } return [x0, y0]; }
+      var fouille = 0;
+      if (c && c.type === "point") { dest = autour(c.x, c.y, 10 * U); fouille = 12 * U; }
+      else if (c && c.type === "objet") { dest = autour(c.x, c.y, 7 * U); fouille = 10 * U; }
+      else if (c) dest = [c.x, c.y];
+      else {
+        // Sans but : au hasard ; avec la consigne « brouillard », vers le coin le moins parcouru.
+        var Bm = CONS.type === "brouillard" ? grilleBrume() : null, mieux = null;
+        for (var k0 = 0; k0 < (Bm ? 60 : 80); k0++) { var a1 = rnd() * 6.2832, d1 = (F < 1 ? 25 + rnd() * 110 : 120 + rnd() * 300), x1 = FX + Math.cos(a1) * d1, y1 = FY + Math.sin(a1) * d1; if (!libre(x1, y1)) continue;
+          if (!Bm) { dest = [x1, y1]; break; }
+          var bi = Math.floor(x1 / Bm.pas), bj = Math.floor(y1 / Bm.pas), v = (bi >= 0 && bj >= 0 && bi < Bm.l && bj < Bm.h ? Bm.g[bj * Bm.l + bi] : 9) + rnd() * 0.5; if (!mieux || v < mieux[0]) mieux = [v, x1, y1]; }
+        if (mieux) dest = [mieux[1], mieux[2]];
+        fouille = 12 * U;
+      }
+      if (!dest) dest = [FX, FY];
+      var x = FX, y = FY, pts = [[x, y]], prec = null;
+      function marcher(tx0, ty0, seuil) {
+        var max = pts.length + Math.ceil(Math.hypot(tx0 - x, ty0 - y) / st * 2.5) + 10, derive = 0;
+        while (pts.length < max && pts.length < 900) {
+          var dx = tx0 - x, dy = ty0 - y, d = Math.hypot(dx, dy); if (d < seuil) return true;
+          derive = derive * 0.85 + (rnd() - 0.5) * 0.6; var a0 = Math.atan2(dy, dx) + derive, ok = false;
+          for (var k = 0; k < 15 && !ok; k++) { var a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.35, nx = x + Math.cos(a) * st, ny = y + Math.sin(a) * st;
+            if (libre(nx, ny) && !(prec && Math.hypot(nx - prec[0], ny - prec[1]) < st * 0.5)) { prec = [x, y]; x = nx; y = ny; ok = true; } }
+          if (!ok) return false; pts.push([x, y]);
+        }
+        return false;
+      }
+      // Un ou deux détours, de part et d'autre de la ligne droite.
+      var D = Math.hypot(dest[0] - FX, dest[1] - FY), nd = D > 60 * U ? 2 : D > 12 * U ? 1 : 0, bloque = false;
+      for (var j = 1; j <= nd && !bloque; j++) {
+        var tt = j / (nd + 1), off = (rnd() - 0.5) * 0.6 * D, px = -(dest[1] - FY) / (D || 1), py = (dest[0] - FX) / (D || 1), wx = FX + (dest[0] - FX) * tt + px * off, wy = FY + (dest[1] - FY) * tt + py * off;
+        if (!libre(wx, wy)) continue;
+        bloque = !marcher(wx, wy, st * 2);
+      }
+      var arrive = !bloque && marcher(dest[0], dest[1], st * 1.5);
+      // La fouille : quelques allers et venues au hasard autour du but.
+      if (arrive && fouille) for (var f0 = 0; f0 < 6 && pts.length < 900; f0++) { var wp = autour(dest[0], dest[1], fouille); marcher(wp[0], wp[1], st * 1.5); }
       // Une étape toutes les ~3 unités (une trentaine de mètres) : son milieu dit ce qu'on peut y croiser.
-      var tous = Math.max(1, Math.round((F < 1 ? 3 : 18) / st)), milieux = [], cote = 0, grottes = [], gEtape = {};
-      var G = M.grottesIle(C, P).filter(function (g) { return g.presente && g.position; }), sacs = [], vusSac = {}, rSac = Math.max(st * 3, 7 * F);
+      var tous = Math.max(1, Math.round((F < 1 ? 3 : 18) / st)), milieux = [], cote = 0, grottes = [], gEtape = {}, dans = {};
+      var G = M.grottesIle(C, P).filter(function (g) { return g.presente && g.position; }), sacs = [], vusSac = {}, rSac = Math.max(st * 3, 7 * F), proche = Infinity;
       pts.forEach(function (p, i) {
         sacsPerdus().forEach(function (k) { var id = k.x + "," + k.y + "," + k.t; if (!vusSac[id] && Math.hypot(k.x * ILE_W - p[0], k.y * ILE_H - p[1]) < rSac) { vusSac[id] = 1; sacs.push({ id: id, etape: i }); } });
         G.forEach(function (g) { if (gEtape[g.id] == null && Math.hypot(g.position[0] * ILE_W - p[0], g.position[1] * ILE_H + 4 * FG - p[1]) < Math.max(st * 4, 10 * FG)) { gEtape[g.id] = i; grottes.push(g.id); } });
+        if (c) proche = Math.min(proche, Math.hypot(c.x - p[0], c.y - p[1]));
         if (i % tous) return; var ms = milieuxEn(p[0], p[1]); if (ms.indexOf("estran") >= 0) cote++; milieux.push(ms);
+        Z.forEach(function (z) { if (Math.hypot(p[0] - z.x, p[1] - z.y) < z.r) dans[z.id] = (dans[z.id] || 0) + 1; });
       });
-      var fin = pts[pts.length - 1];
-      return { pts: pts, milieux: milieux, cote: cote, grottes: grottes, grottesEtape: gEtape, sacs: sacs, atteint: Math.hypot(dest[0] - fin[0], dest[1] - fin[1]) < (c && c.type === "grotte" ? Math.max(st * 4, 10 * FG) : st * 3) };
+      var chasse = Z.filter(function (z) { return dans[z.id]; }).map(function (z) { return { id: z.id, espece: z.espece, etapes: dans[z.id] }; });
+      return { pts: pts, milieux: milieux, cote: cote, grottes: grottes, grottesEtape: gEtape, sacs: sacs, chasse: chasse, atteint: c ? proche < (c.type === "grotte" ? Math.max(st * 4, 10 * FG) : c.type === "point" ? 12 * U : st * 4) : arrive };
     }
     // Les milieux de la bibliothèque à un endroit, lus comme pour les bêtes d'Explorer (masque OpenStreetMap).
     function milieuxEn(x, y) {
@@ -3586,39 +3677,49 @@ function demarrerJeu() {
     function terrainExpedition() {
       var q = queteActive(), cibles = [], pas = brumePas();
       if (q) q.objets.forEach(function (o) { if (o.pris || o.chasse || !o.position || auSol(o.id)) return; var p = posObjet(o); cibles.push({ type: "objet", id: o.id, x: p[0], y: p[1] }); });
-      sacsPerdus().forEach(function (k) { cibles.push({ type: "sac", id: k.x + "," + k.y + "," + k.t, x: k.x * ILE_W, y: k.y * ILE_H }); });
+      sacsPerdus().forEach(function (k) { if (sacVisible(k)) cibles.push({ type: "sac", id: k.x + "," + k.y + "," + k.t, x: k.x * ILE_W, y: k.y * ILE_H }); });
       M.grottesIle(C, P).forEach(function (g) { if (g.presente && g.position) cibles.push({ type: "grotte", id: g.id, x: g.position[0] * ILE_W, y: g.position[1] * ILE_H + 4 * FG }); });
-      return { W: ILE_W, H: ILE_H, quete: q ? q.id : null, cibles: cibles, route: routeAuto, brume: { l: Math.ceil(ILE_W / pas), h: Math.ceil(ILE_H / pas), pas: pas, r: vueExp() * 1.9 * 0.5 } };
+      return { W: ILE_W, H: ILE_H, quete: q ? q.id : null, cibles: cibles, route: routeAuto, consigne: { type: consigneType(), point: pointExp }, brume: { l: Math.ceil(ILE_W / pas), h: Math.ceil(ILE_H / pas), pas: pas, r: vueExp() * 1.9 * 0.5 } };
     }
+    // Les consignes possibles, selon ce qu'il y a à chercher.
+    function consignes() {
+      var q = queteActive(), L = [];
+      if (q && q.objets.some(function (o) { return !o.pris && !o.chasse && o.position && !auSol(o.id); })) L.push(["quete", "🎯", __("La quête")]);
+      if (M.grottesIle(C, P).some(function (g) { return g.presente && g.position && !g.trouvee; })) L.push(["grottes", "🕳", __("Les grottes")]);
+      L.push(["brouillard", "🌫", __("Le brouillard")], ["point", "📍", __("Là où je montre")]);
+      return L;
+    }
+    function consigneType() { var L = consignes(), t = CONS.type; return L.some(function (c) { return c[0] === t; }) ? t : L[0][0]; }
     function envoyerExpedition() {
       if (!foyer || X) return;
+      if (consigneType() === "point" && !pointExp) { message = __("Touche d'abord la carte pour montrer où aller."); panneau(); return; }
       var r = M.envoyerExplorateurs(C, P, nbEnvoi, terrainExpedition(), maintenant()); if (!r) return;
-      sauver(); rapport = r; tracer(r); objets(); peindreFog(); panneau();
+      sauver(); rapport = r.bilan; rapportVif = r; vueBilans = false; pointExp = null; tracer(rapport); objets(); peindreZones(); peindreFog(); panneau();
     }
     function fermerRapport() {
-      var r = rapport; rapport = null; var tr = svg.querySelector(".ex-traces"); if (tr) tr.remove();
+      var r = rapport && rapportVif && rapportVif.bilan === rapport ? rapportVif : null; rapport = rapportVif = null; var tr = svg.querySelector(".ex-traces"); if (tr) tr.remove();
       message = ""; objets(); peindreFog(); panneau(r && r.quete && r.quete.complete ? r.quete : undefined);
     }
-    // Les chemins des explorateurs, dessinés un instant sur la carte (aller seulement ; une croix là où l'un est tombé).
+    // Les chemins des explorateurs, dessinés sur la carte (l'aller ; de ceux qui ne sont pas revenus, le début seulement,
+    // en pointillés : la direction qu'ils ont prise, rien de plus).
     var COUL_EXP = ["#F2B632", "#5EC4E8", "#E86A9E", "#8BD45E", "#B48CF2", "#F28C5E"];
-    function tracer(r) {
+    function tracer(b) {
       var old = svg.querySelector(".ex-traces"); if (old) old.remove();
       var bx = [Infinity, Infinity, -Infinity, -Infinity], L = [];
-      r.explorateurs.forEach(function (x, i) {
-        var pts = x.accident && x.accident.mort && x.accident.aller ? x.pts.slice(0, x.accident.etape + 1) : x.pts; if (pts.length < 2) return;
+      b.ex.forEach(function (x, i) {
+        var pts = x.pts || []; if (pts.length < 2) return;
         pts.forEach(function (p) { bx[0] = Math.min(bx[0], p[0]); bx[1] = Math.min(bx[1], p[1]); bx[2] = Math.max(bx[2], p[0]); bx[3] = Math.max(bx[3], p[1]); });
         L.push([x, i, pts]);
       });
-      // La vue englobe les chemins ; les marques (point d'arrivée, croix) gardent une taille lisible à l'écran.
-      var b = base();
+      // La vue englobe les chemins ; les marques (point d'arrivée) gardent une taille lisible à l'écran.
+      var bb = base();
       if (bx[0] < Infinity) { var lw = Math.max(bx[2] - bx[0], 20 * F + 4), lh = Math.max(bx[3] - bx[1], 20 * F + 4);
-        S.x = (bx[0] + bx[2]) / 2; S.y = (bx[1] + bx[3]) / 2; S.k = Math.max(1 / ILE_K, Math.min(KMAX, b.w / (lw * 1.25), b.h / (lh * 1.25))); }
-      var u = (b.w / S.k) / Math.max(1, b.r.width), g = "";
+        S.x = (bx[0] + bx[2]) / 2; S.y = (bx[1] + bx[3]) / 2; S.k = Math.max(1 / ILE_K, Math.min(KMAX, bb.w / (lw * 1.25), bb.h / (lh * 1.25))); }
+      var u = (bb.w / S.k) / Math.max(1, bb.r.width), g = "";
       L.forEach(function (e) {
-        var x = e[0], i = e[1], pts = e[2], c = x.mort ? "#D92B2B" : COUL_EXP[i % COUL_EXP.length], fin = pts[pts.length - 1], lieu = x.mort ? x.pts[Math.max(0, Math.min(x.pts.length - 1, x.accident.etape))] : fin;
-        g += '<polyline class="ex-trace" style="animation-delay:' + (i * 0.2).toFixed(2) + 's" points="' + pts.map(function (p) { return fx(p[0]) + "," + fx(p[1]); }).join(" ") + '" fill="none" stroke="' + c + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
-          (x.mort ? '<g class="ex-trace" transform="translate(' + fx(lieu[0]) + "," + fx(lieu[1]) + ") scale(" + (u * 7).toFixed(3) + ')"><circle r="1.4" fill="#fff" stroke="#D92B2B" stroke-width=".3"/><path d="M0 -.9 V.9 M-.6 -.3 H.6" stroke="#D92B2B" stroke-width=".32" stroke-linecap="round"/></g>' :
-            '<circle class="ex-trace" cx="' + fx(fin[0]) + '" cy="' + fx(fin[1]) + '" r="' + (u * 5).toFixed(3) + '" fill="' + c + '" stroke="#1B1D2A" stroke-width="1.5" vector-effect="non-scaling-stroke"/>');
+        var x = e[0], i = e[1], pts = e[2], c = x.mort ? "#D92B2B" : COUL_EXP[i % COUL_EXP.length], fin = pts[pts.length - 1];
+        g += '<polyline class="ex-trace" style="animation-delay:' + (i * 0.2).toFixed(2) + 's" points="' + pts.map(function (p) { return fx(p[0]) + "," + fx(p[1]); }).join(" ") + '" fill="none" stroke="' + c + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"' + (x.mort ? ' stroke-dasharray="2 7"' : "") + ' vector-effect="non-scaling-stroke"/>' +
+          (x.mort ? "" : '<circle class="ex-trace" cx="' + fx(fin[0]) + '" cy="' + fx(fin[1]) + '" r="' + (u * 5).toFixed(3) + '" fill="' + c + '" stroke="#1B1D2A" stroke-width="1.5" vector-effect="non-scaling-stroke"/>');
       });
       svg.insertAdjacentHTML("beforeend", '<g class="ex-traces" pointer-events="none">' + g + "</g>");
       appliquer();
@@ -3628,10 +3729,15 @@ function demarrerJeu() {
       var a = Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)), k = (a + 8) % 8;
       return [__("vers l'est"), __("vers le nord-est"), __("vers le nord"), __("vers le nord-ouest"), __("vers l'ouest"), __("vers le sud-ouest"), __("vers le sud"), __("vers le sud-est")][k];
     }
-    function nomQuete(id) { var q = queteActive(), o = q && q.objets.filter(function (x) { return x.id === id; })[0]; return o ? tx(o.nom) : id; }
+    // Un objet de quête, même d'une quête finie (les bilans se relisent plus tard).
+    function nomQuete(id) {
+      var o = null; (C.ile.epreuves || []).forEach(function (e) { if (!o && e.quete) o = e.quete.objets.filter(function (x) { return x.id === id; })[0] || null; });
+      return o ? tx(o.nom) : id;
+    }
     function nomGrotte(id) { var g = C.ile.grottes.filter(function (x) { return x.id === id; })[0]; return g && g.nom ? tx(g.nom) : __("une grotte"); }
+    function nomEspece(id) { var x = M.especeDe(C, id); return x ? tx(x.nom) : id; }
     var CAUSES_EXP = {
-      bete: function (x) { return __("Attaqué par : {n}.", { n: tx(M.especeDe(C, x.accident.espece).nom) }); },
+      bete: function (a) { return __("Attaqué par : {n}.", { n: nomEspece(a.espece) }); },
       cote: function () { return __("Il a glissé sur les rochers de la côte."); },
       marais: function () { return __("Il s'est enlisé dans le marais."); },
       chute: function () { return __("Une mauvaise chute dans un ravin."); },
@@ -3641,36 +3747,54 @@ function demarrerJeu() {
       var e = (P.especesVues || {})[id] || 1, x = M.especeDe(C, id);
       return '<button type="button" class="ex-esp-cr' + (neuf ? " neuf" : "") + '" data-esp="' + esc(id) + '">' + imgEspece(id, 34, e) + "<span>" + esc(tx(x.nom)) + (n > 1 ? " ×" + n : "") + (neuf ? "<small>" + __("nouveau") + "</small>" : "") + "</span></button>";
     }
-    function htmlRapport(r) {
-      var revenus = r.n - r.perdus, h = '<div class="ex-cr-tete"><div class="eyebrow">' + __("Compte rendu d'expédition") + "</div><p>" +
-        (r.n > 1 ? __("{n} explorateurs partis, {r} revenus.", { n: r.n, r: revenus }) : revenus ? __("Ton explorateur est revenu.") : __("Ton explorateur n'est pas revenu.")) +
-        (r.trouves.length ? " " + __("Rapporté au village : {o}.", { o: r.trouves.map(nomQuete).join(", ") }) : "") + (r.quete && r.quete.complete ? " " + __("Tout y est.") : "") + "</p></div>";
-      r.explorateurs.forEach(function (x, i) {
-        var c = x.mort ? "#D92B2B" : COUL_EXP[i % COUL_EXP.length], lignes = [];
-        var ou = x.fin ? versOuDepuisCamp(x.fin) : "";
-        if (x.accident) lignes.push('<p class="ex-cr-acc' + (x.mort ? " mort" : "") + '">⚠ ' + esc(CAUSES_EXP[x.accident.cause](x)) + " " + (x.mort ? __("Il n'est pas revenu. Un habitant de moins.") : x.accident.aller ? __("Il est rentré blessé, avant d'arriver.") : __("Il est rentré blessé.")) + "</p>");
+    var NOM_CONSIGNE = { quete: __("la quête"), grottes: __("les grottes"), brouillard: __("le brouillard"), point: __("là où tu as montré") };
+    function quandExp(t) { var d = new Date(t); return d.toLocaleDateString(locale(), { day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }); }
+    function htmlRapport(b) {
+      var revenus = b.n - b.perdus, vif = rapportVif && rapportVif.bilan === b ? rapportVif : null, Zn = {}; zonesChasse().forEach(function (z) { Zn[z.id] = z; });
+      var h = '<div class="ex-cr-tete"><div class="eyebrow">' + (vif ? __("Compte rendu d'expédition") : __("Expédition du {d}", { d: quandExp(b.t) })) + "</div><p>" +
+        (b.n > 1 ? __("{n} explorateurs partis, {r} revenus.", { n: b.n, r: revenus }) : revenus ? __("Ton explorateur est revenu.") : __("Ton explorateur n'est pas revenu.")) +
+        (b.consigne ? " " + __("Consigne : {c}.", { c: NOM_CONSIGNE[b.consigne] || b.consigne }) : "") +
+        (b.trouves.length ? " " + __("Rapporté au village : {o}.", { o: b.trouves.map(nomQuete).join(", ") }) : "") + (vif && vif.quete && vif.quete.complete ? " " + __("Tout y est.") : "") + "</p>" +
+        ((b.zones || []).length ? '<p class="ex-cr-acc">⚠ ' + (b.zones.length > 1 ? __("{n} zones de chasse repérées : elles sont cerclées de rouge sur la carte.", { n: b.zones.length }) : __("Une zone de chasse repérée : elle est cerclée de rouge sur la carte.")) + "</p>" : "") + "</div>";
+      b.ex.forEach(function (x, i) {
+        var c = x.mort ? "#D92B2B" : COUL_EXP[i % COUL_EXP.length], lignes = [], fin = x.pts && x.pts.length ? x.pts[x.pts.length - 1] : null, ou = fin ? versOuDepuisCamp(fin) : "";
         if (x.mort) {
-          if (x.sac) { var porte = x.sac.objets.map(nomQuete).concat(x.sac.baies.length ? [__("des baies")] : [], x.sac.viande ? [__("de la viande")] : []);
-            lignes.push("<p>🎒 " + __("Il portait : {o}. Son sac est resté {ou}.", { o: porte.join(", "), ou: versOu(x.sac) }) + "</p>"); }
-          lignes.push('<p class="ex-cr-rien">' + __("Personne ne saura ce qu'il a vu.") + "</p>");
+          // Victor (2026-12-17) : de ceux qui ne reviennent pas, on ne sait pas pourquoi ; seulement la direction prise.
+          lignes.push('<p class="ex-cr-acc mort">' + (ou && ou !== __("autour du camp") ? __("Parti {ou}, il n'est pas revenu.", { ou: ou }) : __("Il n'est pas revenu.")) + " " + __("Un habitant de moins.") + "</p>");
+          lignes.push('<p class="ex-cr-rien">' + __("Personne ne sait ce qui lui est arrivé.") + "</p>");
         } else {
+          if (x.acc) lignes.push('<p class="ex-cr-acc">⚠ ' + esc((CAUSES_EXP[x.acc.cause] || CAUSES_EXP.chute)(x.acc)) + " " + (x.acc.aller ? __("Il est rentré blessé, avant d'arriver.") : __("Il est rentré blessé.")) + "</p>");
+          (x.zones || []).forEach(function (zid) { var z = Zn[zid]; lignes.push('<p class="ex-cr-acc">🐾 ' + (z ? __("Il a traversé le territoire de chasse d'un prédateur : {n}.", { n: nomEspece(z.espece) }) : __("Il a traversé une zone de chasse.")) + "</p>"); });
           if (x.objet) lignes.push('<p class="ex-cr-ok">✓ ' + __("Trouvé et rapporté : {o}.", { o: nomQuete(x.objet) }) + "</p>");
-          else if (x.rate) lignes.push("<p>" + __("Il est passé près de : {o}, sans le voir.", { o: nomQuete(x.cible.id) }) + "</p>");
-          else if (x.but === "objet" && !x.accident) lignes.push("<p>" + __("Il n'a pas trouvé de passage jusqu'à : {o}.", { o: nomQuete(x.cible.id) }) + "</p>");
-          x.sacs.forEach(function (k) {
-            var quoi = (k.objets || []).map(nomQuete).concat((k.baies || []).length ? [__("des baies")] : [], k.viande ? [__("de la viande")] : []);
-            lignes.push('<p class="ex-cr-ok">🎒 ' + __("Il a retrouvé le sac d'un explorateur perdu") + (quoi.length ? " : " + esc(quoi.join(", ")) : "") + "." + (x.nourriture ? " " + __("+{n} de nourriture.", { n: chiffre(x.nourriture) }) : "") + "</p>");
+          else if (x.rate) lignes.push("<p>" + __("Il est passé près de : {o}, sans le voir.", { o: nomQuete(x.cid) }) + "</p>");
+          else if (x.but === "objet" && !x.acc) lignes.push("<p>" + __("Il a fouillé sans trouver : {o}.", { o: nomQuete(x.cid) }) + "</p>");
+          (x.sacs || []).forEach(function (k) {
+            var quoi = (k.objets || []).map(nomQuete).concat(k.baies ? [__("des baies")] : [], k.viande ? [__("de la viande")] : []);
+            lignes.push('<p class="ex-cr-ok">🎒 ' + __("Il a retrouvé le sac d'un explorateur perdu") + (quoi.length ? " : " + esc(quoi.join(", ")) : "") + "." + "</p>");
           });
-          x.grottes.forEach(function (g) { lignes.push("<p>🕳 " + __("Il a vu l'entrée d'une grotte : {g}.", { g: nomGrotte(g) }) + "</p>"); });
-          var fa = Object.keys(x.faune), fl = x.flore;
-          if (fa.length) lignes.push('<div class="ex-cr-l"><b>' + __("Faune") + "</b>" + fa.map(function (id) { return puceEspece(id, x.faune[id], r.nouvelles.indexOf(id) >= 0); }).join("") + "</div>");
-          if (fl.length) lignes.push('<div class="ex-cr-l"><b>' + __("Flore") + "</b>" + fl.map(function (id) { return puceEspece(id, 1, r.nouvelles.indexOf(id) >= 0); }).join("") + "</div>");
-          if (!fa.length && !fl.length && !x.grottes.length && !x.objet && !x.sacs.length) lignes.push('<p class="ex-cr-rien">' + __("Rien de notable : du brouillard et des cailloux.") + "</p>");
+          if (x.nour) lignes.push('<p class="ex-cr-ok">' + __("+{n} de nourriture.", { n: chiffre(x.nour) }) + "</p>");
+          (x.grottes || []).forEach(function (g) { lignes.push("<p>🕳 " + __("Il a vu l'entrée d'une grotte : {g}.", { g: nomGrotte(g) }) + "</p>"); });
+          var fa = Object.keys(x.faune || {}), fl = x.flore || [];
+          if (fa.length) lignes.push('<div class="ex-cr-l"><b>' + __("Faune") + "</b>" + fa.map(function (id) { return puceEspece(id, x.faune[id], b.nouvelles.indexOf(id) >= 0); }).join("") + "</div>");
+          if (fl.length) lignes.push('<div class="ex-cr-l"><b>' + __("Flore") + "</b>" + fl.map(function (id) { return puceEspece(id, 1, b.nouvelles.indexOf(id) >= 0); }).join("") + "</div>");
+          if (!fa.length && !fl.length && !(x.grottes || []).length && !x.objet && !(x.sacs || []).length && !(x.zones || []).length) lignes.push('<p class="ex-cr-rien">' + __("Rien de notable : du brouillard et des cailloux.") + "</p>");
         }
         h += '<div class="ex-cr' + (x.mort ? " mort" : "") + '" style="border-color:' + c + '"><div class="ex-cr-t"><span style="background:' + c + '"></span>' + __("Explorateur {n}", { n: i + 1 }) + (ou ? " · " + esc(ou) : "") + "</div>" + lignes.join("") + "</div>";
       });
-      if (r.nouvelles.length) h += '<p class="note" style="font-size:15px">' + __("Les espèces nouvelles entrent dans ta collection Nature, en silhouette : réponds à leur question pour leur rendre leurs couleurs.") + "</p>";
-      return h + '<button type="button" class="btn large" data-a="cr-ok">' + __("Compris") + "</button>";
+      if (vif && b.nouvelles.length) h += '<p class="note" style="font-size:15px">' + __("Les espèces nouvelles entrent dans ta collection Nature, en silhouette : réponds à leur question pour leur rendre leurs couleurs.") + "</p>";
+      return h + (vif ? '<button type="button" class="btn large" data-a="cr-ok">' + __("Compris") + "</button>" : '<div class="ex-cr-nav"><button type="button" class="btn sec large" data-a="cr-liste">' + __("← Tous les bilans") + '</button><button type="button" class="btn large" data-a="cr-ok">' + __("Fermer") + "</button></div>");
+    }
+    // Le registre des expéditions (Victor, 2026-12-17 : « recenser et pouvoir retrouver les bilans d'explorateurs »).
+    function htmlBilans() {
+      var L = (P.bilansExp || []).slice().reverse(), env = 0, perd = 0; (P.bilansExp || []).forEach(function (b) { env += b.n; perd += b.perdus; });
+      return '<div class="ex-cr-tete"><div class="eyebrow">' + __("Bilans des expéditions") + "</div><p>" + __("{e} explorateurs envoyés, {p} jamais revenus.", { e: env, p: perd }) + (L.length >= 30 ? " " + __("Les 30 dernières expéditions sont gardées.") : "") + "</p></div>" +
+        '<div class="ex-bilans">' + L.map(function (b, i) {
+          var rev = b.n - b.perdus, bits = [];
+          if (b.trouves.length) bits.push(__("{n} trouvé(s)", { n: b.trouves.length }));
+          var esp = {}; b.ex.forEach(function (x) { Object.keys(x.faune || {}).concat(x.flore || []).forEach(function (id) { esp[id] = 1; }); }); if (Object.keys(esp).length) bits.push(__("{n} espèces", { n: Object.keys(esp).length }));
+          if ((b.zones || []).length) bits.push(__("zone de chasse"));
+          return '<button type="button" class="ex-bilan" data-bilan="' + ((P.bilansExp || []).length - 1 - i) + '"><b>' + esc(quandExp(b.t)) + "</b><span>" + __("{r} sur {n} revenus", { r: rev, n: b.n }) + (b.consigne ? " · " + esc(NOM_CONSIGNE[b.consigne] || "") : "") + (bits.length ? " · " + esc(bits.join(", ")) : "") + "</span></button>"; }).join("") + "</div>" +
+        '<button type="button" class="btn large" data-a="cr-fin">' + __("Fermer") + "</button>";
     }
     // Victor (2026-12-17) : « pour trouver soi-même les objets de quête j'ai besoin d'aide […] un genre de chaud froid ».
     // Un bandeau au-dessus de la carte suit l'objet manquant le plus proche : de loin, seulement la température ; plus
@@ -3907,7 +4031,8 @@ function demarrerJeu() {
         X.cible = proie; if (!proie) { X.tx = pt[0]; X.ty = pt[1]; }
         return;
       }
-      if (foyer) return;
+      // La consigne « Là où je montre » : toucher la carte place le point (Victor, 2026-12-17).
+      if (foyer) { if (!rapport && !vueBilans && consigneType() === "point") { var pp = versCarte(ev.clientX, ev.clientY); if (surTerre(pp[0], pp[1], 0.95)) { pointExp = pp; message = ""; peindreZones(); panneau(); } } return; }
       var gq = ev.target.closest && ev.target.closest("[data-quete]"), q = queteActive(); if (!gq || !q) return;
       var rq = M.ramasserIle(C, P, q.id, gq.getAttribute("data-quete"), maintenant()); if (!rq) return;
       sauver(); message = tx(rq.objet.trouve || rq.objet.nom); objets(); panneau(rq.quete.complete ? rq.quete : null);

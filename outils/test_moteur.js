@@ -3033,6 +3033,19 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
   const PD = M.nouvellePartie(t); PD.mode = "ile"; M.ile(CI, PD, t); PD.population.e = 2; PD.population.a = 6; PD.population.v = 0; PD.credits.solde = 1000; PD.sacsPerdus = [Object.assign({}, sac)];
   let kk = 0; const rd = M.envoyerExplorateurs(CI, PD, 1, tSac, t + 1, () => [0.5, 0.9, 0.9, 0.9, 0.0, 0.99, 0.0, 0.0][kk++] ?? 0.9);
   if (rd.perdus) { assert.equal(PD.sacsPerdus.length, 1); assert.ok(PD.sacsPerdus[0].objets.indexOf(ob) >= 0 && PD.sacsPerdus[0].viande === 4); }
+  // Victor (2026-12-17) : les bilans se gardent ; d'un disparu, seulement le début du chemin (sa direction), pas la cause.
+  assert.equal(PM.bilansExp.length, 1); const bm = PM.bilansExp[0].ex[0];
+  assert.ok(bm.mort && !bm.acc && !bm.faune && bm.pts.length >= 2 && bm.pts.length <= 7, "disparu : la direction seule");
+  assert.ok(JSON.stringify(PM.bilansExp).indexOf("cause") < 0, "rien sur la cause dans la sauvegarde");
+  // Une zone de chasse traversée : du risque en plus, et elle devient connue si l'explorateur revient.
+  const PZ = M.nouvellePartie(t); PZ.mode = "ile"; M.ile(CI, PZ, t); PZ.population.e = 2; PZ.population.a = 6; PZ.population.v = 0; PZ.credits.solde = 1000;
+  const tZ = Object.assign({}, terrain, { cibles: [], route() { const r = terrain.route(null); r.chasse = [{ id: "c0-1", espece: null, etapes: 6 }]; return r; } });
+  const rz = M.envoyerExplorateurs(CI, PZ, 1, tZ, t + 1, () => 0.99);
+  assert.ok(rz.perdus === 0 && PZ.zonesChasse && PZ.zonesChasse["c0-1"] && rz.bilan.zones[0] === "c0-1", "zone repérée au retour");
+  // La consigne « point » : tous vont au point montré.
+  const PP = M.nouvellePartie(t); PP.mode = "ile"; M.ile(CI, PP, t); PP.population.e = 2; PP.population.a = 6; PP.population.v = 0; PP.credits.solde = 1000;
+  const vus = []; const tP = Object.assign({}, terrain, { consigne: { type: "point", point: [30, 70] }, route(c) { vus.push(c); return terrain.route(null); } });
+  M.envoyerExplorateurs(CI, PP, 3, tP, t + 1, () => 0.99); assert.ok(vus.length === 3 && vus.every(c => c && c.type === "point" && c.x === 30));
   console.log("OK : expédition de N explorateurs (prix, plafond, brouillard à 20 % par passage, accidents, deux habitants gardés)", rs.trouves.length, "objets", rs.nouvelles.length, "espèces");
 }
 

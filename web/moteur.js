@@ -2757,19 +2757,23 @@
     var vivantes = especesIle(contenu).filter(function (x) { return E[x.id] > 0 && especePresente(x, rang); });
     var q = terrain.quete ? queteIle(contenu, partie, terrain.quete) : null;
     var pris = {}, rapport = [], perdus = 0, repris = {};
+    // Les consignes (Victor, 2026-12-17 : « on devrait leur donner des consignes, là ils partent souvent tout droit ») :
+    // « quete », « grottes », « brouillard » (au hasard, vers le moins connu, que l'écran choisit), « point » (là où le
+    // joueur a montré, terrain.consigne.point) ; sans consigne, le mélange d'avant.
+    var CO = terrain.consigne || {}, PO = CO.type === "quete" ? { objet: P.objet || 4, sac: P.sac || 3, grotte: 0.4, hasard: 0.3 } : CO.type === "grottes" ? { objet: 0.5, sac: 1, grotte: 3 * (P.grotte || 1.5), hasard: 0.3 } : CO.type === "brouillard" ? { objet: 0, sac: 0, grotte: 0, hasard: 1 } : P;
     function cleSac(k) { return k.x + "," + k.y + "," + k.t; }
     function sacDe(id) { return (partie.sacsPerdus || []).filter(function (k) { return cleSac(k) === id; })[0] || null; }
     function tirer(L) { var tot = L.reduce(function (s, x) { return s + x[1]; }, 0); if (!(tot > 0)) return null; var r = rnd() * tot; for (var i = 0; i < L.length; i++) { r -= L[i][1]; if (r <= 0) return L[i][0]; } return L[L.length - 1][0]; }
     for (var e = 0; e < K.n; e++) {
       // Le but : un objet de quête encore au sol (moins s'il est déjà visé par un autre), une grotte, ou au hasard.
-      var choix = [[null, P.hasard || 1]];
+      var choix = [[null, PO.hasard != null ? PO.hasard : 1]];
       (terrain.cibles || []).forEach(function (c) {
-        if (c.type === "objet" && !pris[c.id]) choix.push([c, (P.objet || 4) / (1 + rapport.filter(function (x) { return x.cible === c; }).length)]);
-        if (c.type === "grotte" && !grotteTrouvee(partie, c.id)) choix.push([c, P.grotte || 1.5]);
+        if (c.type === "objet" && !pris[c.id] && PO.objet !== 0) choix.push([c, (PO.objet || 4) / (1 + rapport.filter(function (x) { return x.cible === c; }).length)]);
+        if (c.type === "grotte" && !grotteTrouvee(partie, c.id) && PO.grotte !== 0) choix.push([c, PO.grotte || 1.5]);
         // Victor (2026-12-17) : le sac d'un explorateur mort est aussi un but (et on le ramasse en passant à côté).
-        if (c.type === "sac" && !repris[c.id] && sacDe(c.id)) choix.push([c, (P.sac || 3) / (1 + rapport.filter(function (x) { return x.cible === c; }).length)]);
+        if (c.type === "sac" && !repris[c.id] && sacDe(c.id) && PO.sac !== 0) choix.push([c, (PO.sac || 3) / (1 + rapport.filter(function (x) { return x.cible === c; }).length)]);
       });
-      var cible = tirer(choix), r = terrain.route(cible, rnd) || { pts: [], milieux: [], grottes: [], cote: 0, atteint: false };
+      var cible = CO.type === "point" && CO.point ? { type: "point", id: "point", x: CO.point[0], y: CO.point[1] } : tirer(choix), r = terrain.route(cible, rnd) || { pts: [], milieux: [], grottes: [], cote: 0, atteint: false };
       // Les rencontres, étape par étape : une chance sur `rencontre` de croiser une espèce du milieu, plus souvent
       // les plus nombreuses. Une bête dangereuse croisée rend l'accident plus probable.
       var faune = {}, flore = {}, dangers = [];
@@ -2780,7 +2784,11 @@
         if (estPlante(x)) flore[x.id] = 1; else { faune[x.id] = (faune[x.id] || 0) + 1; if (x.danger && dangers.indexOf(x.id) < 0) dangers.push(x.id); }
       });
       var etapes = Math.max(1, (r.pts || []).length), marais = (r.milieux || []).some(function (ms) { return ms.indexOf("marais") >= 0; });
-      var risque = (R.accident || 0) + dangers.length * (R.danger || 0) + Math.min(R.cote_max || 0, (r.cote || 0) * (R.cote || 0)) + (marais ? R.marais || 0 : 0);
+      // Les zones de chasse (Victor, 2026-12-17) : chaque étape dedans ajoute du risque, et le prédateur qui y chasse
+      // est le premier suspect. L'écran les place (terrain.route → chasse : [{ id, espece, etapes }]).
+      var zones = [], rChasse = 0;
+      (r.chasse || []).forEach(function (zc) { if (!(zc.etapes > 0)) return; zones.push(zc.id); rChasse += Math.min(R.chasse_max || 0.35, zc.etapes * (R.chasse || 0.02)); if (zc.espece && E[zc.espece] > 0 && dangers.indexOf(zc.espece) < 0) dangers.push(zc.espece); });
+      var risque = (R.accident || 0) + dangers.length * (R.danger || 0) + rChasse + Math.min(R.cote_max || 0, (r.cote || 0) * (R.cote || 0)) + (marais ? R.marais || 0 : 0);
       var acc = null;
       if (rnd() < risque) {
         // Où : un point de l'aller ou du retour ; la cause suit ce qui a été croisé.
@@ -2797,11 +2805,13 @@
       var sacs = [];
       (r.sacs || []).forEach(function (sk) { var k = sacDe(sk.id); if (!k || repris[sk.id] || (acc && acc.aller && sk.etape > acc.etape)) return; repris[sk.id] = 1; sacs.push(k); });
       if (sacs.length) partie.sacsPerdus = (partie.sacsPerdus || []).filter(function (k) { return sacs.indexOf(k) < 0; });
-      var x = { cible: cible, but: cible ? cible.type : "hasard", sacs: sacs, fin: r.pts && r.pts.length ? r.pts[r.pts.length - 1] : null, pts: r.pts || [], atteint: !!r.atteint, faune: faune, flore: Object.keys(flore), grottes: grottes, objet: objet, rate: rate, accident: acc, mort: false, sac: null };
+      var x = { cible: cible, zones: zones, but: cible ? cible.type : "hasard", sacs: sacs, fin: r.pts && r.pts.length ? r.pts[r.pts.length - 1] : null, pts: r.pts || [], atteint: !!r.atteint, faune: faune, flore: Object.keys(flore), grottes: grottes, objet: objet, rate: rate, accident: acc, mort: false, sac: null };
       // Le brouillard s'éclaircit le long du chemin parcouru, aller et retour (ou jusqu'à l'accident).
       if (terrain.brume) {
         var B = terrain.brume, pts = r.pts || [], vus = {};
-        var parcours = acc && acc.mort ? (acc.aller ? pts.slice(0, acc.etape + 1) : pts.concat(pts.slice(acc.etape).reverse())) : pts;
+        // Victor (2026-12-17) : de ceux qui ne reviennent pas, on ne sait que la direction prise. Seul le début de leur
+        // chemin, vu du camp, se dégage (le quart de l'aller, ou moins s'ils sont tombés avant).
+        var parcours = acc && acc.mort ? pts.slice(0, Math.max(2, Math.min(acc.aller ? acc.etape + 1 : pts.length, Math.ceil(pts.length / 4)))) : pts;
         x.eclaircies = eclaircirBrume(contenu, partie, B.l, B.h, B.pas, parcours, B.r, vus);
       }
       if (acc && acc.mort) {
@@ -2832,7 +2842,24 @@
       x.grottes.forEach(function (g) { var tg = trouverGrotte(contenu, partie, g, t); if (tg && grottesT.indexOf(g) < 0) grottesT.push(g); });
     });
     partie.expeditions = (partie.expeditions || 0) + 1;
-    return { n: K.n, prix: K.prix, solde: partie.credits.solde, explorateurs: rapport, perdus: perdus, trouves: trouves, nouvelles: vues, grottes: grottesT, quete: q ? queteIle(contenu, partie, q.id) : null };
+    // Les zones de chasse traversées par ceux qui reviennent sont désormais connues (Victor, 2026-12-17).
+    var zonesNeuves = [];
+    rapport.forEach(function (x) { if (x.mort) return; x.zones.forEach(function (z) { partie.zonesChasse = partie.zonesChasse || {}; if (!partie.zonesChasse[z]) { partie.zonesChasse[z] = t; zonesNeuves.push(z); } }); });
+    // Le bilan, gardé pour être relu (Victor, 2026-12-17 : « recenser et pouvoir retrouver les bilans »). Rien n'y dit
+    // pourquoi un explorateur n'est pas revenu : seulement le début de son chemin, donc sa direction.
+    function simplifier(pts) { var k = Math.max(1, Math.ceil(pts.length / 30)), o = []; for (var i = 0; i < pts.length; i += k) o.push([Math.round(pts[i][0] * 10) / 10, Math.round(pts[i][1] * 10) / 10]); var z = pts[pts.length - 1]; if (z && (pts.length - 1) % k) o.push([Math.round(z[0] * 10) / 10, Math.round(z[1] * 10) / 10]); return o; }
+    var bilan = { t: t, n: K.n, perdus: perdus, consigne: CO.type || null, trouves: trouves.slice(), nouvelles: vues.slice(), zones: zonesNeuves, quete: q ? q.id : null,
+      ex: rapport.map(function (x) {
+        var pts = x.pts || [], vis = x.mort ? pts.slice(0, Math.max(2, Math.min(x.accident.aller ? x.accident.etape + 1 : pts.length, Math.ceil(pts.length / 4)))) : pts;
+        var o = { but: x.but, cid: x.cible ? x.cible.id : null, pts: simplifier(vis) };
+        if (x.mort) { o.mort = true; return o; }
+        if (x.accident) o.acc = { cause: x.accident.cause, espece: x.accident.espece, aller: x.accident.aller };
+        if (x.objet) o.objet = x.objet; if (x.rate) o.rate = true; if (x.atteint) o.atteint = true;
+        o.faune = x.faune; o.flore = x.flore; o.grottes = x.grottes; o.zones = x.zones;
+        o.sacs = x.sacs.map(function (k) { return { objets: k.objets || [], baies: (k.baies || []).length, viande: k.viande || 0 }; }); if (x.nourriture) o.nour = x.nourriture;
+        return o; }) };
+    partie.bilansExp = (partie.bilansExp || []).concat([bilan]).slice(-30);
+    return { bilan: bilan, zonesNeuves: zonesNeuves, n: K.n, prix: K.prix, solde: partie.credits.solde, explorateurs: rapport, perdus: perdus, trouves: trouves, nouvelles: vues, grottes: grottesT, quete: q ? queteIle(contenu, partie, q.id) : null };
   }
   function prendreTorche(contenu, partie, t) {
     var T = torcheIle(contenu, partie); if (!T || !T.possible) return null;
