@@ -1389,7 +1389,7 @@ svg.grille .interro { transition: opacity .3s; }
 .ex-envoi { display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; } .ex-envoi > span { flex: 1; font-size: 17px; font-weight: 700; } .ex-envoi small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); line-height: 1.3; } .ex-nb { display: flex; align-items: center; gap: 6px; } .ex-bas .ex-nb .btn { width: 44px; height: 44px; padding: 0; font-size: 22px; } .ex-nb b { min-width: 28px; text-align: center; font-size: 22px; }
 .ex-cr-tete p { font-size: 17px; margin: 4px 0 10px; } .ex-cr { border: 2px solid var(--line); border-left-width: 6px; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; } .ex-cr.mort { background: rgba(217,43,43,.07); } .ex-cr p { margin: 4px 0; font-size: 17px; line-height: 1.35; } .ex-cr-t { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; } .ex-cr-t span { width: 12px; height: 12px; border-radius: 50%; flex: none; }
 .ex-cr-acc { color: #B5531F; font-weight: 700; } .ex-cr-acc.mort { color: #D92B2B; } .ex-cr-ok { color: var(--good); font-weight: 700; } .ex-cr-rien { color: var(--muted); font-style: italic; } .ex-cr-l { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; } .ex-cr-l > b { width: 100%; font-size: 15px; }
-.ex-esp-cr { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; border-radius: 10px; background: var(--card, rgba(0,0,0,.04)); border: 1px solid var(--line); font-size: 15px; } .ex-esp-cr img { image-rendering: pixelated; max-height: 34px; width: auto; } .ex-esp-cr small { display: block; font-size: 12px; color: #E0A800; font-weight: 800; text-transform: uppercase; } .ex-esp-cr.neuf { border-color: #E0A800; }
+#couche .voile.sur-ex { z-index: 70; } .ex-esp-cr { font: inherit; color: inherit; cursor: pointer; text-align: left; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; border-radius: 10px; background: var(--card, rgba(0,0,0,.04)); border: 1px solid var(--line); font-size: 15px; } .ex-esp-cr img { image-rendering: pixelated; max-height: 34px; width: auto; } .ex-esp-cr small { display: block; font-size: 12px; color: #E0A800; font-weight: 800; text-transform: uppercase; } .ex-esp-cr.neuf { border-color: #E0A800; }
 .ex-trace { opacity: 0; animation: ex-trace .9s ease-out forwards; } @keyframes ex-trace { to { opacity: .95; } }
 .ex-bas { flex: none; background: var(--bg); padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); max-height: 46vh; overflow-y: auto; box-shadow: 0 -4px 14px rgba(0,0,0,.25); }
 .ex-msg { font-size: 17px; line-height: 1.4; margin-bottom: 8px; } .ex-liste li.perdu { border-style: dashed; border-color: #B5531F; } .ex-liste li.perdu small { color: #B5531F; font-weight: 700; } .explorer.pose .ile-marcheur, .explorer.pose .ex-scene { display: none !important; } .ex-avis { position: absolute; left: 16px; right: 16px; top: 34%; z-index: 6; display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; background: #1B1D2A; color: #fff; border: 2px solid #F2B632; box-shadow: 0 8px 28px rgba(0,0,0,.45); } .ex-avis span { font-size: 30px; line-height: 1; } .ex-avis p { margin: 0; font-size: 19px; line-height: 1.4; font-weight: 700; } .ex-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -3246,7 +3246,12 @@ function demarrerJeu() {
     }
     function panneau(fini) {
       var q = queteActive(), h = "";
-      if (rapport) { bas.innerHTML = htmlRapport(rapport); bas.scrollTop = 0; bas.querySelector('[data-a="cr-ok"]').onclick = fermerRapport; return; }
+      if (rapport) {
+        var haut0 = bas.innerHTML ? bas.scrollTop : 0, deja = bas.querySelector(".ex-cr-tete"); bas.innerHTML = htmlRapport(rapport); bas.scrollTop = deja ? haut0 : 0; bas.querySelector('[data-a="cr-ok"]').onclick = fermerRapport;
+        // Chaque découverte s'ouvre en fiche par-dessus ; « Retour au compte rendu » la referme (Victor, 2026-12-17).
+        bas.querySelectorAll("[data-esp]").forEach(function (b2) { b2.onclick = function () { var x = M.especeDe(C, b2.getAttribute("data-esp")); if (!x) return; var dessus = function () { var v = document.querySelector("#couche .voile:last-child"); if (v) v.classList.add("sur-ex"); };
+          ouvrirEspece(x, { retour: __("← Retour au compte rendu"), apres: function () { dessus(); if (rapport) panneau(); } }); dessus(); }; });
+        return; }
       if (fini) h = '<div class="ex-msg">' + esc(message) + "</div>" + blocQuete(fini, false).replace('class="ile-passage"', 'class="ile-passage ex-quete"') + '<button type="button" class="btn large" data-a="go">' + __("Épreuve unique : ") + esc(tx(M.epreuveIle(C, fini.id).nom)) + "</button>";
       else {
         var sites = foyer ? sitesAFaire() : [], prets = sitesPrets(), BA = foyer ? M.baiesIle(C, P, maintenant()) : null, nba = BA ? BA.reste - (X ? X.baies.length : 0) : 0;
@@ -3612,7 +3617,7 @@ function demarrerJeu() {
     };
     function puceEspece(id, n, neuf) {
       var e = (P.especesVues || {})[id] || 1, x = M.especeDe(C, id);
-      return '<span class="ex-esp-cr' + (neuf ? " neuf" : "") + '">' + imgEspece(id, 34, e) + "<span>" + esc(tx(x.nom)) + (n > 1 ? " ×" + n : "") + (neuf ? "<small>" + __("nouveau") + "</small>" : "") + "</span></span>";
+      return '<button type="button" class="ex-esp-cr' + (neuf ? " neuf" : "") + '" data-esp="' + esc(id) + '">' + imgEspece(id, 34, e) + "<span>" + esc(tx(x.nom)) + (n > 1 ? " ×" + n : "") + (neuf ? "<small>" + __("nouveau") + "</small>" : "") + "</span></button>";
     }
     function htmlRapport(r) {
       var revenus = r.n - r.perdus, h = '<div class="ex-cr-tete"><div class="eyebrow">' + __("Compte rendu d'expédition") + "</div><p>" +
@@ -10497,22 +10502,28 @@ function demarrerJeu() {
       var ici = L.filter(function (x) { return x.groupe === gr[0]; }).sort(function (a, c) { return a.de - c.de; });
       if (!ici.length) return;
       var nv = ici.filter(function (x) { return V[x.id] === 2; }).length;
-      b.appendChild(el('<div class="titre-arbre-sv"><span>' + esc(__(gr[1])) + '</span><span class="meta">' + nv + __(" sur ") + ici.length + "</span></div>"));
+      var tete = el('<div class="titre-arbre-sv"><span>' + esc(__(gr[1])) + '</span><span class="meta">' + nv + __(" sur ") + ici.length + "</span></div>"), compte = tete.querySelector(".meta"); b.appendChild(tete);
       var g = el('<div class="savants especes"></div>'); b.appendChild(g);
       ici.forEach(function (x) {
         var e = V[x.id] || 0;
         var bt = el('<button type="button" class="' + (e === 2 ? "" : "verrou") + '" aria-label="' + esc(e ? tx(x.nom) : __("Espèce à découvrir")) + '"><span class="esp-case">' + imgEspece(x.id, 48, e) + "</span><span>" + (e ? esc(tx(x.nom)) : "?") + "</span></button>");
-        bt.onclick = function () { ouvrirEspece(x); };
+        // Victor (2026-12-17) : une bonne réponse colore aussi la vignette derrière la fiche (et le compte du groupe).
+        bt.onclick = function () { ouvrirEspece(x, { apres: function () {
+          var V2 = P.especesVues || {}, e2 = V2[x.id] || 0; bt.className = e2 === 2 ? "" : "verrou"; bt.querySelector(".esp-case").innerHTML = imgEspece(x.id, 48, e2);
+          compte.textContent = ici.filter(function (y) { return V2[y.id] === 2; }).length + __(" sur ") + ici.length; } }); };
         g.appendChild(bt);
       });
     });
     return b;
   }
-  function ouvrirEspece(x) {
+  // `o` (facultatif) : { retour: libellé du bouton de fermeture, apres: rappelé après une réponse }. Victor (2026-12-17) :
+  // depuis le compte rendu d'expédition, on ouvre une découverte puis on revient au compte rendu.
+  function ouvrirEspece(x, o) {
+    o = o || {};
     var V = P.especesVues || {}, e = V[x.id] || 0, t = maintenant();
     if (!e) {
       feuilleSimple('<div class="vitrine esp-vitrine">' + imgEspece(x.id, 120, 0) + "</div><h2>" + __("Espèce à découvrir") + '</h2><p class="meta">' +
-        __("Elle vit sur l'île : {p}. Pars l'observer dans Explorer.", { p: presenceEspece(x).replace(/^./, function (c) { return c.toLowerCase(); }) }) + "</p>", __("Espèce à découvrir"));
+        __("Elle vit sur l'île : {p}. Pars l'observer dans Explorer.", { p: presenceEspece(x).replace(/^./, function (c) { return c.toLowerCase(); }) }) + "</p>", __("Espèce à découvrir"), {}, o.retour);
       return;
     }
     var E = M.etatEspeces(C, P, t), etat = E && E.filter(function (y) { return y.id === x.id; })[0], ile;
@@ -10539,7 +10550,7 @@ function demarrerJeu() {
         actions["r" + i] = function () {
           var bt = document.querySelector('.feuille [data-a="r' + i + '"]'), juste = bt && bt.getAttribute("data-ok") === "1";
           var r = M.repondreEspece(C, P, x.id, juste, maintenant()); sauver();
-          fermerFeuille(); ouvrirEspece(x);
+          fermerFeuille(); ouvrirEspece(x, o); if (o.apres) o.apres();
           if (r && r.nouveau) toast(__("{n} prend ses couleurs !", { n: tx(x.nom) }));
           else if (!juste) toast(__("Raté ! La bonne réponse t'attend demain."));
         };
@@ -10550,7 +10561,7 @@ function demarrerJeu() {
     feuilleSimple(vitrine + '<div class="eyebrow">' + esc(presenceEspece(x)) + "</div><h2>" + esc(tx(x.nom)) + "</h2>" +
       '<p class="meta"><i>' + esc(x.latin) + "</i>" + (x.auteur ? " · " + __("décrite par ") + esc(x.auteur) : "") + (x.introduit ? " · " + __("introduite par l'homme") : "") + "</p>" +
       '<p class="esp-ile">' + esc(ile) + "</p>" + '<p class="bio-p">' + escD(tx(x.texte)) + "</p>" + (x.histoire ? '<p class="bio-p">' + escD(tx(x.histoire)) + "</p>" : "") + chaine + zone +
-      __('<p class="meta">Source : ') + esc(x.source) + (x.histoire_source ? " · " + esc(x.histoire_source) : "") + "</p>", tx(x.nom), actions);
+      __('<p class="meta">Source : ') + esc(x.source) + (x.histoire_source ? " · " + esc(x.histoire_source) : "") + "</p>", tx(x.nom), actions, o.retour);
     if (q && e < 2) {
       // La bonne réponse ne se lit pas dans le HTML avant qu'on la choisisse : on la marque après coup, au clic.
       var bs = document.querySelectorAll(".feuille .esp-q [data-a]"), bonne = tx(q.bonne);
