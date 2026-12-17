@@ -3277,6 +3277,7 @@ function demarrerJeu() {
     var X = null, raf = 0, acteurs = svg.querySelector(".ex-acteurs"), EXP = { vue: 34 * F, vite: 21 * F, rode: 8 * F, chasse: 15 * F, flair: 22 * F, lache: 40 * F, betes: 6, portee: 9 * F, dos: 6 * F, surprise: 1 / 3, repere: 1 / 6, bisons: 6, broute: 4 * F, detale: 19 * F, craint: 40 * F, voit: 16 * F, coup: 0.6 };
     var fondes = I.quartiers.filter(function (q) { return (q.fonde || q.camp) && q.position; });
     var foyer = fondes.slice().sort(function (a, b) { return (b.habitants || 0) - (a.habitants || 0); })[0] || null;
+    var CV = centreVillage(I);
     var FX = foyer ? foyer.position[0] * ILE_W : 0, FY = foyer ? foyer.position[1] * ILE_H + 8 * FQ : 0;
     // Les rayons d'abri (autour des hameaux) suivent l'échelle des hameaux.
     function abri(x, y, m) { m *= FQ; return fondes.some(function (q) { return Math.hypot(x - q.position[0] * ILE_W, y - q.position[1] * ILE_H) < m; }); }
@@ -3314,7 +3315,7 @@ function demarrerJeu() {
         for (var k = 0; k < 60; k++) { var g1 = graine("bx" + b.graine + "|" + k), g2 = graine("by" + b.graine + "|" + k), x = 34 + g1 % (ILE_W - 68), y = 50 + g2 % (ILE_H - 100);
           // À l'échelle réelle, les buissons poussent à portée du village : entre 15 et 45 unités (140 à 420 m).
           if (F < 1) { var ab = (g1 % 3600) / 3600 * 6.2832, rb = 15 + (g2 % 300) / 10; x = FX + Math.cos(ab) * rb; y = FY + Math.sin(ab) * rb; }
-          if (praticable(x, y) && surTerre(x, y, 0.86) && (F < 1 || !abri(x, y, 100)) && !enMarais(x, y) && !(C.ile.grottes || []).some(function (g) { return Math.hypot(x - g.position[0] * ILE_W, y - g.position[1] * ILE_H) < 24 * FG; })) return { id: b.id, x: x, y: y }; }
+          if (praticable(x, y) && surTerre(x, y, 0.86) && (F < 1 || !abri(x, y, 100)) && !enMarais(x, y) && !(C.ile.grottes || []).some(function (g) { var pg = posGrotteIle(g, CV); return Math.hypot(x - pg[0], y - pg[1]) < 24 * FG; })) return { id: b.id, x: x, y: y }; }
         return null; }).filter(Boolean);
     }
     // Le dépôt : un panier au centre du village. C'est lui qu'on vise pour rendre ce qu'on rapporte.
@@ -3644,7 +3645,7 @@ function demarrerJeu() {
         // Les grottes : on y entre en marchant sur leur bouche. L'expédition attend dehors, puis reprend. Victor
         // (2026-11-17) : plusieurs grottes, chacune n'existe qu'à partir de son âge (lu une fois par expédition).
         X.grottes = X.grottes || M.grottesIle(C, P).filter(function (g) { return g.presente; });
-        var Ge = X.grottes.filter(function (g) { return Math.hypot(g.position[0] * ILE_W - X.x, g.position[1] * ILE_H + 4 * FG - X.y) < 7 * FG; })[0], Gd = Ge && C.ile.grottes.filter(function (g) { return g.id === Ge.id; })[0];
+        var Ge = X.grottes.filter(function (g) { var pg = posGrotteIle(g, CV); return Math.hypot(pg[0] - X.x, pg[1] + 4 * FG - X.y) < Math.max(7 * FG, 10 * F); })[0], Gd = Ge && C.ile.grottes.filter(function (g) { return g.id === Ge.id; })[0];
         if (Ge) {
           if (!Ge.ouverte) { if (!X.noir) { X.noir = true; X.y += 9; X.tx = X.x; X.ty = X.y; X.vue = "dos"; message = __("Une grotte ! ") + tx(Gd.noir || { fr: "Il fait noir là-dedans." }); panneau(); alerter(message); } }
           else if (!X.torche) { if (!X.noir) { X.noir = true; X.y += 9; X.tx = X.x; X.ty = X.y; X.vue = "dos"; M.trouverGrotte(C, P, Ge.id, maintenant()); sauver(); message = __("Une grotte ! ") + tx(Gd.sans_torche || Gd.noir || { fr: "Il fait noir là-dedans." }); panneau(); alerter(message); } }
@@ -6782,10 +6783,23 @@ function demarrerJeu() {
   function ileReelle() { return !!(RELIEF && RELIEF.osm && RELIEF.osm.milieux && RELIEF.osm.milieux.D); }
   function echVivant() { return ileReelle() ? 1 / 16 : 1; }
   function echHameau() { return ileReelle() ? 0.45 : 1; }
-  function echGrotte() { return ileReelle() ? 0.12 : 1; }
+  function echGrotte() { return ileReelle() ? 0.035 : 1; }  // une bouche d'environ 8 m (24 unités de dessin)
   // Victor (2026-12-17) : « les survivants ne semblent pas à la même échelle que l'explorateur ». Un habitant de la
   // carte (16 pixels de haut) mesure, à l'échelle du vivant, la taille de l'explorateur de près (3,2 / 16).
   var HAB_REEL = 0.2;
+  // Victor (2026-12-17) : « reprends les maisons et les grottes ». Les grottes étaient posées sur les vraies grottes de
+  // la côte sauvage, de 1,4 à 4,4 km du village : à l'échelle réelle, introuvables. Chacune garde sa direction depuis le
+  // village (le plus peuplé), mais au quart de la distance, entre 30 et 70 unités (280 à 660 m), sur la terre ferme.
+  function centreVillage(I) {
+    var f = (I.quartiers || []).filter(function (q) { return (q.fonde || q.camp) && q.position; }).sort(function (a, b) { return (b.habitants || 0) - (a.habitants || 0); })[0];
+    return f ? [f.position[0] * ILE_W, f.position[1] * ILE_H] : null;
+  }
+  function posGrotteIle(g, c) {
+    var px = g.position[0] * ILE_W, py = g.position[1] * ILE_H; if (!ileReelle() || !c) return [px, py];
+    var dx = px - c[0], dy = py - c[1], d = Math.hypot(dx, dy) || 1, d2 = Math.max(30, Math.min(70, d / 4)), a0 = Math.atan2(dy, dx), x = c[0] + dx / d * d2, y = c[1] + dy / d * d2;
+    for (var k = 0; k < 24 && RELIEF && RELIEF.sdf && distRivage(x, y) < 2; k++) { var a = a0 + (k % 2 ? 1 : -1) * (0.15 + 0.1 * (k >> 1)); x = c[0] + Math.cos(a) * d2; y = c[1] + Math.sin(a) * d2; }
+    return [x, y];
+  }
   var ILE_K = 2, ILE_W = 720, ILE_H = 1220, ILE_CX = 360, ILE_CY = 624, ILE_RX = 270, ILE_RY = 536;
   // Victor (2026-11-29) : plus de volcan. L'île prend modèle sur l'île d'Yeu : une côte est basse et lisse (plages, anse
   // du port), une côte ouest « sauvage » déchiquetée (rochers, criques), longue du nord au sud.
@@ -7507,9 +7521,11 @@ function demarrerJeu() {
     // passent à l'échelle de la carte (9,4 m par unité), comme les arbres de canopeeIle. EB : bâtiments et ouvrages
     // (une maison de 10 unités dessinées → 1,4 unité, 13 m) ; EP : écart entre les bâtiments d'un quartier (un bourg
     // tient sur quelques centaines de mètres) ; ER : largeur des routes et des jetées ; EF : champs et vergers.
-    // Les personnages, les bêtes, les grottes et les noms gardent leur taille de jeu, pour rester visibles.
+    // Victor (2026-12-17) : « reprends les maisons ». EM : maisons et immeubles des quartiers (10 unités dessinées →
+    // 1 unité, 9 m de façade) ; EI : installations des savoirs (une hutte, un four, un atelier : 15 à 20 m au plus).
+    // Les habitants ont la taille de l'explorateur (HAB_REEL) ; seuls les noms gardent leur taille de jeu.
     var SITES = RELIEF && RELIEF.osm && RELIEF.osm.sites && Object.keys(RELIEF.osm.sites).length ? RELIEF.osm.sites : null;
-    var REEL = ileReelle(), EV = echVivant(), EG = echGrotte(), EB = REEL ? 0.14 : 1, EP = REEL ? 0.45 : 1, ER = REEL ? 0.2 : 1, EF = REEL ? 0.5 : 1;
+    var REEL = ileReelle(), EV = echVivant(), EG = echGrotte(), EB = REEL ? 0.14 : 1, EM = REEL ? 0.1 : 1, EI = REEL ? 0.08 : 1, EP = REEL ? 0.45 : 1, ER = REEL ? 0.2 : 1, EF = REEL ? 0.5 : 1;
     function aEch(x, y, k, svg) { return k === 1 ? svg : '<g transform="translate(' + fx(x) + " " + fx(y) + ") scale(" + k + ") translate(" + fx(-x) + " " + fx(-y) + ')">' + svg + "</g>"; }
     // Victor (2026-12-03) : « l'île doit changer entre chaque âge », jusqu'à « un âge futuriste et une île complètement
     // modifiée ». AG est le rang de l'âge (0 survivants … 5 royaume, puis 6 découvertes, 7 machines, 8 atome, 9 réseaux,
@@ -7904,11 +7920,11 @@ function demarrerJeu() {
         // montent : NIV est le plus haut bâtiment de l'époque, que seules quelques maisons atteignent.
         var ETALE = [1, 1, 1, 1.04, 1.08, 1.12, 1.17, 1.22, 1.27, 1.32, 1.36][Math.min(10, ag)], NIV = AG == null ? 0 : [0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5][Math.min(10, AG)];
         function niveauMaison(gm, bas) { return Math.max(0, Math.min(bas ? 2 : 5, NIV - (gm >>> 2) % 3)); }
-        for (var m = 0; m < maisons; m++) plan.push([y + coins[m][1] * ETALE, svgImmeuble(x + coins[m][0] * ETALE, y + coins[m][1] * ETALE, (10 + (gr >>> m) % 3) * loin(y) * EB, niveauMaison(gr + m * 7, coins[m][1] > 0), gr + m)]);
+        for (var m = 0; m < maisons; m++) plan.push([y + coins[m][1] * ETALE, svgImmeuble(x + coins[m][0] * ETALE, y + coins[m][1] * ETALE, (10 + (gr >>> m) % 3) * loin(y) * EM, niveauMaison(gr + m * 7, coins[m][1] > 0), gr + m)]);
         var gardes = savoirsVieuxCamp();
         var montre = q.installations.filter(function (z) { return z.etat !== "friche" && !gardes[z.comp]; }).sort(function (u, v) { return v.rang - u.rang; }).slice(0, 3);
         [[0, -2, 24], [-11, 9, 20], [11, 10, 20]].slice(0, montre.length).forEach(function (pl, j) {
-          plan.push([y + pl[1] * EP + 0.5, '<g shape-rendering="crispEdges">' + svgInstallation(montre[j], REEL ? x + pl[0] * EP : Math.round(x + pl[0]), REEL ? y + pl[1] * EP : Math.round(y + pl[1]), pl[2] * EB).replace(' class="ile-inst" data-comp="' + esc(montre[j].comp) + '" role="button" tabindex="0"', "").replace(/<g class="ile-voyant">.*?<\/g>/, "") + "</g>"]); });
+          plan.push([y + pl[1] * EP + 0.5, '<g shape-rendering="crispEdges">' + svgInstallation(montre[j], REEL ? x + pl[0] * EP : Math.round(x + pl[0]), REEL ? y + pl[1] * EP : Math.round(y + pl[1]), pl[2] * EI).replace(' class="ile-inst" data-comp="' + esc(montre[j].comp) + '" role="button" tabindex="0"', "").replace(/<g class="ile-voyant">.*?<\/g>/, "") + "</g>"]); });
         // Victor (2026-12-04) : « qu'on voie sur la vue d'ensemble chaque bâtiment construit ». Autour des trois grands,
         // tout le reste du quartier, en petit : chaque savoir posé et chaque aménagement bâti a sa place, toujours la
         // même (son rang dans la liste du quartier), sur des anneaux qui s'élargissent. Une image par bâtiment, et non
@@ -7928,7 +7944,7 @@ function demarrerJeu() {
           petits.forEach(function (pt) { var pc = places[pt[0]]; if (!pc || !pt[1]) return; var tp = 13 * loin(pc[1]) * (REEL ? 0.16 : 1); degages.push([pc[0], pc[1]]);
             plan.push([pc[1], '<ellipse cx="' + fx(pc[0]) + '" cy="' + fx(pc[1] - 0.4) + '" rx="' + fx(tp * 0.42) + '" ry="' + fx(tp * 0.12) + '" fill="rgba(20,30,20,.26)"/><image href="' + pt[1] + '" x="' + fx(pc[0] - tp / 2) + '" y="' + fx(pc[1] - tp) + '" width="' + fx(tp) + '" height="' + fx(tp) + '"' + (pt[2] ? ' opacity=".55"' : "") + "/>"]); });
           for (var mp = 0; mp < enPlus; mp++) { var pm = places[mp * 4 + 3], gm = graine(q.id + "maison" + mp); if (!pm) continue; degages.push([pm[0], pm[1]]);
-            plan.push([pm[1], svgImmeuble(pm[0], pm[1], (8.5 + gm % 3) * loin(pm[1]) * EB, niveauMaison(gm, false), gm)]); } }
+            plan.push([pm[1], svgImmeuble(pm[0], pm[1], (8.5 + gm % 3) * loin(pm[1]) * EM, niveauMaison(gm, false), gm)]); } }
         var hab = vusCarte[i];
         for (var h = 0; h < hab; h++) { var gh2 = graine(q.id + "hab" + h), hx = x + ((gh2 % 52) - 26) * EP, hy = y + (12 + ((gh2 >>> 8) % 12)) * EP; plan.push([hy + 9, aEch(hx, hy, EV, marcheur(gh2, 9, 3, REEL) + svgHabitant(REEL ? hx : Math.round(hx), REEL ? hy : Math.round(hy), gh2, REEL ? HAB_REEL * 2 : 1.1) + "</g></g>")]); }
       } else if (q.ouvert || q.camp) {
@@ -7962,7 +7978,8 @@ function demarrerJeu() {
     });
     // La grotte des mythologies (Victor, 2026-11-14) : une bouche sombre au flanc du volcan. Elle reste sous le
     // brouillard : seul un explorateur qui passe près d'elle la voit, et il y entre en marchant dessus.
-    (C.ile && C.ile.grottes ? M.grottesIle(C, P) : []).forEach(function (Gr) { if (!Gr.presente) return; var gx = Gr.position[0] * W, gy = Gr.position[1] * H;
+    var CV_GR = centreVillage(I);
+    (C.ile && C.ile.grottes ? M.grottesIle(C, P) : []).forEach(function (Gr) { if (!Gr.presente) return; var pg = posGrotteIle(Gr, CV_GR), gx = pg[0], gy = pg[1];
       plan.push([gy + 7 * EG, svgGrotte(gx, gy + 7 * EG, graine("grotte" + Gr.id), loin(gy) * EG)]); });
     // Les lieux des collections (Victor, 2026-11-10 : « dans les quartiers existants, pour donner plus de vie ») : sur la
     // carte, le bâtiment se pose au bord du hameau de son quartier, une fois celui-ci fondé ; on y entre par le quartier.
