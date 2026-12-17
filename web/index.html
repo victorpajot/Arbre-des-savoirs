@@ -6976,6 +6976,7 @@ function demarrerJeu() {
   var BUISSON_ESP = {
     ajonc: { v: ["#4C6A2A", "#5A7A30", "#86A04A", "#30481C"], t: "#24361A", f: "#F4C81E" },
     bruyere: { v: ["#5C6638", "#6C7642", "#9A9A62", "#3C4626"], t: "#B0589E", f: "#D27ABE" },
+    callune: { v: ["#4E5E36", "#5C6C3E", "#8A9460", "#34421F"], t: "#8E5CA6", f: "#B88CCE" },
     ronce: { v: ["#3A5A26", "#466A2C", "#6E9446", "#26401C"], t: "#8A2E3A", f: "#2A1424" },
     aubepine: { v: ["#4A7A2E", "#5A8C36", "#8EB85A", "#30561F"], t: "#2B2A17", f: "#FFF6EA" },
     prunellier: { v: ["#3E5E2C", "#4C6E34", "#7A9A5A", "#2A4220"], t: "#2B2A17", f: "#3A4A8C" },
@@ -7129,9 +7130,9 @@ function demarrerJeu() {
       for (var k2 = 0; k2 < 9; k2++) { var a2 = -2.6 + k2 / 8 * 2.1 + al(k2) * 0.3, l2 = r * (0.7 + al(k2 + 3) * 0.4); trait(m, m + r * 0.3, m + Math.cos(a2) * l2, m + r * 0.3 + Math.sin(a2) * l2, Math.max(0.5, r * 0.09), k2 % 3 ? v[1] : v[2]); }
       if (T.f && r > 3) for (var k3 = 0; k3 < 3; k3++) { var a3 = -2.2 + k3 * 0.6; rond(m + Math.cos(a3) * r, m + r * 0.3 + Math.sin(a3) * r, r * 0.12, T.f); } }
     else { // Les buissons : ajonc, bruyère, ronce, prunellier, aubépine, baccharis, armoise.
-      lobes(couronne(esp === "bruyere" || esp === "armoise" ? 5 : 4, 0.45, 0.42, 1));
+      lobes(couronne(esp === "bruyere" || esp === "callune" || esp === "armoise" ? 5 : 4, 0.45, 0.42, 1));
       if (esp === "ronce" && r > 4) for (var k4 = 0; k4 < 4; k4++) { var a4 = al(k4 + 30) * 6.2832; g.beginPath(); g.moveTo(m, m); g.quadraticCurveTo(m + Math.cos(a4 + 0.6) * r * 0.9, m + Math.sin(a4 + 0.6) * r * 0.9, m + Math.cos(a4) * r * 1.1, m + Math.sin(a4) * r * 1.1); g.lineWidth = Math.max(0.5, r * 0.06); g.strokeStyle = T.t; g.stroke(); }
-      fleurs(T.f, esp === "ajonc" || esp === "bruyere" ? 9 : 6, esp === "bruyere" ? 0.07 : 0.09); }
+      fleurs(T.f, esp === "ajonc" || esp === "bruyere" || esp === "callune" ? 9 : 6, esp === "bruyere" || esp === "callune" ? 0.07 : 0.09); }
     return (CANO_TAMPONS[cle] = { cv: cv, m: m });
   }
   // La flore de chaque milieu du masque OSM, d'après la bibliothèque : [espèce, poids, rayon mini, rayon maxi] (en
@@ -7140,13 +7141,17 @@ function demarrerJeu() {
   var FLORE_MILIEU = {
     1: { arbres: [["chene", 30, 0.6, 0.8], ["orme", 9, 0.5, 0.65], ["tilleul", 9, 0.55, 0.7], ["aulne", 6, 0.4, 0.5], ["noisetier", 10, 0.3, 0.42], ["pin-sylvestre", 14, 0.45, 0.6], ["pin-maritime", 22, 0.55, 0.75], ["chene-vert", 12, 0.45, 0.65], ["bouleau-nain", 30, 0.12, 0.18], ["dryade", 12, 0.07, 0.1]],
       sous: [["fougere", 10, 0.1, 0.15], ["ronce", 6, 0.15, 0.28], ["noisetier", 3, 0.25, 0.32], ["armoise", 6, 0.07, 0.1]] },
-    2: { sous: [["ajonc", 10, 0.15, 0.26], ["bruyere", 12, 0.1, 0.16], ["fougere", 5, 0.1, 0.15], ["armoise", 8, 0.07, 0.1], ["dryade", 8, 0.07, 0.1], ["bouleau-nain", 5, 0.12, 0.18]], arbres: [["pin-maritime", 4, 0.45, 0.6], ["chene-vert", 2, 0.35, 0.5], ["pin-sylvestre", 2, 0.4, 0.5]] },
+    2: { sous: [["ajonc", 10, 0.15, 0.26], ["bruyere", 12, 0.1, 0.16], ["callune", 10, 0.1, 0.16], ["fougere", 5, 0.1, 0.15], ["armoise", 8, 0.07, 0.1], ["dryade", 8, 0.07, 0.1], ["bouleau-nain", 5, 0.12, 0.18]], arbres: [["pin-maritime", 4, 0.45, 0.6], ["chene-vert", 2, 0.35, 0.5], ["pin-sylvestre", 2, 0.4, 0.5]] },
     3: { sous: [["ronce", 10, 0.18, 0.3], ["prunellier", 8, 0.2, 0.3], ["aubepine", 7, 0.25, 0.36], ["ajonc", 5, 0.15, 0.24], ["fougere", 3, 0.1, 0.15], ["bouleau-nain", 8, 0.12, 0.18]], arbres: [["noisetier", 6, 0.3, 0.42], ["chene", 2, 0.5, 0.65], ["chene-vert", 2, 0.4, 0.55]] },
     4: { sous: [["roseau", 14, 0.08, 0.12], ["baccharis", 4, 0.2, 0.3]], arbres: [["aulne", 6, 0.4, 0.5]] },
     7: { sous: [["aubepine", 2, 0.25, 0.35], ["prunellier", 2, 0.2, 0.3], ["armoise", 3, 0.07, 0.1]] },
     9: { sous: [["oyat", 4, 0.07, 0.1]] },
-    s: { sous: [["fetuque", 14, 0.06, 0.09], ["armoise", 10, 0.07, 0.1], ["dryade", 8, 0.07, 0.1], ["bouleau-nain", 6, 0.12, 0.18]],
-      arbres: [["bouleau-nain", 6, 0.14, 0.2], ["armoise", 4, 0.08, 0.11], ["pin-sylvestre", 1, 0.4, 0.5]] }
+    // Steppe des âges froids : armoise, laîches (ici la fétuque) et callune dominent ; aux interstades, forêt claire de
+    // pins et de bouleaux (Sánchez Goñi et al., EGU 2008, pollen du golfe de Gascogne vers 45° N). Les bosquets
+    // viennent par plaques (bosquetIle).
+    s: { sous: [["fetuque", 14, 0.06, 0.09], ["armoise", 10, 0.07, 0.1], ["callune", 12, 0.1, 0.16], ["dryade", 6, 0.07, 0.1], ["bouleau-nain", 8, 0.12, 0.18]],
+      arbres: [["bouleau-nain", 10, 0.14, 0.2], ["callune", 5, 0.14, 0.2], ["pin-sylvestre", 6, 0.4, 0.55]] },
+    sb: { arbres: [["pin-sylvestre", 10, 0.42, 0.58], ["bouleau-nain", 6, 0.16, 0.22]] }
   };
   var FLORE_AGE = {};
   function floreAge(rang) {
@@ -7158,6 +7163,11 @@ function demarrerJeu() {
     return (FLORE_AGE[rang] = out);
   }
   function floreTire(T, h) { if (!T.t) return null; var p = h % T.t; for (var i = 0; i < T.L.length; i++) { p -= T.L[i][1]; if (p < 0) return T.L[i]; } return T.L[0]; }
+  // Les bosquets de pins et de bouleaux des âges froids : des plaques de 50 à 80 m de large, sur environ un sixième de
+  // la terre.
+  function bosquetIle(x, y) { var i = Math.floor(x / 9), j = Math.floor(y / 9), h = canoHache(i, j, 5) % 100;
+    if (h >= 34) return false; var c = canoHache(i, j, 6), cx = (i + 0.3 + (c & 255) / 640) * 9, cy = (j + 0.3 + ((c >>> 8) & 255) / 640) * 9;
+    return Math.hypot(x - cx, (y - cy) * 1.2) < 2.6 + ((c >>> 16) % 100) / 100 * 1.8; }
   function canoHache(i, j, s) { var x = Math.imul(i * 73856093 ^ j * 19349663 ^ s * 83492791, 2654435761); x ^= x >>> 15; x = Math.imul(x, 2246822519); return (x ^ (x >>> 13)) >>> 0; }
   // Le sol (aplats nets) et les arbres d'un rectangle de la carte [X0, X1[ × [Y0, Y1[, à R pixels par unité, sur un
   // canevas opaque (fond d'herbe). Les arbres viennent d'une grille commune à toute la carte : une même fenêtre, à
@@ -7211,7 +7221,7 @@ function demarrerJeu() {
       var F = FL[code]; if (!F) return;
       // Dans le marais, de petites flaques d'eau libre entre les roselières.
       if (code === 4 && p >= 90) { g.fillStyle = "#3FA9A8"; g.beginPath(); g.ellipse((tx - X0) * R, (ty - Y0) * R, R * 0.35, R * 0.22, 0, 0, 6.2832); g.fill(); return; }
-      var dens = code === "s" ? 30 : code === 1 ? 22 : code === 2 ? 55 : code === 3 ? 45 : code === 4 ? 85 : code === 9 ? 10 : 4; if (p >= dens) return;
+      var dens = code === "s" ? 50 : code === 1 ? 22 : code === 2 ? 55 : code === 3 ? 45 : code === 4 ? 85 : code === 9 ? 10 : 4; if (p >= dens) return;
       var e = floreTire(F.sous, hs >>> 5); if (e) poser(e, hs, tx, ty); });
     batiFenetre(g, rang, X0, Y0, X1, Y1, R);
     grille(1.1, 7, function (code, hs, tx, ty, p) {
@@ -7219,7 +7229,8 @@ function demarrerJeu() {
       if (!fin && rang >= 2 && ronceIle(Math.round(tx), Math.round(ty), rang)) { poser(["ronce", 0, 0.45, 0.6], hs, tx, ty); return; }
       var F = FL[code]; if (!F) return;
       if (code === 1) { if (p >= (rang < 1 ? 14 : rang < 2 ? 45 : 100 * garde)) return; if ((hs >>> 3) % 100 >= kf * 100 && rang >= 2) return; }
-      else if (p >= (code === "s" ? 6 : code === 3 ? (rang < 2 ? 25 : 40) : code === 4 ? 25 : code === 2 ? 5 : 0)) return;
+      else if (code === "s" && bosquetIle(tx, ty)) { if (p >= 70) return; var eb = floreTire(FL.sb.arbres, hs >>> 5); if (eb) poser(eb, hs, tx, ty); return; }
+      else if (p >= (code === "s" ? 10 : code === 3 ? (rang < 2 ? 25 : 40) : code === 4 ? 25 : code === 2 ? 5 : 0)) return;
       var e = floreTire(F.arbres, hs >>> 5);
       // Sans arbre possible à cet âge (steppe glaciaire), ou de loin sans sous-bois tracé : un buisson du milieu.
       if (!e || (!fin && code !== 1 && e[2] < 0.3)) e = floreTire(F.sous, hs >>> 5);

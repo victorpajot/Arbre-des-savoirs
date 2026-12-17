@@ -243,7 +243,7 @@ ESPECES = [
       "Bouleau_nain", a=2, max=200, croit=0.04),
 
     # ── La forêt tempérée et la lande.
-    E("pin-sylvestre", "Pin sylvestre", "Pinus sylvestris", "Linné, 1753", "arbre", "foret", 1,
+    E("pin-sylvestre", "Pin sylvestre", "Pinus sylvestris", "Linné, 1753", "arbre", "foret", 0,
       "Un pin d'Europe moyenne et septentrionale, d'Asie du Nord jusqu'en Sibérie.",
       "Son bois venu d'Europe du Nord ou de Russie se vend souvent sous le nom de « pin du Nord ».",
       q("Sous quel nom vend-on souvent le bois du pin sylvestre d'Europe du Nord ?", "Pin du Nord", "Pin d'Alep", "Pin des Landes", "Bois de rose"),
@@ -278,6 +278,11 @@ ESPECES = [
       "On lui connaît une foule de noms : grand ajonc, landier, genêt épineux, jonc marin, lande…",
       q("Comment pousse l'ajonc d'Europe ?", "En fourrés épineux impénétrables", "En grands arbres isolés", "Sous l'eau", "En tapis de mousse"),
       "Ulex_europaeus", max=250, croit=0.05),
+    E("callune", "Callune", "Calluna vulgaris", "Hull, 1808", "arbuste", "lande", 0,
+      "Un sous-arbrisseau toujours vert de 20 à 50 cm, aux petites fleurs violettes ou mauves en fin d'été, des landes, des tourbières et des forêts de pins, sur les sols acides.",
+      "Son nom vient du grec kallunein, « nettoyer, balayer » : ses tiges dures servaient à faire des balais.",
+      q("D'où vient le nom de la callune ?", "D'un mot grec qui veut dire « balayer »", "D'une déesse grecque", "Du nom de son découvreur", "D'un mot gaulois qui veut dire « rose »"),
+      "Callune", max=300, croit=0.05),
     E("bruyere", "Bruyère cendrée", "Erica cinerea", "Linné, 1753", "arbuste", "lande", 2,
       "Une petite bruyère aux fleurs roses, de juillet à novembre, commune dans les landes avec la callune. Ses fleurs sont pollinisées par les insectes.",
       "Elle a été décrite par Linné en 1753.",

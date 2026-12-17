@@ -169,6 +169,17 @@ def bruyere():   # Erica cinerea (Thomé) : tiges fines aux petites feuilles en 
     return p.image()
 
 
+def callune():   # Calluna vulgaris (Thomé) : rameaux dressés couverts de minuscules feuilles en écailles, longs épis de
+    # petites fleurs mauves à quatre pétales
+    p = Planche()
+    for x0, x1, top in ((40, 26, 40), (48, 40, 24), (56, 58, 16), (64, 74, 26), (72, 92, 42)):
+        t = p.tige((56, 154), (x0, 106), (x1, top), (112, 78, 60), 2)
+        for x, y in t[4:-10]:
+            for d in (-3, 3): p.trait([(x, y), (x + d, y - 2)], (60, 96, 54), 2)
+        for k, (x, y) in enumerate(t[-10:]): p.rond(x + (3 if k % 2 else -3), y, 2.2, (186, 132, 204), (140, 90, 160))
+    return p.image()
+
+
 def armoise():   # Artemisia vulgaris (Thomé) : tige dressée rougeâtre, feuilles profondément découpées vert sombre dessus
     # et blanches dessous, longue panicule de petits capitules jaunâtres
     p = Planche()
@@ -368,4 +379,4 @@ def chene_vert():  # Quercus ilex : feuilles persistantes coriaces, vert sombre 
     return p.image()
 
 
-PLANCHES = {'fougere': fougere, 'ronce': ronce, 'chene': chene, 'orme': orme, 'tilleul': tilleul, 'aulne': aulne, 'noisetier': noisetier, 'pin-sylvestre': pin_sylvestre, 'pin-maritime': pin_maritime, 'chene-vert': chene_vert, 'ajonc': ajonc, 'aubepine': aubepine, 'prunellier': prunellier, 'bruyere': bruyere, 'armoise': armoise, 'dryade': dryade, 'bouleau-nain': bouleau_nain, 'baccharis': baccharis, 'fetuque': fetuque, 'roseau': roseau, 'salicorne': salicorne, 'oyat': oyat, 'zostere': zostere, 'laminaire': laminaire, 'fucus': fucus, 'amidonnier': amidonnier, 'orge': orge, 'sarrasin': sarrasin, 'pomme-de-terre': pomme_de_terre}
+PLANCHES = {'fougere': fougere, 'ronce': ronce, 'chene': chene, 'orme': orme, 'tilleul': tilleul, 'aulne': aulne, 'noisetier': noisetier, 'pin-sylvestre': pin_sylvestre, 'pin-maritime': pin_maritime, 'chene-vert': chene_vert, 'ajonc': ajonc, 'aubepine': aubepine, 'prunellier': prunellier, 'bruyere': bruyere, 'callune': callune, 'armoise': armoise, 'dryade': dryade, 'bouleau-nain': bouleau_nain, 'baccharis': baccharis, 'fetuque': fetuque, 'roseau': roseau, 'salicorne': salicorne, 'oyat': oyat, 'zostere': zostere, 'laminaire': laminaire, 'fucus': fucus, 'amidonnier': amidonnier, 'orge': orge, 'sarrasin': sarrasin, 'pomme-de-terre': pomme_de_terre}

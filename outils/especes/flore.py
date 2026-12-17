@@ -123,6 +123,18 @@ def bruyere():      # sous-arbrisseau bas aux rameaux dressés, chacun terminé 
     for x in range(2, 24, 3): s.px('f', (x, 12), (x + 1, 13))
     return s
 
+def callune():      # sous-arbrisseau bas et touffu, vert sombre, aux longs épis de petites fleurs mauves
+    s = Toile(26, 18, dict(t=(96, 70, 56), f=(70, 94, 58), f2=(52, 74, 46), r=(190, 140, 206), r2=(150, 96, 170)))
+    s.contour = False
+    s.plat |= {'t', 'r', 'r2', 'f'}
+    for i, x in enumerate(range(1, 26, 2)):
+        top = 3 + (i * 5) % 4
+        s.line('t', x, 16, x, top + 2)
+        for y in range(top, top + 7): s.px('r' if (x + y) % 2 else 'r2', (x, y))
+    s.ell('f2', 0, 10, 25, 17)
+    for x in range(1, 25, 2): s.px('f', (x, 11), (x + 1, 12))
+    return s
+
 def ronce():        # roncier : un fourré sombre d'où sortent de longues tiges arquées rouge violacé qui retombent au
     # sol, feuilles à folioles dentées, grappes de mûres (vertes, rouges puis noires) et fleurs blanc rosé à 5 pétales
     s = Toile(36, 24, dict(f2=(42, 78, 40), f=(70, 116, 54), t=(140, 52, 70), m=(34, 20, 40), mr=(190, 40, 54), mv=(160, 180, 86), b=(248, 232, 238), c=(232, 200, 90)))
@@ -316,7 +328,7 @@ def chene_vert():   # yeuse : tronc court tordu, couronne dense et ronde vert so
 
 FLORE = {k: f for k, f in [('armoise', armoise), ('dryade', dryade), ('bouleau-nain', bouleau_nain), ('pin-sylvestre', pin_sylvestre),
                           ('noisetier', noisetier), ('chene', chene), ('orme', orme), ('tilleul', tilleul), ('aulne', aulne),
-                          ('ajonc', ajonc), ('bruyere', bruyere), ('ronce', ronce), ('prunellier', prunellier), ('aubepine', aubepine),
+                          ('ajonc', ajonc), ('bruyere', bruyere), ('callune', callune), ('ronce', ronce), ('prunellier', prunellier), ('aubepine', aubepine),
                           ('fougere', fougere), ('fetuque', fetuque), ('roseau', roseau), ('salicorne', salicorne), ('oyat', oyat),
                           ('zostere', zostere), ('laminaire', laminaire), ('fucus', fucus), ('amidonnier', amidonnier), ('orge', orge),
                           ('sarrasin', sarrasin), ('pomme-de-terre', pomme_de_terre), ('baccharis', baccharis), ('pin-maritime', pin_maritime), ('chene-vert', chene_vert)]}
