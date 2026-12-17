@@ -2979,21 +2979,50 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
   console.log("OK : matricule du candidat et écrans d'ouverture");
 }
 
-// Victor (2026-11-25) : payer pour ne pas explorer. Les objets manquants d'une quête, contre des crédits.
+// Victor (2026-12-17) : envoyer N explorateurs contre un petit prix chacun ; compte rendu, accidents, brouillard.
 {
   const CI = M.indexerContenu(d("regles.json"), d("skills.json"), d("questions.json"), d("succes.json"), { commentaires: d("commentaires.json"), ile: d("ile.json") });
-  const PQ = M.nouvellePartie(1795000000000); PQ.mode = "ile";
-  const ep = CI.ile.epreuves.find(e => e.quete && e.quete.objets.length >= 2), prix = CI.ile.regles.coursier.objet;
-  M.ramasserIle(CI, PQ, ep.id, ep.quete.objets[0].id, 1);
-  const n = ep.quete.objets.length - 1;
-  PQ.credits.solde = n * prix - 1;
-  assert.ok(!M.coursierIle(CI, PQ, ep.id).possible); assert.equal(M.payerCoursier(CI, PQ, ep.id, 2), null, "pas assez de crédits");
-  PQ.credits.solde = n * prix + 7;
-  assert.deepEqual(M.coursierIle(CI, PQ, ep.id), { id: ep.id, reste: n, prix: n * prix, possible: true });
-  const rc = M.payerCoursier(CI, PQ, ep.id, 2);
-  assert.ok(rc.quete.complete && PQ.credits.solde === 7); assert.equal(M.coursierIle(CI, PQ, ep.id), null, "quête complète : plus rien à payer");
-  PQ.mode = "parcours"; delete PQ.quetes; assert.equal(M.coursierIle(CI, PQ, ep.id), null);
-  console.log("OK : coursier des quêtes (objets manquants contre crédits)");
+  const RX = CI.ile.regles.expedition, t = 1795000000000;
+  const PQ = M.nouvellePartie(t); PQ.mode = "ile"; M.ile(CI, PQ, t); PQ.population.e = 2; PQ.population.a = 5; PQ.population.v = 1;
+  const ep = CI.ile.epreuves.find(e => e.quete && e.quete.objets.filter(o => o.position).length >= 2);
+  // Le nombre : borné par regles.expedition.max et par les habitants (deux restent toujours au village).
+  PQ.credits.solde = 0; let K = M.expeditionIle(CI, PQ, 3);
+  assert.equal(K.n, 3); assert.equal(K.prix, 3 * RX.prix); assert.ok(!K.possible, "pas de crédits");
+  PQ.credits.solde = 1000; assert.equal(M.expeditionIle(CI, PQ, 99).n, Math.min(RX.max, 6)); assert.equal(M.expeditionIle(CI, PQ, 0).n, 1);
+  // Un terrain factice : chaque route va droit au but en 20 étapes de forêt, et passe devant la grotte « ornee ».
+  let routes = 0;
+  const cibles = ep.quete.objets.filter(o => o.position).map(o => ({ type: "objet", id: o.id, x: o.position[0] * 100, y: o.position[1] * 100 }));
+  const terrain = { W: 100, H: 100, quete: ep.id, cibles, brume: { l: 50, h: 50, pas: 2, r: 3 },
+    route(c) { routes++; const fin = c ? [c.x, c.y] : [80, 80], pts = []; for (let i = 0; i <= 20; i++) pts.push([50 + (fin[0] - 50) * i / 20, 50 + (fin[1] - 50) * i / 20]);
+      return { pts, milieux: pts.map(() => ["foret"]), grottes: [], grottesEtape: {}, cote: 0, atteint: true }; } };
+  // Sans accident ni rencontre ratée (alea = 0 : tout réussit, sauf l'accident qui exige alea < risque... 0 < risque).
+  let seq = [], alea = () => (seq.length ? seq.shift() : 0.5);
+  const vivAvant = PQ.population.e + PQ.population.a + PQ.population.v;
+  const r = M.envoyerExplorateurs(CI, PQ, 3, terrain, t + 1, alea);
+  assert.ok(r && r.n === 3 && routes === 3 && r.explorateurs.length === 3);
+  assert.equal(PQ.credits.solde, 1000 - 3 * RX.prix, "le prix est débité");
+  assert.ok(PQ.brume && PQ.brume.d, "le brouillard garde la trace des passages");
+  const B = M.brumeIle(CI, PQ, 50, 50, 2), centre = 25 * 50 + 25;
+  assert.ok(B.g[centre] >= 1 && B.g[centre] <= 3, "le camp : un passage par explorateur, pas plus");
+  // Un seul passage = 20 % (1 sur 5) ; cinq passages dégagent la case, pas au-delà.
+  for (let i = 0; i < 7; i++) M.eclaircirBrume(CI, PQ, 50, 50, 2, [[10, 10]], 1);
+  assert.equal(M.brumeIle(CI, PQ, 50, 50, 2).g[5 * 50 + 5], RX.passages);
+  // La grille se relit depuis la sauvegarde (chaîne compressée).
+  const PQ2 = JSON.parse(JSON.stringify(PQ)); assert.deepEqual(Array.from(M.brumeIle(CI, PQ2, 50, 50, 2).g), Array.from(M.brumeIle(CI, PQ, 50, 50, 2).g));
+  // Avec alea = 0 partout : un accident à chaque fois (0 < risque), mortel ; mais jamais les deux derniers habitants.
+  const PM = M.nouvellePartie(t); PM.mode = "ile"; M.ile(CI, PM, t); PM.population.e = 0; PM.population.a = 3; PM.population.v = 0; PM.credits.solde = 1000;
+  const rm = M.envoyerExplorateurs(CI, PM, 3, terrain, t + 1, () => 0);
+  assert.equal(rm.n, 1, "trois habitants : un seul peut partir"); assert.equal(rm.perdus, 1); assert.equal(PM.population.a, 2);
+  assert.ok(rm.explorateurs[0].accident && rm.explorateurs[0].mort);
+  assert.equal(M.expeditionIle(CI, PM, 1).max, 0, "plus personne à envoyer");
+  // Sans accident (alea = 0,99 sauf rencontres) : les objets visés sont rapportés, les espèces vues entrent dans la collection.
+  const PS = M.nouvellePartie(t); PS.mode = "ile"; M.ile(CI, PS, t); PS.population.e = 2; PS.population.a = 6; PS.population.v = 0; PS.credits.solde = 1000;
+  let n = 0; const rs = M.envoyerExplorateurs(CI, PS, 6, terrain, t + 1, () => (n++ % 3 === 0 ? 0.01 : 0.99));
+  assert.equal(rs.perdus, 0); assert.ok(rs.explorateurs.every(x => !x.accident));
+  const PT = M.nouvellePartie(t); PT.mode = "ile"; M.ile(CI, PT, t); PT.population.e = 2; PT.population.a = 6; PT.population.v = 0; PT.credits.solde = 1000;
+  const rt = M.envoyerExplorateurs(CI, PT, 2, terrain, t + 1, () => 0.5);
+  assert.ok(rt.trouves.length >= 1 && rt.quete.objets.filter(o => o.pris).length === rt.trouves.length, "un objet visé et atteint est rapporté");
+  console.log("OK : expédition de N explorateurs (prix, plafond, brouillard à 20 % par passage, accidents, deux habitants gardés)", rs.trouves.length, "objets", rs.nouvelles.length, "espèces");
 }
 
 // Victor (2026-11-25) : un QCM change de visage d'un passage à l'autre, pour qu'on retrouve la réponse au lieu de la reconnaître.
