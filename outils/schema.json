@@ -942,6 +942,7 @@
       "dates_rapides",
       "dates_fausses",
       "grotte",
+      "survivant",
       "toutes",
       "composants_poses",
       "bugs_chasses",
@@ -5383,7 +5384,7 @@
       }
      }
     },
-    "survivants": { "type": "array", "description": "Les survivants nommés de l'île (Victor, 2026-12-17, outils/survivants_ile.py) : Alyca les présente dans l'ouverture, un écran chacun, et leurs fiches restent dans Habitants. Chacun est calqué sur un fossile réel (modele) ; l'ordre est l'ordre de départ en exploration. Dessin : outils/sprites/survivants.py, même id.", "items": { "type": "object", "additionalProperties": false, "required": ["id", "espece", "nom", "qui", "alyca", "fiche", "modele", "source"], "properties": { "id": { "type": "string" }, "espece": { "enum": ["neandertal", "sapiens"] }, "nom": { "$ref": "#/$defs/texte" }, "qui": { "$ref": "#/$defs/texte" }, "alyca": { "$ref": "#/$defs/texte" }, "fiche": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["titre", "texte"], "properties": { "titre": { "$ref": "#/$defs/texte" }, "texte": { "$ref": "#/$defs/texte" } } } }, "modele": { "$ref": "#/$defs/texte" }, "source": { "type": "string" } } } },
+    "survivants": { "type": "array", "description": "Les survivants nommés de l'île (Victor, 2026-12-17, outils/survivants_ile.py) : Alyca les présente dans l'ouverture, un écran chacun, et leurs fiches restent dans Habitants. Chacun est calqué sur un fossile réel (modele) ; l'ordre est l'ordre de départ en exploration. Dessin : outils/sprites/survivants.py, même id.", "items": { "type": "object", "additionalProperties": false, "required": ["id", "espece", "nom", "qui", "alyca", "fiche", "modele", "source"], "properties": { "id": { "type": "string" }, "cadeau": { "type": "string", "description": "L'objet (objets.json) que le survivant offre la première fois qu'on ouvre sa fiche (Victor, 2026-12-18)." }, "espece": { "enum": ["neandertal", "sapiens"] }, "nom": { "$ref": "#/$defs/texte" }, "qui": { "$ref": "#/$defs/texte" }, "alyca": { "$ref": "#/$defs/texte" }, "fiche": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["titre", "texte"], "properties": { "titre": { "$ref": "#/$defs/texte" }, "texte": { "$ref": "#/$defs/texte" } } } }, "modele": { "$ref": "#/$defs/texte" }, "source": { "type": "string" } } } },
     "presentation_survivants": { "type": "object", "additionalProperties": false, "required": ["intro", "fin", "source"], "description": "Ce qu'Alyca dit avant et après les survivants, dans l'ouverture.", "properties": { "id": { "type": "string" }, "intro": { "type": "array", "items": { "$ref": "#/$defs/texte" } }, "fin": { "type": "array", "items": { "$ref": "#/$defs/texte" } }, "source": { "type": "string" } } },
     "especes": {
      "type": "array",

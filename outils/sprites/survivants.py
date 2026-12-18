@@ -54,6 +54,7 @@ def objet_prehisto(s,k,c=None):
     def main(): s.rect('peau',x-2,62,x+2,65)
     if k=='epieu': a=C(s,'bois',(130,92,58)); s.rect(a,x,24,x,84); s.poly(C(s,'silex',(120,118,112)),(x,16),(x+2,22),(x,25),(x-2,22)); main()
     elif k=='biface': a=C(s,'silex',(150,146,136)); s.poly(a,(x,56),(x+3,60),(x+2,66),(x-2,66),(x-3,60)); s.px(C(s,'silex2',(110,106,98)),(x,59),(x-1,62),(x+1,63)); main()
+    elif k=='feuille': a=C(s,'silex',(150,146,136)); s.poly(a,(x,53),(x+3,58),(x+2,64),(x,66),(x-2,64),(x-3,58)); s.px(C(s,'silex2',(110,106,98)),(x,56),(x,59),(x,62)); main()
     elif k=='baton': a=C(s,'bois',(120,86,56)); s.rect(a,x,40,x,84); main()
     elif k=='alene': a=C(s,'os',(230,222,200)); s.rect(a,x,54,x,61); s.px(a,(x,53)); main()
     elif k=='peau_roulee': a=C(s,'cuirR',(160,118,80)); s.rect(a,x-4,63,x+4,70); s.px(C(s,'fourrure',(196,170,128)),(x-3,64),(x,64),(x+3,64)); main()
@@ -73,8 +74,8 @@ S={
  'balafre':lambda:survivant('clair','roux','ebouriffe','large','large',neand=True,obj='epieu',barbe='pleine',extra=lambda s:(arcade(s),cicatrice(s)),orb=2,c1=(132,104,76)),
  # Néandertalien âgé, modèle : La Chapelle-aux-Saints (droit, pas voûté ; arthrose)
  'doyen':lambda:survivant('hale','gris','degarni','large','large',neand=True,obj='baton',barbe='longue',cb=CHEVEUX['blanc'],rides=True,extra=arcade,orb=2,c1=(120,110,96),c2=(170,160,140)),
- # Homo sapiens, femme, modèle : Zlatý kůň (peau, cheveux foncés, yeux bruns)
- 'pionniere':lambda:survivant('fonce','noir','long','ovale','droit',obj='biface',iris=(70,44,30),jupe=True,extra=coquillages,c1=(160,118,78)),
+ # Homo sapiens, femme, modèle : Zlatý kůň (peau, cheveux foncés, yeux bruns), pointe en feuille comme à Ranis
+ 'pionniere':lambda:survivant('fonce','noir','long','ovale','droit',obj='feuille',iris=(70,44,30),jupe=True,extra=coquillages,c1=(160,118,78)),
  # Homo sapiens, homme, modèle : Oase 1 (un ancêtre néandertalien 4 à 6 générations plus tôt)
  'arriere':lambda:survivant('brun','noir','court','carre','fort',obj='epieu',barbe='courte',iris=(70,44,30),c1=(140,100,66),c2=(120,96,72)),
  # Homo sapiens, femme, modèle : Abri Castanet (perles d'ivoire cousues), alêne d'os

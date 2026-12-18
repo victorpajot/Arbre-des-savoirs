@@ -1970,10 +1970,15 @@ html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0p
 .prologue .pr-surv-nom { font-size: 26px; font-weight: 800; text-align: center; margin: 0; } .prologue .pr-surv-qui { font-size: 17px; color: #C9CCE2; text-align: center; margin: 2px 0 14px; }
 .surv-fiche { background: #171A33; border: 1px solid #3A3D5C; border-radius: 12px; padding: 12px 14px; margin: 4px 0 6px; } .surv-fiche p, .prologue .surv-fiche p { font-size: 17px; line-height: 1.45; margin: 0 0 8px; } .surv-fiche b { color: #F2C94C; }
 .surv-fiche .surv-modele { border-top: 1px dashed #3A3D5C; padding-top: 8px; color: #E9DFC4; } .surv-fiche .surv-src, .prologue .surv-fiche .surv-src { font-size: 15px; color: #A9ACC8; margin: 0; }
-.surv-rang { display: flex; justify-content: center; align-items: flex-end; flex-wrap: wrap; margin: 6px -12px 10px; } .surv-rang figure { margin: 0; text-align: center; width: 68px; } .surv-rang svg { display: block; margin: 0 auto; } .surv-rang figcaption { font-size: 15px; color: #C9CCE2; line-height: 1.2; }
+.surv-rang { display: flex; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 6px -12px 6px; } .surv-rang figure { margin: 0; text-align: center; width: 66px; } .surv-rang svg { display: block; margin: 0 auto; } .surv-rang figcaption { font-size: 15px; color: #C9CCE2; line-height: 1.2; margin-top: 4px; }
+.prologue .surv-bouton { background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; border-radius: 10px; } .prologue .surv-bouton:hover, .prologue .surv-bouton:focus-visible { background: #1E2140; }
+.prologue .surv-touche { text-align: center; } .prologue .surv-dit { font-size: 19px; }
+.surv-perdu { text-align: center; font-size: 17px; opacity: .8; }
+.surv-cadeau { display: flex; gap: 12px; align-items: center; border: 1px solid #F2C94C; border-radius: 12px; padding: 10px 12px; margin: 4px 0 10px; } .surv-cadeau p { font-size: 17px; line-height: 1.45; margin: 0 0 4px; } .surv-cadeau-img { flex: none; line-height: 0; } .surv-cadeau.neuf .surv-cadeau-img { animation: surv-offre .7s ease-out; }
+@keyframes surv-offre { from { transform: scale(.3) rotate(-20deg); opacity: 0; } 70% { transform: scale(1.15) rotate(4deg); opacity: 1; } to { transform: none; } }
 .ile-survivants .surv-rang { margin: 6px -8px 0; gap: 0; } .ile-survivants .surv-rang figure { width: 62px; } .surv-bouton { background: none; border: 0; padding: 4px; font: inherit; color: inherit; cursor: pointer; border-radius: 10px; } .surv-bouton:hover { background: var(--surface-2); }
 .ile-survivants figcaption { color: var(--ink); } .ile-survivants figcaption small { opacity: .7; }
-.surv-feuille .pr-surv { display: flex; justify-content: center; margin-bottom: 8px; } .surv-feuille .surv-dit { font-size: 18px; font-style: italic; }
+.surv-feuille .pr-surv { display: flex; justify-content: center; align-items: flex-end; gap: 16px; margin-bottom: 8px; } .surv-feuille .pr-surv-nom { font-size: 24px; font-weight: 800; text-align: center; margin: 0; } .surv-feuille .pr-surv-qui { text-align: center; color: var(--muted); margin: 2px 0 10px; } .surv-feuille .surv-dit { font-size: 18px; font-style: italic; } .surv-feuille .surv-cadeau { border-color: var(--accent); }
 .surv-feuille .surv-fiche { background: var(--surface-2); border-color: var(--line); } .surv-feuille .surv-fiche b { color: inherit; } .surv-feuille .surv-modele { color: inherit; border-top-color: var(--line); } .surv-feuille .surv-src { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .prologue .pr-corps { animation: none; } }
 /* Les habitants au travail : l'aller (ph1), l'ouvrage sur place (ph2), le retour (ph3), calés sur le même trajet. */
@@ -2670,10 +2675,24 @@ function demarrerJeu() {
     return '<div class="surv-fiche">' + (s.fiche || []).map(function (l) { return "<p><b>" + esc(tx(l.titre)) + ".</b> " + esc(tx(l.texte)) + "</p>"; }).join("") +
       '<p class="surv-modele"><b>' + __("Modèle réel.") + "</b> " + esc(tx(s.modele)) + '</p><p class="surv-src">' + __("Sources : ") + esc(s.source) + "</p></div>";
   }
+  // Victor (2026-12-18) : « aligne les personnages par rapport à leurs pieds » : les dessins sur une ligne, les noms dessous
+  // (même hauteur de dessin pour tous) ; chaque survivant se touche pour ouvrir sa fiche.
   function rangSurvivants(ids, legende) {
     var L = C.ile && C.ile.survivants || [], etat = {}; M.survivantsIle(C, P).forEach(function (x) { etat[x.id] = x; });
-    return '<div class="surv-rang">' + ids.map(function (id) { var s = parId(L, id), x = etat[id]; return s ? "<figure>" + svgSurvivant(id, 60, x && !x.vivant) + (legende ? "<figcaption>" + esc(tx(s.nom)) + "</figcaption>" : "") + "</figure>" : ""; }).join("") + "</div>";
+    return '<div class="surv-rang">' + ids.map(function (id) { var s = parId(L, id), x = etat[id]; return s ? '<button type="button" class="surv-bouton" data-surv="' + esc(id) + '"><figure>' + svgSurvivant(id, 60, x && !x.vivant) + (legende ? "<figcaption>" + esc(tx(s.nom)) + "</figcaption>" : "") + "</figure></button>" : ""; }).join("") + "</div>";
   }
+  // Le cadeau d'un survivant (Victor, 2026-12-18 : « une perle, un élément qui les définit ») : offert la première fois.
+  function htmlCadeauSurvivant(s, r) {
+    var o = r && r.objet; if (!o) return "";
+    return '<div class="surv-cadeau' + (r.offert ? " neuf" : "") + '"><div class="surv-cadeau-img">' + svgObjet(o, false, 72) + '</div><div><p class="surv-cadeau-titre">' + (r.offert ? __("Il vous offre : ") : __("Son cadeau : ")) + "<b>" + esc(tx(o.nom)) + "</b></p><p>" + esc(tx(o.notice)) + "</p></div></div>";
+  }
+  // La fiche d'un survivant, dans l'ouverture comme dans Habitants : Alyca à côté, le survivant en pied, sa réplique,
+  // son cadeau, sa fiche sourcée.
+  function htmlSurvivant(s, r, perdu) {
+    return '<div class="pr-surv">' + (svgNarrateur("alyca", 56, true, "Alpha Lyca") || "") + svgSurvivant(s.id, 132, perdu) + '</div><p class="pr-surv-nom">' + esc(tx(s.nom)) + '</p><p class="pr-surv-qui">' + esc(tx(s.qui)) + "</p>" +
+      (perdu ? '<p class="surv-perdu">' + __("Parti explorer, jamais revenu.") + "</p>" : "") + '<p class="surv-dit">«\u00a0' + esc(tx(s.alyca)) + "\u00a0»</p>" + htmlCadeauSurvivant(s, r) + htmlFicheSurvivant(s);
+  }
+
   // Victor (2026-12-15) : ses premiers jours de jeu, Alyca parle à visage découvert pour qu'on la reconnaisse
   // (M.sansMasque) ; ensuite seulement, ses masques.
   function sansMasqueIA() { return !!(C.ia && M.sansMasque(C, P) && sprite("narrateurs", "alyca")); }
@@ -7202,9 +7221,12 @@ function demarrerJeu() {
   }
   function ouvrirSurvivant(id) {
     var s = parId(C.ile.survivants || [], id), x = M.survivantsIle(C, P).filter(function (y) { return y.id === id; })[0]; if (!s) return;
-    feuilleSimple('<div class="surv-feuille"><div class="pr-surv">' + svgSurvivant(id, 132, x && !x.vivant) + '</div><div class="eyebrow">' + esc(tx(s.qui)) + "</div><h2>" + esc(tx(s.nom)) + "</h2>" +
-      (x && !x.vivant ? '<p class="note">' + __("Parti explorer, jamais revenu.") + "</p>" : "") + '<p class="surv-dit">« ' + esc(nommerIA(tx(s.alyca))) + " »</p>" + htmlFicheSurvivant(s) + "</div>", tx(s.nom));
+    var r = x && x.vivant ? M.rencontrerSurvivant(C, P, id, maintenant()) : { objet: s.cadeau && parId(C.objets || [], s.cadeau), offert: false };
+    if (r && r.offert) { sauver(); }
+    if (r && r.objet && !P.objets[r.objet.id]) r = null;
+    feuilleSimple('<div class="surv-feuille">' + htmlSurvivant(s, r, x && !x.vivant) + "</div>", tx(s.nom));
   }
+
   function ouvrirGloire(id) {
     var I = M.ile(C, P, maintenant()), m = I && (I.gloires || []).filter(function (x) { return x.id === id; })[0]; if (!m) return;
     var T = textesGloire(m), q = I.quartiers.filter(function (x) { return x.id === m.quartier; })[0];
@@ -10702,6 +10724,7 @@ function demarrerJeu() {
     return M.dateAtteinte(C, P, e) || !ep ? t : t.replace(/\.$/, "") + __(", et que ton pion ait atteint l'époque « ") + tx(ep.nom) + gf() + ".";
   }
   function commentObtenir(cond) {
+    if (cond.type === "survivant") { var sv = C.ile && parId(C.ile.survivants || [], cond.id); return sv ? __("Faire connaissance avec ") + tx(sv.nom) + __(" (onglet Habitants de l'île).") : __("Plus tard"); }
     if (cond.type === "competence_maitrisee") return __("Maîtriser « ") + tx(C.parId[cond.id].nom) + gf() + ".";
     if (cond.type === "branche_complete") return __("Maîtriser toute la branche ") + tx(stat(cond.stat).nom) + ".";
     // v36 : les cases sont tirées à chaque tour ; on les désigne par leur titre ou leur année, plus par un numéro.
@@ -15474,9 +15497,9 @@ function demarrerJeu() {
       sursisPrologue = anankeVu ? 2 : 1; document.body.classList.toggle("pr-sursis", anankeVu); if (anankeVu && !finSursis) majSursis(M.sursisIle(C, P));
       var qui = e.qui === "mentor" ? esc(pr.mentor) : e.qui === "ia" ? "Alpha Lyca" : e.qui === "ananke" ? "Ananké" : e.qui === "toi" || e.qui === "compteur" ? __("Dossier d'inscription") : "";
       v.innerHTML = '<div class="pr-haut"><span class="pr-pts" aria-hidden="true">' + ecrans.map(function (_, i) { return '<i class="' + (i <= n ? "on" : "") + '"></i>'; }).join("") + "</span>" +
-        (dernier ? "" : '<button type="button" class="pr-passer">' + __("Passer") + "</button>") + '</div><div class="pr-corps prol-' + e.qui + '">' + (e.qui === "mentor" && pr.portrait && C.avatar ? '<div class="pr-portrait">' + (svgNarrateur("hoshi", 110, true) || svgSavant(pr.portrait, 110)) + "</div>" : e.qui === "ananke" && svgEconome("neutre", 96) ? '<div class="pr-portrait pr-ananke">' + svgEconome("neutre", 96, true) + "</div>" : e.survivant && sprite("survivants", e.survivant.id) ? '<div class="pr-surv">' + (svgNarrateur("alyca", 56, true, "Alpha Lyca") || "") + svgSurvivant(e.survivant.id, 132) + '</div><p class="pr-surv-nom">' + esc(tx(e.survivant.nom)) + '</p><p class="pr-surv-qui">' + esc(tx(e.survivant.qui)) + "</p>" : e.qui === "ia" && C.ia && C.ia.masques && C.ia.masques.length ? '<div class="pr-portrait pr-alyca">' + (svgNarrateur("alyca", 110, true, "Alpha Lyca") || svgMasque(parId(C.ia.masques, "rien") || C.ia.masques[0], "neutre", 110)) + "</div>" : "") + (qui && !e.survivant ? '<div class="pr-qui ' + e.qui + '">' + qui + "</div>" : "") +
+        (dernier ? "" : '<button type="button" class="pr-passer">' + __("Passer") + "</button>") + '</div><div class="pr-corps prol-' + e.qui + '">' + (e.qui === "mentor" && pr.portrait && C.avatar ? '<div class="pr-portrait">' + (svgNarrateur("hoshi", 110, true) || svgSavant(pr.portrait, 110)) + "</div>" : e.qui === "ananke" && svgEconome("neutre", 96) ? '<div class="pr-portrait pr-ananke">' + svgEconome("neutre", 96, true) + "</div>" : e.qui === "ia" && C.ia && C.ia.masques && C.ia.masques.length ? '<div class="pr-portrait pr-alyca">' + (svgNarrateur("alyca", 110, true, "Alpha Lyca") || svgMasque(parId(C.ia.masques, "rien") || C.ia.masques[0], "neutre", 110)) + "</div>" : "") + (qui ? '<div class="pr-qui ' + e.qui + '">' + qui + "</div>" : "") +
         e.texte.map(function (t) { var x = esc(tx(t).replace(/\{matricule\}/g, pr.matricule)); return "<p>" + (dit ? "«\u00a0" + x + "\u00a0»" : x) + "</p>"; }).join("") +
-        (e.survivant ? htmlFicheSurvivant(e.survivant) : "") + (e.survivants ? rangSurvivants(e.survivants, e.id === "survivants") : "") +
+        (e.survivants ? rangSurvivants(e.survivants, true) + '<p class="pr-note surv-touche">' + __("Touchez un survivant pour faire connaissance.") + "</p>" : "") +
         (signe ? '<p class="pr-aparte">«\u00a0' + esc(tx(e.signature)) + '\u00a0»</p><label class="pr-signe"><span>' + __("Nom") + " <i>" + __("(facultatif)") + '</i></span><input type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(nomCompteur()) + '"></label>' + DETAILS_DONNEES() : "") +
         (e.qui === "compteur" ? "<p>" + __("Peut-on te compter parmi les joueurs ?") + "</p><p>" + __("Si tu acceptes, le jeu enverra un seul signal, après ta première épreuve : « un joueur de plus », avec la date et « web » ou « Android ».") +
           "</p>" + '<p class="pr-note">' + __("Rien d'autre : ni identifiant, ni cookie, ni ta progression. Le créateur du jeu veut seulement savoir combien de personnes jouent. Si tu as signé de ton nom, il part avec le signal et lui seul le lira. Tu peux changer d'avis dans Personnage › Réglages.") + "</p>" : "") +
@@ -15490,7 +15513,19 @@ function demarrerJeu() {
       v.querySelector(".btn").onclick = function () { if (e.qui === "compteur") repondreCompteur(true); avancer(); };
       var non = v.querySelector(".pr-non"); if (non) non.onclick = function () { repondreCompteur(false); avancer(); };
       var ps = v.querySelector(".pr-passer"); if (ps) ps.onclick = function () { noter(); clore(); };
+      [].forEach.call(v.querySelectorAll("[data-surv]"), function (b) { b.onclick = function () { ficheSurvivant(b.getAttribute("data-surv")); }; });
     }
+    // Victor (2026-12-18) : toucher un survivant ouvre sa fiche à la place de l'écran ; « Retour » ramène au groupe.
+    var dansFiche = false;
+    function ficheSurvivant(id) {
+      var s = parId(C.ile.survivants || [], id); if (!s) return;
+      var r = M.rencontrerSurvivant(C, P, id, maintenant()); if (r && (r.premiere || r.offert)) sauver();
+      dansFiche = true; suivant = null;
+      v.innerHTML = '<div class="pr-haut"><button type="button" class="pr-passer pr-retour">' + __("← Retour") + '</button></div><div class="pr-corps prol-surv">' + htmlSurvivant(s, r, false) + '</div><button type="button" class="btn large">' + __("Retour au groupe") + "</button>";
+      [].forEach.call(v.querySelectorAll(".pr-retour, .btn"), function (b) { b.onclick = sortirFiche; });
+      v.scrollTop = 0;
+    }
+    function sortirFiche() { dansFiche = false; montrer(); v.scrollTop = 0; }
     // Victor (2026-12-08) : toucher l'écran n'importe où passe à l'écran suivant, sauf sur un bouton, un lien ou un champ,
     // sur l'écran du compteur (il attend un choix) et pendant une sélection de texte.
     var suivant = null;
@@ -15501,7 +15536,7 @@ function demarrerJeu() {
     });
     // Victor (2026-12-08) : glisser le doigt vers la droite revient à l'écran précédent, vers la gauche passe au suivant
     // (sauf sur l'écran du compteur, qui attend un choix). Un geste surtout horizontal d'au moins 50 px, hors des champs.
-    var revenir = function () { if (n > 0) { var ns = v.querySelector(".pr-signe input"); if (ns) { P.options = P.options || {}; P.options.compteurNom = nomPropre(ns.value); } n--; montrer(); v.scrollTop = 0; } };
+    var revenir = function () { if (dansFiche) { sortirFiche(); return; } if (n > 0) { var ns = v.querySelector(".pr-signe input"); if (ns) { P.options = P.options || {}; P.options.compteurNom = nomPropre(ns.value); } n--; montrer(); v.scrollTop = 0; } };
     var t0 = null;
     v.addEventListener("touchstart", function (ev) { t0 = ev.touches.length === 1 && !ev.target.closest("input, textarea, select") ? [ev.touches[0].clientX, ev.touches[0].clientY] : null; }, { passive: true });
     v.addEventListener("touchend", function (ev) {
