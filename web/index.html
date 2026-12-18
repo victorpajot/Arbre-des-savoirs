@@ -2684,15 +2684,16 @@ function demarrerJeu() {
     return '<div class="surv-rang">' + ids.map(function (id) { var s = parId(L, id), x = etat[id]; return s ? '<button type="button" class="surv-bouton" data-surv="' + esc(id) + '"><figure>' + svgSurvivant(id, 60, x && !x.vivant) + (legende ? "<figcaption>" + esc(tx(s.nom)) + "</figcaption>" : "") + "</figure></button>" : ""; }).join("") + "</div>";
   }
   // Le cadeau d'un survivant (Victor, 2026-12-18 : « une perle, un élément qui les définit ») : offert la première fois.
+  function survivanteF(s) { return /^(La|L'une|Une) /.test(tx(s.nom || s.surnom || "")); }
   function htmlCadeauSurvivant(s, r) {
     var o = r && r.objet; if (!o) return "";
-    return '<div class="surv-cadeau' + (r.offert ? " neuf" : "") + '"><div class="surv-cadeau-img">' + svgObjet(o, false, 72) + '</div><div><p class="surv-cadeau-titre">' + (r.offert ? __("Il vous offre : ") : __("Son cadeau : ")) + "<b>" + esc(tx(o.nom)) + "</b></p><p>" + esc(tx(o.notice)) + "</p></div></div>";
+    return '<div class="surv-cadeau' + (r.offert ? " neuf" : "") + '"><div class="surv-cadeau-img">' + svgObjet(o, false, 72) + '</div><div><p class="surv-cadeau-titre">' + (r.offert ? (survivanteF(s) ? __("Elle vous offre : ") : __("Il vous offre : ")) : __("Son cadeau : ")) + "<b>" + esc(tx(o.nom)) + "</b></p><p>" + esc(tx(o.notice)) + "</p></div></div>";
   }
   // La fiche d'un survivant, dans l'ouverture comme dans Habitants : Alyca à côté, le survivant en pied, sa réplique,
   // son cadeau, sa fiche sourcée.
   function htmlSurvivant(s, r, perdu) {
     return '<div class="pr-surv">' + (svgNarrateur("alyca", 56, true, "Alpha Lyca") || "") + svgSurvivant(s.id, 132, perdu) + '</div><p class="pr-surv-nom">' + esc(tx(s.nom)) + '</p><p class="pr-surv-qui">' + esc(tx(s.qui)) + "</p>" +
-      (perdu ? '<p class="surv-perdu">' + __("Parti explorer, jamais revenu.") + "</p>" : "") + '<p class="surv-dit">«\u00a0' + esc(tx(s.alyca)) + "\u00a0»</p>" + htmlCadeauSurvivant(s, r) + htmlFicheSurvivant(s);
+      (perdu ? '<p class="surv-perdu">' + (survivanteF(s) ? __("Partie explorer, jamais revenue.") : __("Parti explorer, jamais revenu.")) + "</p>" : "") + '<p class="surv-dit">«\u00a0' + esc(tx(s.alyca)) + "\u00a0»</p>" + htmlCadeauSurvivant(s, r) + htmlFicheSurvivant(s);
   }
 
   // Victor (2026-12-15) : ses premiers jours de jeu, Alyca parle à visage découvert pour qu'on la reconnaisse
@@ -7217,7 +7218,7 @@ function demarrerJeu() {
     var b = el('<div class="bloc ile-survivants"><h2>' + (epoque ? __("Les survivants") : __("Les premiers survivants")) + '</h2><p class="note">' + (epoque ? __("Ceux qu'Alyca t'a présentés. Touche-les pour relire leur fiche.") : __("Ils vivaient il y a des générations. Leur souvenir reste ; touche-les pour relire leur fiche.")) + '</p><div class="surv-rang"></div></div>');
     var r = b.querySelector(".surv-rang");
     L.forEach(function (x) {
-      var f = el('<button type="button" class="surv-bouton"><figure>' + svgSurvivant(x.id, 60, !x.vivant) + "<figcaption>" + esc(tx(x.surnom)) + (x.vivant ? "" : "<br><small>" + __("disparu") + "</small>") + "</figcaption></figure></button>");
+      var f = el('<button type="button" class="surv-bouton"><figure>' + svgSurvivant(x.id, 60, !x.vivant) + "<figcaption>" + esc(tx(x.surnom)) + (x.vivant ? "" : "<br><small>" + (/^La /.test(tx(x.surnom)) ? __("disparue") : __("disparu")) + "</small>") + "</figcaption></figure></button>");
       f.onclick = function () { ouvrirSurvivant(x.id); }; r.appendChild(f);
     });
     return b;
