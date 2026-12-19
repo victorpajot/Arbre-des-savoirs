@@ -4146,7 +4146,7 @@ function demarrerJeu() {
       if (!liste().length && Math.hypot(X.tx - X.x, X.ty - X.y) > F) { S.x += (X.x - S.x) * Math.min(1, dt * 3); S.y += (X.y - S.y) * Math.min(1, dt * 3); }
       appliquer(); raf = requestAnimationFrame(tour);
     }
-    function fermer() { finExpe(); window.removeEventListener("resize", appliquer); clearTimeout(tDecor); TOILES.forEach(function (t) { t.width = t.height = 0; }); z.remove(); rendre(); }
+    function fermer() { finExpe(); window.removeEventListener("resize", appliquer); if (RO) RO.disconnect(); clearTimeout(tDecor); TOILES.forEach(function (t) { t.width = t.height = 0; }); z.remove(); rendre(); }
     z.querySelector(".ex-x").onclick = fermer;
     z.querySelectorAll("[data-z]").forEach(function (b) { b.onclick = function () { zoomer(b.getAttribute("data-z") === "1" ? 1.6 : 1 / 1.6); }; });
     // Les gestes : un pointeur glisse, deux pincent. Un toucher sans glissement ramasse.
@@ -4184,6 +4184,10 @@ function demarrerJeu() {
       sauver(); message = tx(rq.objet.trouve || rq.objet.nom); objets(); panneau(rq.quete.complete ? rq.quete : null);
     }, true);
     window.addEventListener("resize", appliquer);
+    // Victor (2026-12-19) : « le cercle se fait compressé ». La carte change de hauteur sans que la fenêtre change
+    // (le panneau du bas grandit ou rapetisse avec son contenu) : le canevas du brouillard gardait son ancienne taille,
+    // étiré par le CSS, d'où des cercles en ellipse. On repeint dès que la vue change de taille.
+    var RO = typeof ResizeObserver === "function" ? new ResizeObserver(function () { appliquer(); }) : null; if (RO) RO.observe(vueE);
     document.body.appendChild(z);
     // Victor (2026-11-14) : des cailloux se dessinaient sur les arbres. Les petits détails, tirés au hasard, se posent
     // après la carte : ceux qui tombent sur un élément debout (arbre, rocher, cabane) sont retirés.
