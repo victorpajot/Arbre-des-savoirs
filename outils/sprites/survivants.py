@@ -234,3 +234,48 @@ S.update({
  'gertrud':lambda:perso('clair','blond','long','ovale',tn='robe_f',c1=(90,96,110),c2=(70,76,88),iris=(80,130,190),extra=bonnet_rouge),
  'capitaine':lambda:perso('clair','chatain','court','long',tn='redingote',c1=(40,44,60),c2=(200,170,100),iris=(90,110,140),barbe='pointe',moust='fine',extra=lambda s:(fraise(s),baton_cdt(s))),
 })
+
+# Lot 4 (Victor, 2026-12-19, « Jusqu'à l'âge de l'atome ») : l'âge des machines (1750-1900) et l'âge de l'atome (1900-1970).
+def tissu_visage(s):  # Torrington : rien de plus qu'une chemise claire, les manches retroussées
+    k=C(s,'pli',(190,184,170)); s.px(k,(13,56),(14,57),(34,56),(33,57))
+def shako(s):  # shako de fantassin de la Grande Armée, plaque de cuivre
+    k=C(s,'shako',(36,34,40),False); p=C(s,'plaque',(200,150,70)); s.rect(k,16,-1,32,9); s.rect(k,15,8,33,10); s.poly(p,(22,3),(26,3),(27,6),(24,8),(21,6))
+    s.rect(C(s,'visiere',(20,18,22)),15,10,33,11)
+def boutons_capote(s):
+    b=C(s,'bouton',(214,214,220)); s.px(b,(22,42),(26,42),(22,47),(26,47),(22,52),(26,52))
+    e=C(s,'echarpe',(150,40,40),False); s.rect(e,18,33,30,37); s.poly(e,(26,37),(30,37),(31,48),(28,48))
+def bonnet_laine(s):
+    k=C(s,'tricot',(196,180,150),False); k2=C(s,'tricot2',(160,144,116)); s.ell(k,15,2,33,15); s.rect(k,15,9,33,13); s.line(k2,15,13,33,13); s.px(k2,(18,6),(22,5),(26,5),(30,6),(20,9),(24,9),(28,9))
+def croix_fleurs(s):
+    v=C(s,'tige',(70,120,60)); f=C(s,'fleur',(190,150,210)); f2=C(s,'fleur2',(250,246,236))
+    s.line(v,24,44,24,56); s.line(v,20,48,28,48); s.px(f,(24,43),(20,48),(28,48),(24,57),(23,46),(25,51)); s.px(f2,(24,45),(22,48),(26,48),(24,53))
+def montre_chaine(s):
+    o=C(s,'or',(232,186,60)); s.px(o,(19,50),(20,51),(21,52),(22,52),(23,51)); s.rect(o,17,49,18,51)
+def piece_main(s):
+    o=C(s,'or',(232,186,60)); s.ell(o,35,59,40,64); s.rect('peau',36,63,40,66)
+def pinceau_vert(s):
+    b=C(s,'bois',(150,110,70)); g=C(s,'radium',(170,240,150)); s.line(b,39,52,39,63); s.px(g,(39,50),(39,51),(38,49)); s.rect('peau',36,62,40,65)
+    s.px(g,(36,66),(38,66),(40,66))  # ongles peints
+def chapeau_aus(s):  # chapeau australien à bord relevé sur le côté, insigne du soleil levant
+    k=C(s,'feutreK',(150,126,84),False); k2=C(s,'feutreK2',(110,92,60)); s.ell(k,11,7,37,12); s.poly(k,(16,9),(18,0),(30,0),(32,9)); s.rect(k2,17,6,31,8)
+    s.poly(k,(32,10),(37,2),(38,9)); s.px(C(s,'laiton',(200,170,90)),(35,6),(36,5),(36,7))
+def cartouchiere(s):
+    k=C(s,'cuir',(110,86,52)); s.line(k,14,38,34,62,2)
+def col_fourrure(s):
+    f=C(s,'fourrure',(200,190,176)); s.rect(f,15,33,33,37); s.px(f,(14,35),(34,35)); s.rect(f,10,63,14,65); s.rect(f,34,63,38,65)
+def corde_taille(s):
+    k=C(s,'corde',(206,184,120)); s.rect(k,14,57,34,58); s.px(k,(35,59),(36,61),(36,63),(37,66))
+def bonnet_lunettes(s):  # casque de cuir doublé, lunettes relevées
+    k=C(s,'cuirc',(96,70,46),False); s.ell(k,15,2,33,14); s.rect(k,15,8,17,22); s.rect(k,31,8,33,22)
+    l=C(s,'lunette',(60,70,70)); g=C(s,'verre',(150,190,200)); s.rect(l,17,8,31,10); s.ell(g,18,7,22,11); s.ell(g,26,7,30,11)
+S.update({
+ 'torrington':lambda:perso('pale','brun','milong','long',tn='blouse',c1=(222,216,200),c2=(70,72,84),col='ouvert',iris=(90,90,100),cernes=True,extra=tissu_visage),
+ 'conscrit':lambda:perso('clair','chatain','court','ovale',tn='redingote',c1=(44,58,112),c2=(220,216,206),col='roule',c3=(150,40,40),iris=(90,110,140),cernes=True,extra=lambda s:(shako(s),boutons_capote(s))),
+ 'peterson':lambda:perso('fonce','noir','court','ovale',tn='robe_f',c1=(238,234,222),iris=(60,40,30),extra=bonnet_laine),
+ 'edith':lambda:Enfant(perso('clair','blond','long','rond',tn='robe_f',c1=(246,242,234),col='dentelle',iris=(80,110,150),extra=croix_fleurs)),
+ 'dixon':lambda:perso('clair','chatain','court','long',tn='redingote',c1=(120,120,118),c2=(96,96,94),iris=(90,110,140),moust='fine',extra=lambda s:(montre_chaine(s),piece_main(s))),
+ 'fryer':lambda:perso('clair','brun','carre','ovale',tn='robe_f',c1=(236,232,222),c2=(70,60,60),c3=(80,70,90),col='blouse',iris=(90,70,50),extra=pinceau_vert),
+ 'clingan':lambda:perso('clair','brun','court','carre',tn='veste',c1=(140,120,80),c2=(126,108,72),col='haut',iris=(90,110,140),extra=lambda s:(cartouchiere(s),chapeau_aus(s))),
+ 'goodwin':lambda:Enfant(perso('clair','blond','court','rond',tn='redingote',c1=(134,134,138),c2=(120,86,56),col='roule',c3=(200,190,176),iris=(80,110,150),extra=col_fourrure),k=0.5),
+ 'mallory':lambda:perso('clair','brun','court','long',tn='veste',c1=(120,98,72),c2=(96,84,70),col='roule',c3=(200,190,170),iris=(90,110,140),extra=lambda s:(corde_taille(s),bonnet_lunettes(s))),
+})
