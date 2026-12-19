@@ -1945,6 +1945,7 @@ html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0p
 /* L'ouverture de la partie (Victor, 2026-11-25) : des écrans simples, un peu de texte. */
 .prologue:focus { outline: none; }
 .surv-scene { cursor: default; } .surv-scene .pr-portrait { display: flex; justify-content: center; margin: 8px 0; }
+.ile-arrivants { margin: 10px 0 4px; } .ile-arrivants .surv-rang { justify-content: center; }
 .surv-age { margin: 14px 0 4px; font-weight: 700; font-size: 15px; opacity: .8; }
 .prologue { cursor: pointer; position: fixed; inset: 0; z-index: 9999; background: #0E1020; color: #F2ECD8; display: flex; flex-direction: column; padding: max(18px, env(safe-area-inset-top)) 24px max(22px, env(safe-area-inset-bottom)); overflow-y: auto; }
 .prologue .pr-haut { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
@@ -10451,6 +10452,16 @@ function demarrerJeu() {
     var bt = b.querySelector('[data-a="obj"]'); if (bt) bt.onclick = function () { ouvrirMenuJouer(); };
     return b;
   }
+  // Victor (2026-12-19, carte « Les deux ») : les arrivants d'une épreuve se montrent dans le bilan, sous les traits des
+  // nouveaux venus qu'Alyca a présentés pour l'âge le plus récent (au plus 5 figures, tirées du nombre d'habitants).
+  function htmlArrivantsBilan(n) {
+    if (!(n > 0) || !M.modeIle(P) || !C.ile) return "";
+    var vues = P.arriveesVues || {}, L = M.arrivantsIle(C, P).filter(function (x) { return vues[x.age] && sprite("survivants", x.id); }); if (!L.length) return "";
+    var rang = Math.max.apply(null, L.map(function (x) { return x.rang; })), prof = L.filter(function (x) { return x.rang === rang; }).map(function (x) { return x.id; });
+    var k = Math.min(n, 5), ids = [], g = (P.population && P.population.a || 0) + n;
+    for (var i = 0; i < k; i++) ids.push(prof[(g + i * 3) % prof.length]);
+    return '<div class="ile-arrivants">' + rangSurvivants(ids, false) + '<p class="desc">' + (n > 1 ? __("Des nouveaux venus, comme ceux qu'Alyca t'a présentés.") : __("Un nouveau venu, comme ceux qu'Alyca t'a présentés.")) + "</p></div>";
+  }
   // Dans le bilan d'une épreuve : ce qu'elle vient de changer sur l'île.
   function blocIleBilan(ch) {
     var Ib = M.ile(C, P, maintenant()), inst = ch.installation, q = Ib.quartiers.filter(function (x) { return x.id === ch.quartier; })[0];
@@ -10467,6 +10478,7 @@ function demarrerJeu() {
       "<div class=\"eyebrow\">" + esc(titre) + "</div><h3>" + esc(tx(inst.nom)) + "</h3>" +
       (inst.usage && ch.apres === "marche" ? '<p class="desc">' + esc(tx(inst.usage)) + "</p>" : ch.apres !== "marche" ? '<p class="desc">' + esc(TEXTE_ETAT[ch.apres]()) + "</p>" : "") +
       (d ? '<p class="ile-delta ' + (d > 0 ? "plus" : "moins") + '">' + (d > 0 ? "+" : "−") + esc(texteHabitants(Math.abs(d))) + '<small>' + esc(texteHabitants(ch.habitants)) + __(" sur l'île") + "</small></p>" : "") +
+      htmlArrivantsBilan(d) +
       (ch.refoules ? '<p class="ile-refoules">⚠ ' + ((ch.refoules.n > 1 ? __("{n} voulaient s'installer", { n: texteHabitants(ch.refoules.n) }) : __("{n} voulait s'installer", { n: texteHabitants(ch.refoules.n) })) + (ch.refoules.frein === "toits" ? __(", mais il n'y a plus de place pour les loger : l'île n'a que {t} couchages. Bâtis un toit.", { t: nb(ch.refoules.toits) }) : __(", mais l'île ne peut pas porter plus de {p} personnes à cet âge. Couvre ses besoins pour changer d'âge.", { p: nb(ch.refoules.plafond) }))) + "</p>" : "") +
       (ch.revenus ? '<p class="desc">' + esc(texteHabitants(ch.revenus)) + (ch.revenus > 1 ? __(" reviennent sur l'île après le piège.") : __(" revient sur l'île après le piège.")) + (ch.exil ? " " + __("Encore partis : ") + nb(ch.exil) + "." : "") + "</p>" : "") +
       (q.aOuvrir ? '<p class="ile-service">🔒 ' + esc(tx(q.nomFinal)) + __(" reste à ouvrir, depuis l'île : des crédits, moitié prix après une bonne réponse.") + "</p>" : "") +
@@ -10476,6 +10488,7 @@ function demarrerJeu() {
       (ch.objectif ? '<p class="ile-service">' + (M.modeIle(P) && (M.agesIle(C, P) || {}).courant < 2 ? __("Objectif du jour tenu : le feu brûle encore.") : __("Objectif du jour tenu : pas de délestage ce soir.")) + " +" + ch.objectif.credits + __(" crédits") + "</p>" : "") +
       // Quand le lieu prend le nom de ce qu'il débloque (le cercle de pierres devient la tribune), on ne le redit pas.
       (ch.option ? (ch.optionOuverte && tx(ch.option.nom) === tx(q.nom) ? "" : '<p class="ile-service' + (ch.optionOuverte ? "" : " perdue") + '">' + esc(tx(q.nom)) + (ch.optionOuverte ? __(" débloque : ") : __(" perd : ")) + esc(tx(ch.option.nom)) + "</p>") + (ch.optionOuverte ? '<p class="desc">' + esc(tx(ch.option.usage)) + "</p>" : "") : "") + "</div>");
+    [].forEach.call(b.querySelectorAll(".ile-arrivants [data-surv]"), function (x) { x.onclick = function () { ouvrirSurvivant(x.getAttribute("data-surv")); }; });
     return b;
   }
 
