@@ -2689,7 +2689,7 @@ function demarrerJeu() {
     return '<div class="surv-rang">' + ids.map(function (id) { var s = personneIle(id), x = etat[id]; return s ? '<button type="button" class="surv-bouton" data-surv="' + esc(id) + '"><figure>' + svgSurvivant(id, 60, x && !x.vivant) + (legende ? "<figcaption>" + esc(tx(s.nom)) + "</figcaption>" : "") + "</figure></button>" : ""; }).join("") + "</div>";
   }
   // Le cadeau d'un survivant (Victor, 2026-12-18 : « une perle, un élément qui les définit ») : offert la première fois.
-  function survivanteF(s) { return /^(La|L'une|Une) /.test(tx(s.nom || s.surnom || "")) || /^(Femme|Jeune fille|Romaine)|\bfemme\b/.test(tx(s.qui || "")); }
+  function survivanteF(s) { return /^(La|L'une|Une) /.test(tx(s.nom || s.surnom || "")) || /^(Femme|Jeune fille|Fillette|Romaine)|\bfemme\b/.test(tx(s.qui || "")); }
   function htmlCadeauSurvivant(s, r) {
     var o = r && r.objet; if (!o) return "";
     return '<div class="surv-cadeau' + (r.offert ? " neuf" : "") + '"><div class="surv-cadeau-img">' + svgObjet(o, false, 72) + '</div><div><p class="surv-cadeau-titre">' + (r.offert ? (survivanteF(s) ? __("Elle vous offre : ") : __("Il vous offre : ")) : __("Son cadeau : ")) + "<b>" + esc(tx(o.nom)) + "</b></p><p>" + esc(tx(o.notice)) + "</p></div></div>";
