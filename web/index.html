@@ -1944,6 +1944,8 @@ html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0p
 .ile-j2 { opacity: 0; animation: ile-j2 .5s linear infinite; }
 /* L'ouverture de la partie (Victor, 2026-11-25) : des écrans simples, un peu de texte. */
 .prologue:focus { outline: none; }
+.surv-scene { cursor: default; } .surv-scene .pr-portrait { display: flex; justify-content: center; margin: 8px 0; }
+.surv-age { margin: 14px 0 4px; font-weight: 700; font-size: 15px; opacity: .8; }
 .prologue { cursor: pointer; position: fixed; inset: 0; z-index: 9999; background: #0E1020; color: #F2ECD8; display: flex; flex-direction: column; padding: max(18px, env(safe-area-inset-top)) 24px max(22px, env(safe-area-inset-bottom)); overflow-y: auto; }
 .prologue .pr-haut { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
 .prologue .pr-pts i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3A3D5C; margin-right: 6px; }
@@ -2672,7 +2674,9 @@ function demarrerJeu() {
   function svgNarrateur(id, taille, pied, nom) { var sp = sprite("narrateurs", id); return sp ? cadreSprite(sp, taille, pied, nom ? ' role="img" aria-label="' + esc(nom) + '"' : "") : ""; }
   // Victor (2026-12-17) : les survivants nommés de l'île (ile.json › survivants, dessins data/sprites.json › survivants),
   // présentés par Alyca dans l'ouverture ; leurs fiches restent dans l'onglet Habitants. Un survivant perdu : silhouette.
-  function svgSurvivant(id, taille, perdu) { var sp = sprite("survivants", id), s = C.ile && parId(C.ile.survivants || [], id); return sp ? cadreSprite(sp, taille, true, ' role="img" aria-label="' + esc(s ? tx(s.nom) : id) + '"', perdu) : ""; }
+  // Survivants et nouveaux habitants (ile.json › arrivants, Victor 2026-12-19) partagent dessins, fiches et cadeaux.
+  function personneIle(id) { return C.ile ? parId(C.ile.survivants || [], id) || parId(C.ile.arrivants || [], id) : null; }
+  function svgSurvivant(id, taille, perdu) { var sp = sprite("survivants", id), s = personneIle(id); return sp ? cadreSprite(sp, taille, true, ' role="img" aria-label="' + esc(s ? tx(s.nom) : id) + '"', perdu) : ""; }
   function htmlFicheSurvivant(s) {
     return '<div class="surv-fiche">' + (s.fiche || []).map(function (l) { return "<p><b>" + esc(tx(l.titre)) + ".</b> " + esc(tx(l.texte)) + "</p>"; }).join("") +
       '<p class="surv-modele"><b>' + __("Modèle réel.") + "</b> " + esc(tx(s.modele)) + '</p><p class="surv-src">' + __("Sources : ") + esc(s.source) + "</p></div>";
@@ -2680,8 +2684,8 @@ function demarrerJeu() {
   // Victor (2026-12-18) : « aligne les personnages par rapport à leurs pieds » : les dessins sur une ligne, les noms dessous
   // (même hauteur de dessin pour tous) ; chaque survivant se touche pour ouvrir sa fiche.
   function rangSurvivants(ids, legende) {
-    var L = C.ile && C.ile.survivants || [], etat = {}; M.survivantsIle(C, P).forEach(function (x) { etat[x.id] = x; });
-    return '<div class="surv-rang">' + ids.map(function (id) { var s = parId(L, id), x = etat[id]; return s ? '<button type="button" class="surv-bouton" data-surv="' + esc(id) + '"><figure>' + svgSurvivant(id, 60, x && !x.vivant) + (legende ? "<figcaption>" + esc(tx(s.nom)) + "</figcaption>" : "") + "</figure></button>" : ""; }).join("") + "</div>";
+    var etat = {}; M.survivantsIle(C, P).forEach(function (x) { etat[x.id] = x; });
+    return '<div class="surv-rang">' + ids.map(function (id) { var s = personneIle(id), x = etat[id]; return s ? '<button type="button" class="surv-bouton" data-surv="' + esc(id) + '"><figure>' + svgSurvivant(id, 60, x && !x.vivant) + (legende ? "<figcaption>" + esc(tx(s.nom)) + "</figcaption>" : "") + "</figure></button>" : ""; }).join("") + "</div>";
   }
   // Le cadeau d'un survivant (Victor, 2026-12-18 : « une perle, un élément qui les définit ») : offert la première fois.
   function survivanteF(s) { return /^(La|L'une|Une) /.test(tx(s.nom || s.surnom || "")); }
@@ -4765,6 +4769,7 @@ function demarrerJeu() {
   function scenesPersonnage() {
     if (titre || feuille || !C.avatar || document.querySelector(".quiz, .liberation, .alyca-scene, .fete")) return;
     if (P.ileIntro && feteAgeIle()) return;
+    if (P.ileIntro && sceneArrivee()) return;
     if (P.ileIntro && M.modeIle(P) && C.ile && !siecles) { var GA = M.agesIle(C, P); if (GA && GA.age.chrono && !DEJA_OFFERT["chronoAge" + GA.age.id]) { DEJA_OFFERT["chronoAge" + GA.age.id] = 1; ouvrirChrono("age"); return; } }
     if (presenterQuartierHoshi() || presenterLieuHoshi()) return;
     if (P.journal.length && sceneGriot()) return;
@@ -7224,11 +7229,54 @@ function demarrerJeu() {
     return b;
   }
   function ouvrirSurvivant(id) {
-    var s = parId(C.ile.survivants || [], id), x = M.survivantsIle(C, P).filter(function (y) { return y.id === id; })[0]; if (!s) return;
+    var s = personneIle(id), x = M.survivantsIle(C, P).filter(function (y) { return y.id === id; })[0] || (M.arrivantsIle(C, P).some(function (y) { return y.id === id; }) ? { vivant: true } : null); if (!s) return;
     var r = x && x.vivant ? M.rencontrerSurvivant(C, P, id, maintenant()) : { objet: s.cadeau && parId(C.objets || [], s.cadeau), offert: false };
     if (r && r.offert) { sauver(); }
     if (r && r.objet && !P.objets[r.objet.id]) r = null;
     feuilleSimple('<div class="surv-feuille">' + htmlSurvivant(s, r, x && !x.vivant) + "</div>", tx(s.nom));
+  }
+
+  // Victor (2026-12-19) : les nouveaux habitants de chaque âge, présentés comme les survivants, restent dans Habitants,
+  // groupés par âge ; toucher l'un d'eux rouvre sa fiche.
+  function blocArrivantsIle() {
+    var L = M.arrivantsIle(C, P).filter(function (x) { return sprite("survivants", x.id) && P.arriveesVues && P.arriveesVues[x.age]; }); if (!L.length) return null;
+    var b = el('<div class="bloc ile-survivants"><h2>' + __("Les nouveaux venus") + '</h2><p class="note">' + __("Arrivés avec les âges de l'île, chacun calqué sur de vrais restes humains. Touche-les pour relire leur fiche.") + "</p></div>");
+    var ages = []; L.forEach(function (x) { if (ages.indexOf(x.age) < 0) ages.push(x.age); });
+    ages.forEach(function (a) {
+      var A = parId(C.ile.ages || [], a); if (A) b.appendChild(el('<p class="surv-age">' + esc(tx(A.nom)) + "</p>"));
+      var r = el('<div class="surv-rang"></div>'); b.appendChild(r);
+      L.filter(function (x) { return x.age === a; }).forEach(function (x) {
+        var f = el('<button type="button" class="surv-bouton"><figure>' + svgSurvivant(x.id, 60) + "<figcaption>" + esc(tx(x.surnom)) + "</figcaption></figure></button>");
+        f.onclick = function () { ouvrirSurvivant(x.id); }; r.appendChild(f);
+      });
+    });
+    return b;
+  }
+  // La scène d'arrivée d'un groupe : Alyca, le groupe aligné par les pieds, ses répliques ; toucher un arrivant ouvre sa
+  // fiche (et son cadeau), « Retour » ramène au groupe. Jouée une fois par âge, après la fête du nouvel âge.
+  function sceneArrivee() {
+    if (!M.modeIle(P) || !C.ile || document.querySelector(".surv-scene, .fete, .prologue")) return false;
+    var G = M.arriveeAPresenter(C, P); if (!G || !G.ids.some(function (id) { return sprite("survivants", id); })) return false;
+    var A = parId(C.ile.ages || [], G.age), Ps = G.presentation;
+    var v = el('<div class="prologue surv-scene" role="dialog" aria-modal="true" aria-label="' + __("Nouveaux habitants") + '"></div>');
+    function groupe() {
+      v.innerHTML = '<div class="pr-corps prol-ia"><div class="eyebrow">' + __("Nouveaux habitants") + (A ? " · " + esc(tx(A.nom)) : "") + '</div><div class="pr-portrait">' + (svgNarrateur("alyca", 72, true, "Alpha Lyca") || "") + "</div>" +
+        (Ps.intro || []).map(function (t) { return "<p>«\u00a0" + esc(tx(t)) + "\u00a0»</p>"; }).join("") + rangSurvivants(G.ids, true) +
+        '<p class="pr-note surv-touche">' + __("Touchez un nouveau venu pour faire connaissance.") + "</p>" + (Ps.fin || []).map(function (t) { return "<p>«\u00a0" + esc(tx(t)) + "\u00a0»</p>"; }).join("") +
+        '</div><button type="button" class="btn large">' + __("Continuer") + "</button>";
+      [].forEach.call(v.querySelectorAll("[data-surv]"), function (b) { b.onclick = function () { fiche(b.getAttribute("data-surv")); }; });
+      v.querySelector(".btn.large").onclick = function () { M.arriveePresentee(P, G.age, maintenant()); sauver(); v.remove(); if (!sceneArrivee()) rendre(); };
+      v.scrollTop = 0;
+    }
+    function fiche(id) {
+      var s = personneIle(id); if (!s) return;
+      var r = M.rencontrerSurvivant(C, P, id, maintenant()); if (r && (r.premiere || r.offert)) sauver();
+      v.innerHTML = '<div class="pr-haut"><button type="button" class="pr-passer pr-retour">' + __("← Retour") + '</button></div><div class="pr-corps prol-surv">' + htmlSurvivant(s, r, false) + '</div><button type="button" class="btn large">' + __("Retour au groupe") + "</button>";
+      [].forEach.call(v.querySelectorAll(".pr-retour, .btn"), function (b) { b.onclick = groupe; });
+      v.scrollTop = 0;
+    }
+    groupe(); document.body.appendChild(v); v.tabIndex = -1; v.focus({ preventScroll: true });
+    return true;
   }
 
   function ouvrirGloire(id) {
@@ -9094,6 +9142,7 @@ function demarrerJeu() {
     poser("population", vie, __("Des habitants. Ils naissent, vieillissent, mangent, et meurent de faim si tu les oublies. Voici leurs comptes, que je tiens mieux que toi."));
     if (!M.modeIle(P) && (!epure || poses > 0)) poser("amenagements", blocAmenagementsIle(I), __("Première installation debout. Ce tableau compte ce qui marche, ce qui tombe en panne et ce que tu laisses à l'abandon. Je le lis tous les jours. Toi aussi, idéalement."));
     var bsv = dans("habitants") ? blocSurvivantsIle() : null; if (bsv) v.appendChild(bsv);
+    var bar = dans("habitants") ? blocArrivantsIle() : null; if (bar) v.appendChild(bar);
     if (I.exil && dans("habitants")) v.appendChild(el('<p class="ile-exil">' + esc(texteHabitants(I.exil)) + (I.exil > 1 ? __(" ont fui l'île après un piège.") : __(" a fui l'île après un piège.")) + " " + __("Chaque épreuve réussie en fait revenir ") + ((C.ile.regles.piege || {}).retour || 8) + ".</p>"));
     return v;
   }

@@ -81,3 +81,69 @@ S={
  # Homo sapiens, femme, modèle : Abri Castanet (perles d'ivoire cousues), alêne d'os
  'perliere':lambda:survivant('fonce','noir','chignon','coeur','droit',obj='alene',iris=(70,44,30),jupe=True,extra=perles,bouche='sourire',c1=(176,140,98),c2=(230,220,200)),
 }
+
+# ── Les nouveaux habitants (Victor, 2026-12-19 : « en adaptant leur look à la période ») : outils/arrivants_ile.py ──
+# Campement (Paléolithique supérieur) : peaux cousues, parures de coquillages et de dents, ocre.
+# Village (Mésolithique, Néolithique) : coiffes de coquillages de Téviec, épingles d'os ; Ötzi en peaux à bandes.
+class Enfant:
+    """Un enfant : le dessin d'un adulte réduit aux deux tiers, posé sur les mêmes pieds (pixels entiers, sans lissage)."""
+    def __init__(s, sp, k=0.66): s.sp=sp; s.k=k
+    def rendu(s):
+        from PIL import Image
+        im=s.sp.rendu(); w,h=im.size; nw,nh=int(w*s.k),int(h*s.k)
+        petit=im.resize((nw,nh),Image.NEAREST); out=Image.new('RGBA',(w,h),(0,0,0,0)); im=im.convert('RGBA'); petit=petit.convert('RGBA')
+        out.paste(petit,((w-nw)//2,int(round(85*(1-s.k)))),petit); return out
+def lesion_front(s):  # Cro-Magnon 1 : lésion de l'os frontal
+    k=C(s,'lesion',(186,112,96)); s.px(k,(21,12),(22,12),(22,13),(23,13))
+def coiffe_coquillages(s,cols=((236,214,190),(214,176,150),(190,96,80),(232,190,90),(120,150,170))):  # coiffe de coquillages percés (Il Principe, Téviec)
+    fond=C(s,'filet',(96,70,50),False); s.ell(fond,14,2,34,16); s.rect(fond,14,9,15,18); s.rect(fond,33,9,34,18)
+    ks=[C(s,'coq%d'%i,c) for i,c in enumerate(cols)]; i=0
+    for y in range(3,18,2):
+        for x in range(14+(y//2)%2,35,2):
+            if ((x-24)/10.5)**2+((y-9)/7.5)**2<=1 or (y>=9 and (x<=15 or x>=33)): s.px(ks[i%len(ks)],(x,y)); i+=1
+def dents_cerf(s,n=9):  # canines de cerf percées, en rang sur le col
+    k=C(s,'dent',(244,234,206)); s.px(k,*[(15+2*i,41+(1 if 3<=i<=5 else 0)) for i in range(n)])
+def pendentifs(s):
+    k=C(s,'ivoire',(246,236,206)); s.px(k,(22,45),(22,46),(26,45),(26,46))
+def ocre_corps(s):  # traînées d'ocre rouge
+    k=C(s,'ocre',(176,64,44)); s.px(k,(18,24),(19,25),(29,24),(30,25),(10,52),(11,53),(37,54),(38,55))
+def epingle_cheveux(s):
+    k=C(s,'os',(236,226,200)); s.line(k,30,2,36,10)
+def chien(s):  # le chien de Bonn-Oberkassel, assis à côté de son maître
+    b=C(s,'chien',(176,140,98),False); b2=C(s,'chien2',(120,90,60)); n=C(s,'truffe',(40,30,26))
+    s.poly(b,(37,84),(47,84),(47,74),(44,70),(39,72)); s.rect(b,38,63,46,71); s.poly(b,(35,67),(38,65),(38,70),(35,70))
+    s.poly(b,(39,63),(40,58),(42,63)); s.poly(b,(43,63),(45,58),(46,63)); s.px(b2,(40,60),(44,60),(41,75),(45,78),(38,82),(46,82))
+    s.px(n,(35,67),(40,65),(43,65)); s.rect(b2,36,69,38,69)
+def trous_crane(s):  # deux trépanations refermées (Ensisheim) : creux lisses sur le crâne nu
+    k=C(s,'trou',(200,150,118)); s.rect(k,20,6,24,8); s.px(k,(21,5),(23,5)); s.rect(k,27,8,32,11); s.px(k,(28,7),(31,7))
+def manteau_bandes(s):  # Ötzi : manteau de bandes de peaux de chèvre et de mouton cousues, claires et foncées
+    k1=C(s,'bande1',(186,150,108)); k2=C(s,'bande2',(96,70,50))
+    for i,x in enumerate(range(14,35,3)): s.rect(k1 if i%2 else k2,x,44,x+1,69)
+def bonnet_ours(s):  # bonnet en peau d'ours, en calotte, attaché sous le menton
+    k=C(s,'ours',(122,84,52),False); k2=C(s,'ours2',(156,116,76)); k3=C(s,'ours3',(78,52,34)); s.ell(k,14,0,34,16); s.rect(k,14,8,34,13); s.rect(k3,14,13,34,14)
+    s.px(k2,(18,3),(22,2),(27,3),(31,6),(16,7),(20,6),(25,5),(29,9)); l=C(s,'lacet',(90,64,44)); s.line(l,15,15,19,33); s.line(l,33,15,29,33)
+def cape_herbe(s):  # natte d'herbe tressée sur les épaules (peut-être une cape)
+    k=C(s,'herbe',(196,176,96),False); k2=C(s,'herbe2',(150,132,64)); s.poly(k,(12,37),(36,37),(39,50),(9,50))
+    for x in range(10,39,2): s.line(k2,x,40,x,50)
+def tatouages(s):
+    k=C(s,'tatou',(60,64,80)); s.px(k,(17,70),(17,72),(18,70),(18,72),(30,74),(31,74),(30,76),(31,76))
+def objet_village(s,k):
+    x=38
+    def main(): s.rect('peau',x-2,62,x+2,65)
+    if k=='arc': a=C(s,'bois',(130,92,58)); s.line(a,x+2,22,x+4,40); s.line(a,x+4,40,x+4,60); s.line(a,x+4,60,x+2,80); s.line(C(s,'corde',(220,210,190)),x+2,22,x+2,80); main()
+    elif k=='herminette': a=C(s,'bois',(130,92,58)); s.rect(a,x,50,x,72); s.poly(C(s,'pierre',(110,116,112)),(x,50),(x+5,48),(x+6,51),(x,53)); main()
+    elif k=='hache_cuivre': a=C(s,'bois',(120,86,56)); s.rect(a,x,46,x,72); s.poly(C(s,'cuivre',(196,112,64)),(x,46),(x+5,44),(x+6,50),(x,50)); main()
+S.update({
+ # Campement
+ 'vieillard':lambda:survivant('vieux','gris','degarni','long','long',obj='baton',barbe='courte',cb=CHEVEUX['blanc'],rides=True,extra=lambda s:(lesion_front(s),coquillages(s),pendentifs(s)),c1=(118,104,92),c2=(200,196,186)),
+ 'prince':lambda:survivant('brun','noir','court','ovale','droit',obj='feuille',iris=(70,44,30),extra=lambda s:(coiffe_coquillages(s),dents_cerf(s,5),pendentifs(s)),c1=(156,112,74)),
+ 'dame-canines':lambda:survivant('brun','brun','long','coeur','droit',obj='alene',iris=(70,44,30),jupe=True,extra=lambda s:(dents_cerf(s,9),ocre_corps(s)),c1=(150,82,60),c2=(210,190,160)),
+ 'maitre-chien':lambda:survivant('hale','brun','court','large','fort',obj=None,barbe='pleine',rides=True,extra=chien,c1=(130,96,66),c2=(176,150,110)),
+ 'enfant-ocre':lambda:Enfant(survivant('brun','noir','ebouriffe','rond','droit',iris=(70,44,30),extra=lambda s:(ocre_corps(s),coquillages(s)),c1=(160,118,78))),
+ # Village
+ 'chasseur':lambda:survivant('fonce','brun','court','long','fort',barbe='courte',iris=(80,140,200),extra=lambda s:objet_village(s,'arc'),c1=(110,96,70),c2=(150,130,96)),
+ 'enfant-perles':lambda:Enfant(survivant('clair','chatain','court','rond','droit',extra=lambda s:(coquillages(s),dents_cerf(s,9),ocre_corps(s)),c1=(176,140,98),c2=(236,214,190))),
+ 'dame-teviec':lambda:survivant('hale','noir','long','ovale','droit',iris=(70,44,30),jupe=True,extra=lambda s:(coiffe_coquillages(s),epingle_cheveux(s),coquillages(s)),bouche='sourire',c1=(118,120,96),c2=(190,184,150)),
+ 'trepane':lambda:survivant('hale','gris','degarni','carre','large',barbe='pleine',cb=CHEVEUX['sel'],rides=True,extra=lambda s:(trous_crane(s),objet_village(s,'herminette')),c1=(140,110,80)),
+ 'otzi':lambda:survivant('hale','noir','court','long','long',barbe='pleine',iris=(70,44,30),rides=True,extra=lambda s:(manteau_bandes(s),cape_herbe(s),bonnet_ours(s),tatouages(s),objet_village(s,'hache_cuivre')),c1=(150,116,80)),
+})

@@ -3214,3 +3214,22 @@ function res2(C, P, id, n, ok) { return M.tirerQuestions(C, P, id, n).map((q, i)
   assert.ok(!M.perdreSurvivant(CS, PS, S[1].id, t + 2).survivant, "plus de survivant nommé à perdre au village");
   console.log("OK : survivants nommés présentés dans l'ouverture, perdus pour de bon");
 }
+// Victor (2026-12-19) : les nouveaux habitants de chaque âge, présentés comme les survivants (groupe, fiches, cadeau).
+{
+  const CS = M.indexerContenu(d("regles.json"), d("skills.json"), d("questions.json"), d("succes.json"), { commentaires: d("commentaires.json"), ia: d("ia.json"), ile: d("ile.json"), objets: d("objets.json") });
+  const t = 1795000000000, PA = M.nouvellePartie(t); PA.mode = "ile";
+  const A = CS.ile.arrivants, ages = CS.ile.ages.map(a => a.id);
+  A.forEach(a => { assert.ok(ages.indexOf(a.age) > 0, "âge connu pour " + a.id); assert.ok(CS.ile.presentation_arrivants[a.age], "présentation pour " + a.age);
+    assert.ok(CS.objets.some(o => o.id === a.cadeau && o.condition.type === "survivant" && o.condition.id === a.id), "un cadeau pour " + a.id); });
+  assert.deepEqual(M.arrivantsIle(CS, PA), [], "personne avant le campement"); assert.equal(M.arriveeAPresenter(CS, PA), null);
+  PA.ageIle = 2;
+  const g = M.arriveeAPresenter(CS, PA);
+  assert.equal(g.age, "campement", "les âges dans l'ordre, même rattrapés d'un coup");
+  assert.deepEqual(g.ids, A.filter(a => a.age === "campement").map(a => a.id));
+  M.arriveePresentee(PA, "campement", t); assert.equal(M.arriveeAPresenter(CS, PA).age, "village");
+  M.arriveePresentee(PA, "village", t); assert.equal(M.arriveeAPresenter(CS, PA), null);
+  const id = A.filter(a => a.age === "village")[0].id, r = M.rencontrerSurvivant(CS, PA, id, t + 1);
+  assert.ok(r.premiere && r.offert && PA.objets[r.objet.id] === t + 1, "l'arrivant offre son cadeau");
+  PA.ageIle = 1; assert.equal(M.rencontrerSurvivant(CS, PA, id, t + 2), null, "pas avant son âge");
+  console.log("OK : nouveaux habitants présentés par âge, avec leur cadeau");
+}

@@ -61,7 +61,9 @@ def construire():
     # Les survivants de l'île (Victor, 2026-12-17) : un dessin par survivant de ile.json › survivants (même id).
     ile = RACINE / "data" / "ile.json"
     surv = {}
-    for x in (json.loads(ile.read_text(encoding="utf-8")).get("survivants", []) if ile.exists() else []):
+    di = json.loads(ile.read_text(encoding="utf-8")) if ile.exists() else {}
+    # … et les nouveaux habitants de chaque âge (Victor, 2026-12-19), même famille : ile.json › arrivants.
+    for x in di.get("survivants", []) + di.get("arrivants", []):
         if x["id"] in survivants.S:
             surv[x["id"]] = entree(survivants.S[x["id"]]().rendu())
         else:
