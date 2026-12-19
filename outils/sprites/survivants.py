@@ -147,3 +147,51 @@ S.update({
  'trepane':lambda:survivant('hale','gris','degarni','carre','large',barbe='pleine',cb=CHEVEUX['sel'],rides=True,extra=lambda s:(trous_crane(s),objet_village(s,'herminette')),c1=(140,110,80)),
  'otzi':lambda:survivant('hale','noir','court','long','long',barbe='pleine',iris=(70,44,30),rides=True,extra=lambda s:(manteau_bandes(s),cape_herbe(s),bonnet_ours(s),tatouages(s),objet_village(s,'hache_cuivre')),c1=(150,116,80)),
 })
+
+# Lot 2 (Victor, 2026-12-19) : cité des scribes (âge du bronze) et cité des philosophes (âge du fer, Rome).
+def coiffe_puabi(s):  # vingt feuilles d'or, lapis et cornaline, grand peigne d'or
+    o=C(s,'or',(232,186,60)); o2=C(s,'or2',(180,132,30)); la=C(s,'lapis',(40,70,170)); co=C(s,'cornaline',(196,70,40))
+    for i,x in enumerate(range(13,36,2)): s.px(o if i%2 else o2,(x,8),(x,10)); 
+    s.rect(la,14,12,34,12); s.rect(co,14,13,34,13); s.poly(o,(18,2),(30,2),(32,6),(16,6)); s.px(o2,(19,0),(22,0),(25,0),(28,0),(20,1),(24,1),(28,1))
+def ornements_or(s):  # deux ornements de cheveux en or (Amesbury)
+    o=C(s,'or',(232,186,60)); s.rect(o,13,16,14,19); s.rect(o,34,16,35,19)
+def brassard(s):
+    k=C(s,'brassard',(40,40,48)); s.rect(k,8,58,12,60)
+def disque_ceinture(s):  # disque de bronze à spirales (Egtved)
+    b=C(s,'bronze',(196,140,60)); b2=C(s,'bronze2',(140,96,40)); s.ell(b,19,54,29,63); s.ell(b2,22,57,26,60); s.px(b,(24,58)); s.px(b2,(20,58),(28,58))
+def jupe_cordes(s):
+    k=C(s,'cordes',(150,120,80)); k2=C(s,'cordes2',(110,86,56)); s.rect(k,13,62,35,72)
+    for x in range(14,35,2): s.line(k2,x,63,x,72)
+    s.rect('peau',16,73,22,79); s.rect('peau',26,73,32,79)
+def torque(s,c=(232,186,60)):
+    o=C(s,'or',c); s.line(o,18,35,24,38); s.line(o,24,38,30,35); s.px(o,(17,34),(31,34))
+def bracelets(s,c=(214,128,40)):
+    k=C(s,'ambre',c); s.rect(k,8,59,12,60); s.rect(k,36,59,40,60)
+def chapeau_ecorce(s):  # chapeau conique d'écorce de bouleau (Hochdorf)
+    k=C(s,'ecorce',(232,226,210),False); k2=C(s,'ecorce2',(60,56,52)); s.poly(k,(14,11),(34,11),(28,1),(20,1)); s.rect(k,13,10,35,12); s.px(k2,(18,8),(22,5),(26,9),(30,7),(24,3),(16,11),(32,11))
+def coiffe_ukok(s):  # haute coiffe de feutre sur cadre de bois, félins dorés ; jupe rayée rouge et blanc
+    f=C(s,'feutre',(60,48,40),False); o=C(s,'or',(232,186,60)); s.rect(f,15,7,33,12); s.poly(f,(20,8),(28,8),(26,0),(22,0))
+    s.px(o,(24,1),(23,3),(25,3),(24,5),(23,7),(25,7),(18,10),(30,10))
+    r=C(s,'rouge',(190,40,50)); w=C(s,'blanc2',(236,232,222))
+    for i,x in enumerate(range(15,34,2)): s.line(r if i%2 else w,x,62,x+(x-24)//2,81)
+def tatouage_cerf(s):
+    k=C(s,'tatou',(50,60,90)); s.px(k,(9,50),(10,51),(11,50),(10,53),(9,54),(11,54))
+def bonnet_pointu(s):  # bonnet de peau (Tollund)
+    k=C(s,'bonnet',(120,90,60),False); k2=C(s,'bonnet2',(90,66,44)); s.ell(k,15,3,33,15); s.rect(k,15,9,33,13); s.poly(k,(22,4),(26,4),(24,0)); s.line(k2,24,1,24,12); s.line(k2,15,12,33,12)
+def bagues(s):
+    o=C(s,'or',(232,186,60)); r=C(s,'rubis',(170,30,40)); s.px(o,(8,63),(10,63),(12,63)); s.px(r,(10,63)); s.rect(o,8,58,12,58); s.px(o,(14,24),(34,24))
+def pagne_lin(s):  # Égypte : pagne de lin blanc, torse nu
+    l=C(s,'lin',(242,238,226),False); l2=C(s,'lin2',(206,198,180)); s.poly(l,(14,56),(34,56),(35,72),(13,72)); s.line(l2,24,57,22,72); s.line(l2,26,57,30,72)
+    s.rect('peau',16,73,22,80); s.rect('peau',26,73,32,80); s.rect(C(s,'sandale',(150,110,70)),15,81,22,83); s.rect(C(s,'sandale',(150,110,70)),26,81,33,83)
+S.update({
+ 'puabi':lambda:perso('olive','noir','long','ovale',tn='robe_f',c1=(40,70,170),c2=(30,52,130),iris=(60,40,30),extra=lambda s:(coiffe_puabi(s),torque(s,(196,70,40)))),
+ 'archer':lambda:survivant('hale','brun','court','carre','fort',barbe='courte',iris=(70,90,60),extra=lambda s:(ornements_or(s),brassard(s),objet_village(s,'arc')),c1=(120,104,86),c2=(150,130,104)),
+ 'kha':lambda:perso('brun','noir','carre','long',tn='toge',c1=(242,238,226),c2=(230,224,210),iris=(60,40,30),obj='regle',extra=lambda s:None),
+ 'merit':lambda:perso('brun','noir','long','coeur',tn='robe_f',c1=(242,238,226),c2=(220,212,196),iris=(60,40,30),obj='fleur',extra=lambda s:torque(s,(40,120,150))),
+ 'egtved':lambda:survivant('clair','blond','long','ovale','droit',iris=(90,110,140),extra=lambda s:(jupe_cordes(s),disque_ceinture(s)),c1=(150,120,84),c2=(150,120,84)),
+ 'hochdorf':lambda:perso('clair','chatain','court','long',tn='robe',c1=(150,40,40),c2=(110,30,30),barbe='courte',moust='tombante',iris=(90,110,140),extra=lambda s:(chapeau_ecorce(s),torque(s))),
+ 'vix':lambda:perso('clair','chatain','long','ovale',tn='robe_f',c1=(120,60,90),c2=(90,40,66),iris=(90,110,140),extra=lambda s:(torque(s),bracelets(s))),
+ 'ukok':lambda:perso('asie','noir','long','ovale',tn='robe_f',c1=(232,196,70),c2=(200,160,50),iris=(60,40,30),extra=lambda s:(coiffe_ukok(s),tatouage_cerf(s))),
+ 'tollund':lambda:survivant('clair','brun','court','long','long',barbe=None,iris=(90,110,140),extra=lambda s:bonnet_pointu(s),c1=(110,100,84),c2=(140,126,100)),
+ 'bagues':lambda:perso('olive','brun','chignon','ovale',tn='robe_f',c1=(200,170,140),c2=(170,140,110),iris=(60,40,30),rides=True,extra=bagues),
+})

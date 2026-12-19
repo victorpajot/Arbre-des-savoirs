@@ -7,7 +7,8 @@ inventé (surnom, rôle), mais calqué sur un vrai fossile ou une vraie sépultu
 que ce que les pages citées disent. Chacun offre un objet qui le définit la première fois qu'on ouvre sa fiche.
 
 Lot 1 : le campement (Paléolithique supérieur, jusqu'à -9000) et le village (Mésolithique et Néolithique, jusqu'à
--3300, qui finit avec Ötzi, promis par Alyca dans la présentation des survivants).
+-3300, qui finit avec Ötzi, promis par Alyca dans la présentation des survivants). Lot 2 : la cité des scribes
+(âge du bronze : Ur, Égypte, Amesbury, Egtved) et la cité des philosophes (Hallstatt, Altaï, Tollund, Herculanum).
 
 Chaque arrivant porte sa `source` ; sa fiche est vérifiée sur les pages citées
 (outils/verifier_sources.py --inscrire "ile:<id>" URL "contrôle"). Dessins : outils/sprites/survivants.py (même id).
@@ -146,6 +147,128 @@ ARRIVANTS = [
         "modele": fr("Ötzi, l'homme des glaces, retrouvé en 1991 dans les Alpes de l'Ötztal ; il a vécu vers 3350-3120 av. J.-C. et a été tué d'une flèche dans l'épaule gauche."),
         "source": "PBS Nova, « Who was Ötzi the Iceman? » ; Wikipédia (en), « Ötzi »",
     },
+    # ── La cité des scribes : métal, comptes, écriture (-3300 à -800) ──
+    {
+        "id": "puabi", "age": "cite", "cadeau": "feuille-or", "espece": "sapiens",
+        "nom": fr("La Reine au sceau"), "qui": fr("Femme, reine d'Ur"),
+        "alyca": fr("Son nom est gravé sur son sceau : Puabi, reine. Aucun mari mentionné. Elle n'en avait peut-être pas besoin pour régner."),
+        "fiche": [
+            ligne("Coiffe", "Vingt feuilles d'or, deux rangs de lapis-lazuli et de cornaline, un grand peigne d'or."),
+            ligne("Sceaux", "Trois sceaux-cylindres sur elle ; l'un porte son nom et son titre de reine (eresh)."),
+            ligne("Escorte", "Deux serviteurs reposaient dans sa chambre funéraire, l'un près de sa tête, l'autre à ses pieds."),
+        ],
+        "modele": fr("Puabi, enterrée dans le cimetière royal d'Ur (Irak) vers 2600-2500 av. J.-C. ; Leonard Woolley annonça la découverte au musée de Pennsylvanie par un télégramme en latin, reçu le 4 janvier 1928."),
+        "source": "Penn Museum, « Queen Puabi »",
+    },
+    {
+        "id": "archer", "age": "cite", "cadeau": "pierre-enclume", "espece": "sapiens",
+        "nom": fr("L'Archer des Alpes"), "qui": fr("Homme de 35 à 45 ans"),
+        "alyca": fr("Il a traversé la moitié de l'Europe avec une rotule en moins, et il est arrivé avec plus de bagages que vous n'en aurez jamais."),
+        "fiche": [
+            ligne("Origine", "Ses dents disent qu'il a grandi en Europe centrale, sans doute dans les Alpes de l'Ouest."),
+            ligne("Corps", "Il lui manque la rotule gauche, perdue après une blessure suivie d'une longue infection de l'os ; un abcès lui a creusé la mâchoire."),
+            ligne("Bagages", "Trois petits couteaux de cuivre, seize pointes de flèche en silex, des brassards d'archer, deux ornements de cheveux en or, les plus vieux objets d'or connus en Angleterre, et des pierres pour marteler le métal : sans doute un métallurgiste."),
+        ],
+        "modele": fr("L'archer d'Amesbury, près de Stonehenge, mort vers 2300 av. J.-C. ; sa tombe, mise au jour en mai 2002, est la plus riche du début de l'âge du bronze en Grande-Bretagne."),
+        "source": "Wikipédia (en), « Amesbury Archer »",
+    },
+    {
+        "id": "kha", "age": "cite", "cadeau": "coudee", "espece": "sapiens",
+        "nom": fr("Le Contremaître"), "qui": fr("Homme, scribe royal"),
+        "alyca": fr("Il dirigeait les ouvriers qui creusaient les tombes des pharaons. Je lui ai demandé où serait la sienne. Il a souri : on ne l'a trouvée qu'en 1906, intacte."),
+        "fiche": [
+            ligne("Métier", "Il dirige les ouvriers qui taillent et décorent les tombes royales de la Vallée des Rois, sous trois pharaons : Amenhotep II, Thoutmosis IV et Amenhotep III. Titres : « chef des travaux de la Grande Place », « scribe royal »."),
+            ligne("Garde-robe", "Environ 59 pagnes et 19 tuniques dans sa tombe."),
+            ligne("Outils", "Ses outils de travail, et une coudée recouverte d'or, cadeau d'Amenhotep II."),
+        ],
+        "modele": fr("Kha, enterré avec sa femme Merit dans la tombe TT8 de Deir el-Medina (Égypte), sous la XVIIIe dynastie ; découverte intacte le 15 février 1906 par la mission d'Ernesto Schiaparelli. Plus de 460 objets, presque tous au Musée égyptien de Turin."),
+        "source": "Wikipédia (en), « Tomb of Kha and Merit » (TT8)",
+    },
+    {
+        "id": "merit", "age": "cite", "cadeau": "miche-pain", "espece": "sapiens",
+        "nom": fr("La Dame à la perruque"), "qui": fr("Femme, épouse de Kha"),
+        "alyca": fr("Sa perruque est l'une des plus belles qui nous soient parvenues d'Égypte. Ne lui demandez pas si ce sont ses cheveux."),
+        "fiche": [
+            ligne("Perruque", "L'une des mieux conservées d'Égypte."),
+            ligne("Provisions", "Dans la tombe du couple : du pain, du vin, de la viande et des fruits."),
+        ],
+        "modele": fr("Merit, épouse de Kha (tombe TT8, Deir el-Medina) ; son Livre des morts est conservé à la Bibliothèque nationale de France."),
+        "source": "Wikipédia (en), « Tomb of Kha and Merit » (TT8)",
+    },
+    {
+        "id": "egtved", "age": "cite", "cadeau": "achillee", "espece": "sapiens",
+        "nom": fr("La Fille à la jupe de cordes"), "qui": fr("Jeune fille de 16 à 18 ans"),
+        "alyca": fr("D'où vient-elle ? Les savants ne sont pas d'accord entre eux. Elle non plus ne le dit pas. Elle a une fleur d'achillée à la main, c'est l'été."),
+        "fiche": [
+            ligne("Habit", "Un court chemisier de laine aux manches au coude, une jupe de cordes de laine d'environ 38 cm enroulée deux fois autour de la taille, une ceinture tissée, des chaussures de cuir. Environ 1,60 m."),
+            ligne("Ceinture", "Un grand disque de bronze décoré de spirales, avec une pointe au centre."),
+            ligne("Origine", "La Forêt-Noire, selon une étude de 2015 ; d'autres pensent qu'elle a vécu toute sa vie sur place, ou qu'elle venait de Suède ou de Norvège."),
+            ligne("Son modèle", "Enterrée en été dans un cercueil de chêne, avec les os brûlés d'un enfant de 5 ou 6 ans."),
+        ],
+        "modele": fr("La jeune fille d'Egtved (Jutland, Danemark), enterrée à l'été 1370 av. J.-C., découverte le 24 février 1921 dans le tertre de Storehøj."),
+        "source": "Wikipédia (en), « Egtved Girl »",
+    },
+    # ── La cité des philosophes : monnaie, débats, et des princes tout autour (-800 à 500) ──
+    {
+        "id": "hochdorf", "age": "polis", "cadeau": "hamecon", "espece": "sapiens",
+        "nom": fr("Le Prince aux chaussures d'or"), "qui": fr("Homme d'une cinquantaine d'années"),
+        "alyca": fr("Un mètre quatre-vingts, des chaussures garnies d'or, un chapeau d'écorce de bouleau. Il cherche un lit à roulettes. Il en avait un."),
+        "fiche": [
+            ligne("Corps", "Environ 50 ans, environ 1,80 m."),
+            ligne("Habit", "Des chaussures ornées de fines plaques d'or, un chapeau d'écorce de bouleau, un torque plaqué or au cou."),
+            ligne("Sa tombe", "Une banquette de bronze de 2,75 m sur huit roues, un chaudron venu de Grande-Grèce, à trois lions, qui contenait environ 400 litres d'hydromel, des cornes à boire pour neuf personnes, et des hameçons."),
+        ],
+        "modele": fr("Le prince de Hochdorf (Bade-Wurtemberg, Allemagne), enterré vers 530 av. J.-C. (culture de Hallstatt) ; tombe repérée en 1968, fouillée en 1978-1979."),
+        "source": "Wikipédia (en), « Hochdorf Chieftain's Grave »",
+    },
+    {
+        "id": "vix", "age": "polis", "cadeau": "perle-ambre", "espece": "sapiens",
+        "nom": fr("La Dame au torque"), "qui": fr("Femme celte de haut rang"),
+        "alyca": fr("Elle s'est fait livrer de Grande-Grèce un vase de 1,64 mètre qui contient 1 100 litres. Je ne ferai aucun commentaire."),
+        "fiche": [
+            ligne("Parure", "Un torque d'or creux d'une seule pièce, de 26,8 cm de diamètre ; à chaque poignet, deux bracelets d'ambre, sans doute de la Baltique, et six de lignite."),
+            ligne("Sa tombe", "Couchée sur un char à quatre roues (roues de hêtre, moyeux de frêne), avec un cratère de bronze fait vers 530 av. J.-C. à Sybaris, en Grande-Grèce : 1,64 m, 208,6 kg, environ 1 100 litres."),
+        ],
+        "modele": fr("La Dame de Vix, au pied du mont Lassois (Côte-d'Or), découverte en janvier 1953 par René Joffroy et Maurice Moisson ; son trésor est au musée du Pays châtillonnais."),
+        "source": "Musée du Pays châtillonnais, « La Dame de Vix »",
+    },
+    {
+        "id": "ukok", "age": "polis", "cadeau": "soie-sauvage", "espece": "sapiens",
+        "nom": fr("La Dame des glaces"), "qui": fr("Femme de 20 à 30 ans"),
+        "alyca": fr("Une coiffe de près d'un mètre : il a fallu un cercueil de 2,40 mètres. Elle se baisse pour passer les portes, et ne s'en excuse pas."),
+        "fiche": [
+            ligne("Tatouages", "Des cerfs dessinés à la manière des peuples des steppes, sur l'épaule, le poignet et le pouce."),
+            ligne("Habit", "Un chemisier jaune de soie sauvage (tussah), une jupe de laine rayée rouge et blanc à ceinture à glands, de hautes jambières de feutre blanc."),
+            ligne("Coiffe", "Près de 90 cm : un cadre de bois couvert de feutre, avec huit félins sculptés et dorés."),
+            ligne("Santé", "Des recherches de 2014 suggèrent un cancer du sein, et des blessures dues à une chute."),
+        ],
+        "modele": fr("La « princesse d'Ukok », plateau de l'Altaï (Russie), enterrée au printemps, au Ve siècle av. J.-C., avec des chevaux sacrifiés ; découverte à l'été 1993 par l'équipe de Natalia Polosmak."),
+        "source": "Wikipédia (en), « Siberian Ice Maiden »",
+    },
+    {
+        "id": "tollund", "age": "polis", "cadeau": "orge", "espece": "sapiens",
+        "nom": fr("L'Homme au bonnet"), "qui": fr("Homme de 30 à 40 ans"),
+        "alyca": fr("Il s'est rasé il y a peu. Son dernier repas sera une bouillie d'orge, de lin et de poisson. Je ne le lui ai pas dit."),
+        "fiche": [
+            ligne("Corps", "Environ 1,60 m, de 30 à 40 ans, une barbe de quelques jours."),
+            ligne("Habit", "Un bonnet et une ceinture : c'est tout ce qu'il portait dans la tourbière."),
+            ligne("Dernier repas", "Une bouillie d'orge, de graines sauvages et de lin, avec du poisson."),
+            ligne("Son modèle", "Pendu, puis déposé dans une tourbière. Sacrifice, vengeance, châtiment, suicide ? On ne sait pas."),
+        ],
+        "modele": fr("L'homme de Tollund (Jutland, Danemark), trouvé en 1950 par une famille qui coupait la tourbe ; mort entre 405 et 380 av. J.-C."),
+        "source": "National Geographic, « Who was Tollund Man? »",
+    },
+    {
+        "id": "bagues", "age": "polis", "cadeau": "piece-romaine", "espece": "sapiens",
+        "nom": fr("La Dame aux bagues"), "qui": fr("Romaine d'environ 45 ans"),
+        "alyca": fr("Des bagues d'or plein la main gauche et une petite bourse de pièces. Elle attend un bateau. Je lui ai déconseillé Herculanum."),
+        "fiche": [
+            ligne("Parure", "Plusieurs bagues d'or à la main gauche, dont une à l'effigie de Vénus ; deux bracelets d'or, des boucles d'oreilles d'or."),
+            ligne("Santé", "Des articulations enflées et des os amincis depuis longtemps ; beaucoup de plomb, sans doute l'eau et la vaisselle vernissée au plomb."),
+        ],
+        "modele": fr("La « dame aux bagues » d'Herculanum, trouvée en 1982 dans les hangars à bateaux du rivage, où l'on attendait les secours pendant l'éruption du Vésuve, en 79 apr. J.-C."),
+        "source": "History Skills, « The Ringed Lady of Herculaneum »",
+    },
 ]
 
 PRESENTATION = {
@@ -166,6 +289,24 @@ PRESENTATION = {
         ],
         "fin": [fr("Ötzi, comme promis. Pour le reste, ne m'en demandez pas plus que ce que disent leurs os.")],
         "source": "Natural History Museum de Londres, « Cheddar Man » ; PBS Nova, « Who was Ötzi the Iceman? »",
+    },
+    "cite": {
+        "id": "arrivee-cite",
+        "intro": [
+            fr("Une cité attire des gens qui savent faire autre chose que chasser : fondre le métal, compter, écrire, commander."),
+            fr("Ceux-là viennent d'Ur, d'Égypte, d'Angleterre et du Danemark. Je ne leur ai pas demandé leur visa."),
+        ],
+        "fin": [fr("Vous remarquerez qu'on les connaît par leurs tombes. Ici, ils sont vivants : profitez-en pour leur poser des questions.")],
+        "source": "Penn Museum, « Queen Puabi » ; Wikipédia (en), « Egtved Girl »",
+    },
+    "polis": {
+        "id": "arrivee-polis",
+        "intro": [
+            fr("La cité frappe monnaie et débat sur la place. Autour d'elle, des princes celtes, des cavaliers des steppes, et Rome qui grandit."),
+            fr("Voici ceux qui viennent s'installer. Certains ont l'habitude d'être servis : ne vous laissez pas faire."),
+        ],
+        "fin": [fr("Plusieurs ont fini dans des tombes de princes, d'autres dans une tourbière ou sous les cendres. Ici, je vous les prête vivants.")],
+        "source": "Wikipédia (en), « Hochdorf Chieftain's Grave » ; History Skills, « The Ringed Lady of Herculaneum »",
     },
 }
 
@@ -211,6 +352,46 @@ CADEAUX = [
      "citation": fr("Dans la bourse d'Ötzi : deux champignons, pour allumer le feu et peut-être se soigner."),
      "notice": fr("Ötzi portait dans la bourse de sa ceinture de petits outils de pierre et d'os, et deux champignons : de quoi allumer le feu, et peut-être se soigner. Il vous en donne un. Le feu, c'est vous qui l'avez apporté à l'île ; lui sait le transporter."),
      "source": "PBS Nova, « Who was Ötzi the Iceman? »"},
+    {"id": "feuille-or", "theme": "alchimie", "de": "puabi", "nom": fr("Une feuille d'or"),
+     "citation": fr("La coiffe de Puabi compte vingt feuilles d'or, du lapis-lazuli, de la cornaline et un grand peigne d'or."),
+     "notice": fr("Une des vingt feuilles d'or de la coiffe de Puabi, reine d'Ur, avec deux rangs de lapis-lazuli et de cornaline. Elle vous la donne. Elle en a dix-neuf autres, et un peigne."),
+     "source": "Penn Museum, « Queen Puabi »"},
+    {"id": "pierre-enclume", "theme": "mecanique", "de": "archer", "nom": fr("Une enclume de poche"),
+     "citation": fr("Des pierres servant d'enclumes portatives : l'archer d'Amesbury travaillait sans doute le cuivre."),
+     "notice": fr("Une pierre lourde et lisse, sur laquelle on martèle le métal : une enclume qu'on emporte avec soi. On en a trouvé dans la tombe de l'archer d'Amesbury, avec des outils pour tailler le silex. De quoi forger, enfin."),
+     "source": "Wikipédia (en), « Amesbury Archer »"},
+    {"id": "coudee", "theme": "logique", "de": "kha", "nom": fr("Une coudée"),
+     "citation": fr("Dans la tombe de Kha, une coudée recouverte de feuille d'or, cadeau d'Amenhotep II."),
+     "notice": fr("Une règle d'une coudée, l'unité de longueur des Égyptiens. Celle de Kha était recouverte de feuille d'or, cadeau du pharaon Amenhotep II. Celle-ci est en bois : on ne mesure pas mieux avec de l'or."),
+     "source": "Wikipédia (en), « Tomb of Kha and Merit » (TT8)"},
+    {"id": "miche-pain", "theme": "savoir", "de": "merit", "nom": fr("Une miche de pain"),
+     "citation": fr("Dans la tombe de Kha et Merit, des provisions : pain, vin, viande et fruits."),
+     "notice": fr("Les provisions de la tombe de Kha et Merit sont arrivées jusqu'à nous : du pain, du vin, de la viande, des fruits. Merit vous donne une miche. Mangez-la avant qu'elle ait 3 000 ans."),
+     "source": "Wikipédia (en), « Tomb of Kha and Merit » (TT8)"},
+    {"id": "achillee", "theme": "sagesse", "de": "egtved", "nom": fr("Une fleur d'achillée"),
+     "citation": fr("Une fleur d'achillée posée au bord du cercueil dit que la jeune fille d'Egtved fut enterrée en été."),
+     "notice": fr("Une fleur d'achillée était posée au bord du cercueil de la jeune fille d'Egtved : c'est l'un des indices qui disent qu'on l'a enterrée en été, avec la date de l'abattage du chêne du cercueil."),
+     "source": "Wikipédia (en), « Egtved Girl »"},
+    {"id": "hamecon", "theme": "savoir", "de": "hochdorf", "nom": fr("Un hameçon"),
+     "citation": fr("Parmi les trésors du prince de Hochdorf : des hameçons."),
+     "notice": fr("Parmi l'or, le bronze et l'hydromel, le prince de Hochdorf avait emporté des hameçons dans sa tombe. Même un prince a besoin de pêcher."),
+     "source": "Wikipédia (en), « Hochdorf Chieftain's Grave »"},
+    {"id": "perle-ambre", "theme": "empathie", "de": "vix", "nom": fr("Une perle d'ambre"),
+     "citation": fr("La Dame de Vix portait des bracelets d'ambre, sans doute venu de la Baltique."),
+     "notice": fr("De l'ambre, une résine fossile, sans doute venu de la Baltique : la Dame de Vix en portait deux bracelets à chaque poignet. Elle vous en donne une perle."),
+     "source": "Musée du Pays châtillonnais, « La Dame de Vix »"},
+    {"id": "soie-sauvage", "theme": "empathie", "de": "ukok", "nom": fr("Un coupon de soie sauvage"),
+     "citation": fr("La Dame des glaces de l'Altaï portait un chemisier jaune de soie sauvage (tussah)."),
+     "notice": fr("De la soie sauvage (tussah), jaune, comme le chemisier de la Dame des glaces de l'Altaï, enterrée au Ve siècle av. J.-C."),
+     "source": "Wikipédia (en), « Siberian Ice Maiden »"},
+    {"id": "orge", "theme": "savoir", "de": "tollund", "nom": fr("Une poignée d'orge"),
+     "citation": fr("Le dernier repas de l'homme de Tollund : une bouillie d'orge, de lin et de graines sauvages, avec du poisson."),
+     "notice": fr("De l'orge, la base du dernier repas de l'homme de Tollund : une bouillie d'orge, de lin et de graines sauvages, avec du poisson. Il vous en donne une poignée. Lui n'a plus faim."),
+     "source": "National Geographic, « Who was Tollund Man? »"},
+    {"id": "piece-romaine", "theme": "logique", "de": "bagues", "nom": fr("Une pièce de monnaie"),
+     "citation": fr("À côté de la dame aux bagues d'Herculanum, une petite bourse de pièces."),
+     "notice": fr("Une des pièces de la petite bourse trouvée à côté de la dame aux bagues d'Herculanum. La cité frappe monnaie : en voici une, pour commencer."),
+     "source": "History Skills, « The Ringed Lady of Herculaneum »"},
 ]
 PIXELS_F = RACINE / "outils" / "sprites" / "cadeaux_arrivants.json"
 
