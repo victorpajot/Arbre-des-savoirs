@@ -195,3 +195,42 @@ S.update({
  'tollund':lambda:survivant('clair','brun','court','long','long',barbe=None,iris=(90,110,140),extra=lambda s:bonnet_pointu(s),c1=(110,100,84),c2=(140,126,100)),
  'bagues':lambda:perso('olive','brun','chignon','ovale',tn='robe_f',c1=(200,170,140),c2=(170,140,110),iris=(60,40,30),rides=True,extra=bagues),
 })
+
+# Lot 3 (Victor, 2026-12-19) : le royaume (500-1500) et le temps des découvertes (1500-1750).
+def fibules(s):
+    o=C(s,'or',(232,186,60)); g=C(s,'grenat',(150,30,40)); s.ell(o,17,38,21,42); s.ell(o,27,38,31,42); s.px(g,(19,40),(29,40)); s.rect(o,13,56,35,57)
+def boucles_boules(s):
+    o=C(s,'or',(232,186,60)); s.ell(o,13,22,15,25); s.ell(o,33,22,35,25)
+def bonnet_soie(s):  # bonnet de samit (Birka)
+    k=C(s,'samit',(90,60,110),False); k2=C(s,'samit2',(232,186,60)); s.ell(k,15,3,33,14); s.rect(k,15,9,33,12); s.line(k2,15,12,33,12)
+def epee_hache(s):
+    l=C(s,'lame',(180,184,190)); b=C(s,'bois',(110,80,50)); s.rect(l,38,40,39,66); s.rect(b,35,66,42,67); s.rect(b,38,68,39,72); s.rect('peau',36,62,40,65)
+def dents_bleues(s):
+    s.px(C(s,'lapisd',(40,70,190)),(23,30),(25,30))
+def voile_nonne(s):
+    pass
+def pinceau(s):
+    b=C(s,'bois',(150,110,70)); s.line(b,38,50,38,64); s.px(C(s,'bleu',(40,70,190)),(38,49),(38,48)); s.rect('peau',36,62,40,65)
+def couronne(s):
+    o=C(s,'or',(232,186,60)); s.rect(o,15,6,33,9); s.px(o,(15,4),(15,5),(20,4),(20,5),(24,3),(24,4),(24,5),(28,4),(28,5),(33,4),(33,5)); s.px(C(s,'rubis',(170,30,40)),(19,7),(24,7),(29,7))
+def epaule_haute(s):  # scoliose : épaule droite plus haute
+    pass
+def brassard_cuir(s):
+    s.rect(C(s,'brassard',(110,70,40)),8,56,12,60); s.px(C(s,'rose',(200,40,50)),(10,58))
+def arc_long(s):
+    a=C(s,'bois',(130,92,58)); s.line(a,41,10,43,40); s.line(a,43,40,41,82); s.line(C(s,'corde',(220,210,190)),41,10,41,82); s.rect('peau',36,62,40,65)
+def bonnet_rouge(s):
+    k=C(s,'rouge',(186,40,40),False); k2=C(s,'rouge2',(140,28,30)); s.ell(k,15,4,33,15); s.rect(k,15,10,33,13); s.line(k2,15,13,33,13)
+def baton_cdt(s):
+    b=C(s,'bois',(120,86,56)); f=C(s,'fer',(110,116,124)); s.rect(b,40,18,40,84); s.poly(f,(40,8),(42,14),(40,18),(38,14)); s.rect(f,37,15,43,15); s.rect('peau',36,62,40,65)
+def fraise(s):  # col plissé du début du XVIIe
+    w=C(s,'fraise',(240,236,226)); s.ell(w,14,33,34,40); s.px(C(s,'fraise2',(200,196,186)),(17,36),(21,37),(25,37),(29,36))
+S.update({
+ 'aregonde':lambda:perso('vieux','blanc','chignon','ovale',tn='robe_f',c1=(110,60,130),c2=(150,70,50),iris=(90,110,140),rides=True,chapeau='voile',cc=(230,222,200),extra=lambda s:(fibules(s),boucles_boules(s))),
+ 'birka':lambda:perso('clair','blond','long','long',tn='robe',c1=(70,90,110),c2=(52,66,82),iris=(90,110,140),extra=lambda s:(bonnet_soie(s),epee_hache(s))),
+ 'enlumineuse':lambda:perso('clair','brun','court','ovale',tn='robe',c1=(60,56,60),c2=(40,38,42),iris=(90,90,70),rides=True,chapeau='voile',cc=(30,30,34),bouche='sourire',extra=lambda s:(pinceau(s),dents_bleues(s))),
+ 'richard':lambda:perso('clair','brun','milong','long',tn='pourpoint',c1=(120,30,40),c2=(232,186,60),iris=(90,110,140),extra=couronne),
+ 'archer-royal':lambda:perso('brun','noir','court','carre',tn='pourpoint',c1=(190,40,40),c2=(232,220,190),iris=(60,40,30),barbe='courte',extra=lambda s:(arc_long(s),brassard_cuir(s))),
+ 'gertrud':lambda:perso('clair','blond','long','ovale',tn='robe_f',c1=(90,96,110),c2=(70,76,88),iris=(80,130,190),extra=bonnet_rouge),
+ 'capitaine':lambda:perso('clair','chatain','court','long',tn='redingote',c1=(40,44,60),c2=(200,170,100),iris=(90,110,140),barbe='pointe',moust='fine',extra=lambda s:(fraise(s),baton_cdt(s))),
+})

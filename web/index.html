@@ -1975,7 +1975,7 @@ html { scroll-padding-top: calc(var(--tab-h) + 8px + env(safe-area-inset-top, 0p
 .prologue .pr-surv-nom { font-size: 26px; font-weight: 800; text-align: center; margin: 0; } .prologue .pr-surv-qui { font-size: 17px; color: #C9CCE2; text-align: center; margin: 2px 0 14px; }
 .surv-fiche { background: #171A33; border: 1px solid #3A3D5C; border-radius: 12px; padding: 12px 14px; margin: 4px 0 6px; } .surv-fiche p, .prologue .surv-fiche p { font-size: 17px; line-height: 1.45; margin: 0 0 8px; } .surv-fiche b { color: #F2C94C; }
 .surv-fiche .surv-modele { border-top: 1px dashed #3A3D5C; padding-top: 8px; color: #E9DFC4; } .surv-fiche .surv-src, .prologue .surv-fiche .surv-src { font-size: 15px; color: #A9ACC8; margin: 0; }
-.surv-rang { display: flex; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 6px -12px 6px; } .surv-rang figure { margin: 0; text-align: center; width: 66px; } .surv-rang svg { display: block; margin: 0 auto; } .surv-rang figcaption { font-size: 15px; color: #C9CCE2; line-height: 1.2; margin-top: 4px; hyphens: auto; overflow-wrap: break-word; } .surv-rang .surv-bouton { margin: 0 2px; }
+.surv-rang { display: flex; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 6px -12px 6px; } .surv-rang figure { margin: 0; text-align: center; width: 66px; } .surv-rang svg { display: block; margin: 0 auto; } .surv-rang figcaption { font-size: 15px; color: #C9CCE2; line-height: 1.2; margin-top: 4px; hyphens: manual; } .surv-rang .surv-bouton { margin: 0 2px; } .surv-rang figure { width: auto; min-width: 62px; max-width: 84px; }
 .prologue .surv-bouton { background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; border-radius: 10px; } .prologue .surv-bouton:hover, .prologue .surv-bouton:focus-visible { background: #1E2140; }
 .prologue .surv-touche { text-align: center; } .prologue .surv-dit { font-size: 19px; }
 .surv-perdu { text-align: center; font-size: 17px; opacity: .8; }
@@ -2689,7 +2689,7 @@ function demarrerJeu() {
     return '<div class="surv-rang">' + ids.map(function (id) { var s = personneIle(id), x = etat[id]; return s ? '<button type="button" class="surv-bouton" data-surv="' + esc(id) + '"><figure>' + svgSurvivant(id, 60, x && !x.vivant) + (legende ? "<figcaption>" + esc(tx(s.nom)) + "</figcaption>" : "") + "</figure></button>" : ""; }).join("") + "</div>";
   }
   // Le cadeau d'un survivant (Victor, 2026-12-18 : « une perle, un élément qui les définit ») : offert la première fois.
-  function survivanteF(s) { return /^(La|L'une|Une) /.test(tx(s.nom || s.surnom || "")); }
+  function survivanteF(s) { return /^(La|L'une|Une) /.test(tx(s.nom || s.surnom || "")) || /^(Femme|Jeune fille|Romaine)|\bfemme\b/.test(tx(s.qui || "")); }
   function htmlCadeauSurvivant(s, r) {
     var o = r && r.objet; if (!o) return "";
     return '<div class="surv-cadeau' + (r.offert ? " neuf" : "") + '"><div class="surv-cadeau-img">' + svgObjet(o, false, 72) + '</div><div><p class="surv-cadeau-titre">' + (r.offert ? (survivanteF(s) ? __("Elle vous offre : ") : __("Il vous offre : ")) : __("Son cadeau : ")) + "<b>" + esc(tx(o.nom)) + "</b></p><p>" + esc(tx(o.notice)) + "</p></div></div>";
@@ -7241,7 +7241,7 @@ function demarrerJeu() {
   // groupés par âge ; toucher l'un d'eux rouvre sa fiche.
   function blocArrivantsIle() {
     var L = M.arrivantsIle(C, P).filter(function (x) { return sprite("survivants", x.id) && P.arriveesVues && P.arriveesVues[x.age]; }); if (!L.length) return null;
-    var b = el('<div class="bloc ile-survivants"><h2>' + __("Les nouveaux venus") + '</h2><p class="note">' + __("Arrivés avec les âges de l'île, chacun calqué sur de vrais restes humains. Touche-les pour relire leur fiche.") + "</p></div>");
+    var b = el('<div class="bloc ile-survivants"><h2>' + __("Les nouveaux venus") + '</h2><p class="note">' + __("Arrivés avec les âges de l'île, chacun calqué sur une personne réelle que l'archéologie a retrouvée. Touche-les pour relire leur fiche.") + "</p></div>");
     var ages = []; L.forEach(function (x) { if (ages.indexOf(x.age) < 0) ages.push(x.age); });
     ages.forEach(function (a) {
       var A = parId(C.ile.ages || [], a); if (A) b.appendChild(el('<p class="surv-age">' + esc(tx(A.nom)) + "</p>"));

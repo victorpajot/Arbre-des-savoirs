@@ -8,7 +8,7 @@ que ce que les pages citées disent. Chacun offre un objet qui le définit la pr
 
 Lot 1 : le campement (Paléolithique supérieur, jusqu'à -9000) et le village (Mésolithique et Néolithique, jusqu'à
 -3300, qui finit avec Ötzi, promis par Alyca dans la présentation des survivants). Lot 2 : la cité des scribes
-(âge du bronze : Ur, Égypte, Amesbury, Egtved) et la cité des philosophes (Hallstatt, Altaï, Tollund, Herculanum).
+(âge du bronze : Ur, Égypte, Amesbury, Egtved) et la cité des philosophes (Hallstatt, Altaï, Tollund, Herculanum). Lot 3 : le royaume et le temps des découvertes.
 
 Chaque arrivant porte sa `source` ; sa fiche est vérifiée sur les pages citées
 (outils/verifier_sources.py --inscrire "ile:<id>" URL "contrôle"). Dessins : outils/sprites/survivants.py (même id).
@@ -269,6 +269,90 @@ ARRIVANTS = [
         "modele": fr("La « dame aux bagues » d'Herculanum, trouvée en 1982 dans les hangars à bateaux du rivage, où l'on attendait les secours pendant l'éruption du Vésuve, en 79 apr. J.-C."),
         "source": "History Skills, « The Ringed Lady of Herculaneum »",
     },
+    # ── Le royaume : routes, écoles, savoirs qui voyagent (500 à 1500) ──
+    {
+        "id": "aregonde", "age": "royaume", "cadeau": "fibule-grenats", "espece": "sapiens",
+        "nom": fr("La Reine à la bague"), "qui": fr("Femme âgée, reine franque"),
+        "alyca": fr("Son nom est gravé sur la bague qu'elle porte au pouce. Pratique : on ne peut pas la confondre avec une autre reine. Il y en avait beaucoup."),
+        "fiche": [
+            ligne("Bague", "Au pouce, une bague gravée ARNEGUNDIS, avec un monogramme qu'on lit REGINE : reine."),
+            ligne("Habit", "Une jupe de soie violette tenue par une large ceinture de cuir à plaque décorée, une tunique de soie brun-rouge à galons d'or fermée par des fibules rondes à grenats, un voile de soie, des jarretières, des chaussures de cuir à petites boucles."),
+            ligne("Bijoux", "Deux boucles d'oreilles en boule, à la mode byzantine."),
+        ],
+        "modele": fr("Arégonde, épouse du roi Clotaire Ier et mère de Chilpéric Ier, enterrée sous la basilique de Saint-Denis entre 580 et 590, vers 70 à 80 ans ; tombe découverte en 1959 par Michel Fleury."),
+        "source": "Ministère de la Culture, « La reine Arégonde » (Saint-Denis)",
+    },
+    {
+        "id": "birka", "age": "royaume", "cadeau": "pion-jeu", "espece": "sapiens",
+        "nom": fr("La Guerrière de Birka"), "qui": fr("Femme de plus de 30 ans"),
+        "alyca": fr("Une épée, une hache, une lance, des flèches, deux chevaux et un jeu de stratégie. On l'a prise pour un homme pendant plus d'un siècle. Elle n'a pas trouvé ça drôle."),
+        "fiche": [
+            ligne("Armes", "Une épée dans son fourreau, une hache, un scramasaxe, deux fers de lance, 25 pointes de flèche, deux boucliers."),
+            ligne("Jeu", "Un jeu de 28 pions et trois dés."),
+            ligne("Chevaux", "Une jument et un étalon, harnachés."),
+            ligne("Débat", "En 2017, l'ADN a confirmé une femme. Certains doutent que les armes aient été les siennes ; les auteurs maintiennent leur conclusion."),
+        ],
+        "modele": fr("La tombe Bj 581 de Birka (Suède), fouillée par Hjalmar Stolpe dans les années 1870, datée du milieu du Xe siècle (vers 940-950) grâce à une pièce de monnaie."),
+        "source": "Wikipédia (en), « Birka grave Bj 581 »",
+    },
+    {
+        "id": "enlumineuse", "age": "royaume", "cadeau": "lapis", "espece": "sapiens",
+        "nom": fr("L'Enlumineuse aux dents bleues"), "qui": fr("Femme de 45 à 60 ans"),
+        "alyca": fr("Elle a du bleu sur les dents. Pas du vin : du lapis-lazuli, une pierre venue de loin, sans doute d'Afghanistan. Elle lèche son pinceau en peignant les manuscrits. Les moines n'étaient pas les seuls à enluminer."),
+        "fiche": [
+            ligne("Dents", "Des grains de pigment bleu pris dans son tartre, identifiés comme du lapis-lazuli."),
+            ligne("Métier", "Le plus probable : elle peignait avec ce pigment et léchait le bout de son pinceau. Une artiste de manuscrits, dans un petit monastère de femmes."),
+        ],
+        "modele": fr("Une femme enterrée près d'un monastère de femmes à Dalheim (Allemagne), morte vers 1000-1200 ; étude publiée dans Science Advances en 2019 (Radini, Tromp, Warinner et al.)."),
+        "source": "Max-Planck-Gesellschaft, 2019 (lapis-lazuli dans le tartre d'une femme de Dalheim)",
+    },
+    {
+        "id": "richard", "age": "royaume", "cadeau": "clou-romain", "espece": "sapiens",
+        "nom": fr("Le Roi du parking"), "qui": fr("Homme de 32 ans, roi d'Angleterre"),
+        "alyca": fr("Un roi, retrouvé en 2012 sous un parking de Leicester. Il ne parle pas de sa dernière bataille. Il ne parle pas non plus du parking."),
+        "fiche": [
+            ligne("Dos", "Une scoliose apparue après l'âge de dix ans : la colonne en point d'interrogation, une épaule plus haute que l'autre. Dos droit, il aurait mesuré environ 1,74 m."),
+            ligne("Repas", "Beaucoup de viande et de produits de la mer."),
+            ligne("Son modèle", "Dix blessures ; deux ont pu être mortelles, une lame à la base du crâne et une entaille de hallebarde. Tué à la bataille de Bosworth, le 22 août 1485."),
+        ],
+        "modele": fr("Richard III, roi d'Angleterre, retrouvé en 2012 sous le parking d'un bâtiment municipal de Leicester, à l'emplacement de l'église des Greyfriars."),
+        "source": "Science News, « A king's final hours, told by his mortal remains » ; Université de Leicester, « What the bones don't tell us »",
+    },
+    # ── Le temps des découvertes : navires, colonies, imprimerie (1500 à 1750) ──
+    {
+        "id": "archer-royal", "age": "decouvertes", "cadeau": "brassard-cuir", "espece": "sapiens",
+        "nom": fr("L'Archer royal"), "qui": fr("Homme d'une vingtaine d'années"),
+        "alyca": fr("Un mètre soixante-dix-neuf, des jambes de lutteur, la colonne tordue à force de tirer à l'arc. Il porte au poignet les emblèmes du roi et de la reine. Il dit qu'il sait nager. Je n'ai rien dit."),
+        "fiche": [
+            ligne("Corps", "Environ 1,79 m, bien bâti, les jambes très fortes. La colonne vrillée, fréquente chez les archers ; des sillons sur les phalanges de la main droite, à force de bander l'arc long."),
+            ligne("Origine", "Ses dents disent qu'il a grandi sous un climat chaud, loin de la mer : peut-être en Afrique du Nord."),
+            ligne("Équipement", "Un brassard de cuir aux emblèmes d'Henri VIII et de Catherine d'Aragon, un arc long, une épée au fourreau décoré, des galons de soie, peut-être un uniforme."),
+        ],
+        "modele": fr("L'« archer royal » du Mary Rose, navire d'Henri VIII coulé en 1545 devant Portsmouth."),
+        "source": "Mary Rose Trust, « The Archer Royal »",
+    },
+    {
+        "id": "gertrud", "age": "decouvertes", "cadeau": "laine-rouge", "espece": "sapiens",
+        "nom": fr("La Passagère au bonnet rouge"), "qui": fr("Femme"),
+        "alyca": fr("On l'a appelée Gustav pendant soixante ans : on croyait ses os ceux d'un homme. L'ADN a dit le contraire. Elle s'appelle Gertrud, maintenant. Elle a gardé le bonnet."),
+        "fiche": [
+            ligne("Corps", "Selon son ADN, des cheveux sans doute clairs, des yeux sans doute bleus, une peau claire. Des cheveux blonds sont restés pris dans le tissu de son bonnet."),
+            ligne("Habit", "Un bonnet de laine, rouge selon sa reconstitution."),
+        ],
+        "modele": fr("Le squelette G du Vasa, navire de guerre suédois qui a coulé dans le port de Stockholm le 10 août 1628, à son premier voyage, et qu'on a renfloué dans les années 1960."),
+        "source": "Vasa Museet, 2023 (l'ADN des passagers du Vasa) ; Live Science, 2023 (Gertrud, squelette G)",
+    },
+    {
+        "id": "capitaine", "age": "decouvertes", "cadeau": "baton-capitaine", "espece": "sapiens",
+        "nom": fr("Le Capitaine au bâton"), "qui": fr("Homme d'environ 36 ans"),
+        "alyca": fr("Un capitaine, avec le bâton qui le prouve. Il a traversé l'Atlantique pour fonder une colonie. Il dit qu'il y restera. Je crains qu'il ait raison."),
+        "fiche": [
+            ligne("Corps", "Un Européen d'environ 1,65 m, de 35 à 40 ans d'après le bassin."),
+            ligne("Bâton", "Sur le couvercle de son cercueil, un bâton de commandement de capitaine : le bois a disparu, sa trace mesure environ 1,70 m ; il reste une pointe de fer en croix et une lame en forme de pique."),
+        ],
+        "modele": fr("La tombe qui « pourrait être » celle du capitaine Bartholomew Gosnold, mort le 22 août 1607 à 36 ans, à Jamestown (Virginie), dans le fort anglais."),
+        "source": "Historic Jamestowne, « Leading Staff »",
+    },
 ]
 
 PRESENTATION = {
@@ -307,6 +391,24 @@ PRESENTATION = {
         ],
         "fin": [fr("Plusieurs ont fini dans des tombes de princes, d'autres dans une tourbière ou sous les cendres. Ici, je vous les prête vivants.")],
         "source": "Wikipédia (en), « Hochdorf Chieftain's Grave » ; History Skills, « The Ringed Lady of Herculaneum »",
+    },
+    "royaume": {
+        "id": "arrivee-royaume",
+        "intro": [
+            fr("Des routes, des écoles, des hôpitaux : le savoir voyage, et les gens avec lui. Une reine franque, une guerrière viking, une artiste et un roi."),
+            fr("Ils ne viennent pas des mêmes royaumes et ne prient pas les mêmes dieux. Tâchez qu'ils s'entendent."),
+        ],
+        "fin": [fr("Vous noterez que deux d'entre eux ont été pris pour d'autres pendant des siècles. Les os finissent toujours par parler.")],
+        "source": "Wikipédia (en), « Birka grave Bj 581 » ; Max-Planck-Gesellschaft, 2019 (Dalheim)",
+    },
+    "decouvertes": {
+        "id": "arrivee-decouvertes",
+        "intro": [
+            fr("On imprime, on regarde le ciel à la lunette, et on traverse les océans. Ces trois-là arrivent par la mer."),
+            fr("Deux ont fait naufrage, le troisième est mort dans sa colonie. Je ne dis pas ça pour vous décourager de construire un port."),
+        ],
+        "fin": [fr("Ils savent naviguer, tirer, commander. Pour lire et écrire, voyez avec vos savants.")],
+        "source": "Mary Rose Trust, « The Archer Royal » ; Vasa Museet, 2023",
     },
 }
 
@@ -392,6 +494,34 @@ CADEAUX = [
      "citation": fr("À côté de la dame aux bagues d'Herculanum, une petite bourse de pièces."),
      "notice": fr("Une des pièces de la petite bourse trouvée à côté de la dame aux bagues d'Herculanum. La cité frappe monnaie : en voici une, pour commencer."),
      "source": "History Skills, « The Ringed Lady of Herculaneum »"},
+    {"id": "fibule-grenats", "theme": "empathie", "de": "aregonde", "nom": fr("Une fibule à grenats"),
+     "citation": fr("La tunique d'Arégonde se fermait par des fibules rondes cloisonnées de grenats."),
+     "notice": fr("Une broche ronde, cloisonnée de grenats, comme celles qui fermaient la tunique de soie de la reine Arégonde, enterrée à Saint-Denis vers 580-590."),
+     "source": "Ministère de la Culture, « La reine Arégonde » (Saint-Denis)"},
+    {"id": "pion-jeu", "theme": "logique", "de": "birka", "nom": fr("Un pion de jeu"),
+     "citation": fr("Dans la tombe Bj 581 de Birka : un jeu de 28 pions et trois dés."),
+     "notice": fr("Un pion d'un jeu de stratégie. La guerrière de Birka en avait 28, avec trois dés, dans sa tombe du Xe siècle. Elle vous en prête un. Elle veut le récupérer."),
+     "source": "Wikipédia (en), « Birka grave Bj 581 »"},
+    {"id": "lapis", "theme": "alchimie", "de": "enlumineuse", "nom": fr("Un éclat de lapis-lazuli"),
+     "citation": fr("Le pigment bleu du tartre de la femme de Dalheim est du lapis-lazuli, venu de loin."),
+     "notice": fr("Une pierre bleue, qu'on broie en poudre pour peindre en bleu les manuscrits. On en a trouvé dans le tartre d'une femme enterrée à Dalheim vers 1000-1200 ; il venait sans doute des mines d'Afghanistan."),
+     "source": "Max-Planck-Gesellschaft, 2019 (lapis-lazuli dans le tartre d'une femme de Dalheim)"},
+    {"id": "clou-romain", "theme": "lucidite", "de": "richard", "nom": fr("Un clou romain"),
+     "citation": fr("La « pointe de flèche » trouvée dans la colonne de Richard III était un clou, sans doute romain."),
+     "notice": fr("Dans la colonne de Richard III, on a d'abord cru voir une pointe de flèche. C'était un clou, sans doute laissé par les Romains, sans rapport avec sa mort. Il vous le donne. Méfiez-vous des premières impressions."),
+     "source": "Université de Leicester, « What the bones don't tell us »"},
+    {"id": "brassard-cuir", "theme": "mecanique", "de": "archer-royal", "nom": fr("Un brassard d'archer"),
+     "citation": fr("L'archer royal du Mary Rose portait un brassard de cuir aux emblèmes d'Henri VIII et de Catherine d'Aragon."),
+     "notice": fr("Un brassard de cuir, qui protège l'avant-bras de la corde de l'arc. Celui de l'archer royal du Mary Rose portait les emblèmes d'Henri VIII et de Catherine d'Aragon."),
+     "source": "Mary Rose Trust, « The Archer Royal »"},
+    {"id": "laine-rouge", "theme": "empathie", "de": "gertrud", "nom": fr("Une pelote de laine rouge"),
+     "citation": fr("Près du squelette G du Vasa, des restes d'un bonnet de laine, rouge selon sa reconstitution."),
+     "notice": fr("De la laine rouge, comme le bonnet retrouvé près du squelette G du Vasa : des cheveux blonds étaient restés pris dans le tissu."),
+     "source": "Vasa Museet, 2023 (l'ADN des passagers du Vasa)"},
+    {"id": "baton-capitaine", "theme": "sagesse", "de": "capitaine", "nom": fr("Une pointe de bâton de capitaine"),
+     "citation": fr("Un bâton de commandement posé sur le cercueil, signe de haut rang."),
+     "notice": fr("La pointe de fer en croix d'un bâton de commandement, comme celui posé sur le cercueil qui pourrait être celui du capitaine Gosnold, à Jamestown, en 1607. Le bois, lui, a disparu."),
+     "source": "Historic Jamestowne, « Leading Staff »"},
 ]
 PIXELS_F = RACINE / "outils" / "sprites" / "cadeaux_arrivants.json"
 
