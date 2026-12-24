@@ -2591,7 +2591,12 @@ console.log("OK : cycle quiz → rappel → perte → regain, succès, gel, tira
   assert.equal(M.passerAge(CA, P, t0), null, "pas de passage sans l'épreuve");
   assert.equal(M.choixIA(CA, P, t0), null, "rien d'autre à jouer que l'épreuve");
   const ef = M.epreuveIle(CA, "feu");
-  assert.deepEqual(ef.etapes.map(e => e.type), ["frappes", "jauge", "equation"]);
+  assert.deepEqual(ef.etapes.map(e => e.type), ["frappes", "jauge", "equation", "choix"]);
+  { // De la braise à la flamme (Victor, 2026-12-24) : chaque décision a un bon choix, et chaque mauvais choix dit pourquoi il éteint le feu.
+    const e = ef.etapes[3]; assert.equal(e.dessin, "braise"); assert.deepEqual(e.decisions.map(d => d.id), ["nid", "souffle", "nourrir", "air"]);
+    e.decisions.forEach(d => { assert.ok(d.bon < d.choix.length, d.id); d.choix.forEach(c => assert.ok(c.effet.fr.length > 20, d.id + " : un effet qui explique")); });
+    assert.equal(ef.chute.id, "feu-triangle");
+  }
   { // L'équation des données est équilibrée, et chaque pas mène au bon coefficient.
     const e = ef.etapes[2], coef = e.depart.slice(); e.pas.forEach(x => { assert.ok(x.choix.includes(x.bon)); coef[x.cible] = x.bon; });
     const compte = c => { const o = {}; e.molecules.forEach((m, j) => { if (m.cote === c) for (const a in m.atomes) o[a] = (o[a] || 0) + coef[j] * m.atomes[a]; }); return o; };

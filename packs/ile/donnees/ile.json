@@ -3384,7 +3384,7 @@
     "fr": "Faire du feu"
    },
    "accroche": {
-    "fr": "Tu sais comment on fait. Reste à le faire : un silex, un nodule de pyrite, et trois gestes."
+    "fr": "Tu sais comment on fait. Reste à le faire : un silex, un nodule de pyrite, et quatre gestes."
    },
    "etapes": [
     {
@@ -3453,6 +3453,13 @@
         "fr": "Une réaction ne démarre pas toute seule. En 1889, Svante Arrhenius formule l'idée d'énergie d'activation : une barrière d'énergie à franchir avant que deux molécules réagissent."
        },
        "source": "Wikipedia, « Svante Arrhenius »"
+      },
+      {
+       "id": "feu-arrhenius-nom",
+       "texte": {
+        "fr": "Qui est-il ? Un physicien et chimiste suédois (1859-1927), premier prix Nobel de son pays, en 1903. Et son nom ? Selon la tradition, rapporte l'encyclopédie suédoise Nordisk familjebok, sa famille descend du village d'Årena, à Målilla, dans le sud-est de la Suède, et s'est d'abord écrite Arenius : Årena, avec une terminaison latine."
+       },
+       "source": "Nordisk familjebok, 2e édition, tome 2, 1904, « Arrhenius » ; Wikipedia, « Svante Arrhenius »"
       },
       {
        "id": "feu-70",
@@ -3640,19 +3647,185 @@
        "couleur": "#D94141"
       }
      ]
+    },
+    {
+     "id": "feu-prendre",
+     "type": "choix",
+     "dessin": "braise",
+     "titre": {
+      "fr": "De la braise à la flamme"
+     },
+     "consigne": {
+      "fr": "L'étincelle est tombée sur l'amadou : il rougeoie, sans flamme. À toi d'en faire un feu. À chaque geste, choisis : un mauvais choix l'éteint, et tu sauras pourquoi."
+     },
+     "gagne": {
+      "fr": "Le feu a pris : sa chaleur fait sortir les gaz du bois, et ces gaz le nourrissent."
+     },
+     "decisions": [
+      {
+       "id": "nid",
+       "question": {
+        "fr": "L'amadou rougeoie, sans flamme. Où portes-tu cette braise ?"
+       },
+       "bon": 1,
+       "choix": [
+        {
+         "texte": {
+          "fr": "Sous une grosse bûche"
+         },
+         "effet": {
+          "fr": "Une braise si petite ne peut pas chauffer une bûche entière : le bois ne lâche pas ses gaz, et la braise s'épuise."
+         }
+        },
+        {
+         "texte": {
+          "fr": "Dans une poignée d'herbes sèches"
+         },
+         "effet": {
+          "fr": "Fines et sèches, les herbes chauffent vite au contact de la braise : elles se mettent à fumer."
+         }
+        },
+        {
+         "texte": {
+          "fr": "Nulle part : j'attends la flamme"
+         },
+         "effet": {
+          "fr": "L'amadou ne fournit qu'une braise : il se consume lentement, sans jamais flamber."
+         }
+        }
+       ]
+      },
+      {
+       "id": "souffle",
+       "question": {
+        "fr": "Le nid d'herbes fume, mais ne flambe pas. Que fais-tu ?"
+       },
+       "bon": 0,
+       "choix": [
+        {
+         "texte": {
+          "fr": "Je souffle dessus, doucement"
+         },
+         "effet": {
+          "fr": "Le souffle apporte de l'air, donc de l'oxygène : la braise chauffe plus fort, les herbes lâchent leurs gaz, et les gaz s'enflamment."
+         }
+        },
+        {
+         "texte": {
+          "fr": "Je le serre fort dans mes mains"
+         },
+         "effet": {
+          "fr": "Serré, le nid ne laisse plus passer l'air : sans oxygène, la braise s'étouffe."
+         }
+        },
+        {
+         "texte": {
+          "fr": "Rien : la fumée finira par flamber"
+         },
+         "effet": {
+          "fr": "La fumée, ce sont des gaz qui s'en vont sans avoir brûlé : tant que la braise ne chauffe pas plus fort, ils ne s'enflamment pas."
+         }
+        }
+       ]
+      },
+      {
+       "id": "nourrir",
+       "question": {
+        "fr": "Une petite flamme danse sur les herbes. Que lui donnes-tu ?"
+       },
+       "bon": 2,
+       "choix": [
+        {
+         "texte": {
+          "fr": "La plus grosse bûche, pour que ça dure"
+         },
+         "effet": {
+          "fr": "La petite flamme ne peut pas chauffer toute une bûche : pas de gaz, pas de flamme. Elle s'éteint dessous."
+         }
+        },
+        {
+         "texte": {
+          "fr": "Du bois vert, encore humide"
+         },
+         "effet": {
+          "fr": "Plus le bois contient d'eau, plus il faut d'énergie pour la faire bouillir avant qu'il brûle. La petite flamme n'en a pas assez."
+         }
+        },
+        {
+         "texte": {
+          "fr": "Des brindilles sèches, puis du bois plus gros"
+         },
+         "effet": {
+          "fr": "Plus le bois est fin, plus il offre de surface et s'allume facilement. La flamme grandit, et peut chauffer plus gros."
+         }
+        }
+       ]
+      },
+      {
+       "id": "air",
+       "question": {
+        "fr": "Le feu grandit. Comment poses-tu les branchages ?"
+       },
+       "bon": 0,
+       "choix": [
+        {
+         "texte": {
+          "fr": "Dressés autour du feu, avec des espaces"
+         },
+         "effet": {
+          "fr": "L'air circule entre les branches : le feu ne manque pas d'oxygène."
+         }
+        },
+        {
+         "texte": {
+          "fr": "Bien à plat, serrés les uns sur les autres"
+         },
+         "effet": {
+          "fr": "Tassé, le bois ne laisse plus passer l'air : le feu manque d'oxygène et se remet à fumer."
+         }
+        }
+       ]
+      }
+     ],
+     "savoir": [
+      {
+       "id": "feu-braise",
+       "texte": {
+        "fr": "L'amadou est la matière ouatée d'un champignon, l'amadouvier : il s'embrase facilement au contact des étincelles, mais ne fournit qu'une braise. Une braise est une combustion lente et sans flamme : l'oxygène attaque directement la surface de la matière."
+       },
+       "source": "Bertrand Roussel, « La longue histoire de la production du feu », Hominidés.com ; Wikipedia, « Smouldering »"
+      },
+      {
+       "id": "feu-souffle",
+       "texte": {
+        "fr": "Le geste est connu : on envoie doucement de l'air sur l'amadou qui rougeoie, jusqu'à ce qu'il s'enflamme. Et plus la matière est fine, plus elle offre de surface, plus elle s'allume facilement."
+       },
+       "source": "Wikipedia, « Tinder »"
+      },
+      {
+       "id": "feu-gaz",
+       "texte": {
+        "fr": "Le bois ne brûle pas directement. Chauffé, il se décompose d'abord et produit des gaz ; ce sont eux qui brûlent, et leur combustion fournit la chaleur qui en fait sortir d'autres. Voilà pourquoi une bûche trop grosse ou trop humide pour être chauffée ne prend pas."
+       },
+       "source": "Wikipedia, « Combustion » et « Firewood »"
+      }
+     ]
     }
    ],
    "chute": {
-    "id": "feu-amadou",
+    "id": "feu-triangle",
     "titre": {
-     "fr": "L'amadou"
+     "fr": "Le triangle du feu"
     },
     "texte": {
-     "fr": "Une étincelle ne fait pas un feu. On la recueille sur de l'amadou, la matière ouatée d'un champignon, l'amadouvier : il s'embrase facilement au contact des étincelles, mais ne fournit qu'une braise."
+     "fr": "Un feu a besoin de trois choses à la fois : un combustible, de l'oxygène et de la chaleur. Qu'on lui en retire une seule, il s'éteint. Tu viens de lui donner les trois ; reste à ne jamais en laisser manquer une."
     },
-    "source": "Bertrand Roussel, « La longue histoire de la production du feu », Hominidés.com (exposition du musée de Terra Amata)",
+    "source": "Wikipedia, « Fire triangle »",
+    "appel": {
+     "fr": "Garder le feu en vie"
+    },
     "bouton": {
-     "fr": "Souffler sur la braise"
+     "fr": "Poser une vraie bûche"
     }
    },
    "quete": {
